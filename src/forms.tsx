@@ -371,6 +371,17 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       );
   }
 }
+function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
+  const control = (node: Node) => <Control key={node.key} node={node} renderer={renderer} />;
+  const tools = ["btnOpenOriginal", "btnDelete"];
+  const actions = ["btnEdit", "btnShare"];
+  return <article className="recordDetail">
+    {nodes.filter(node => !tools.includes(node.name) && !actions.includes(node.name)).map(control)}
+    <div className="recordTools">{nodes.filter(node => tools.includes(node.name)).map(control)}</div>
+    <footer className="recordBar">{actions.map(name => nodes.find(node => node.name === name)).filter((n): n is Node => !!n).map(control)}</footer>
+  </article>;
+}
+
 function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
   const control = (name: string) => {
     const node = nodes.find((entry) => entry.name === name);
@@ -455,7 +466,7 @@ function FormPage() {
         <h1>{title}</h1>
       </header>
       <main aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
-        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>

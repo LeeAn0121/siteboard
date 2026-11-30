@@ -38,6 +38,9 @@ const routes = {
 };
 const subpages = ["site", "appearance", "privacy", "calendar", "trash"];
 const paths: Record<string, string> = {
+  search: "M16.8 16.8 22 22 M18.5 10.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+  down: "m6 9 6 6 6-6",
+  right: "m9 5 7 7-7 7",
   home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
   sites: "M2 6h8l2 3h10v12H2z",
   records: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
@@ -54,7 +57,7 @@ function Icon({ name }: { name: string }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
-        strokeLinejoin="round"
+        strokeLinejoin="round" strokeLinecap="round"
       />
     </svg>
   );
@@ -109,16 +112,15 @@ function Row({
   );
 }
 function Photo({ post, hero = false }: { post: Post; hero?: boolean }) {
+  const [unavailable, setUnavailable] = useState<number>();
+  if (unavailable === post.id) return <span className={hero ? "photoFallback hero" : "photoFallback"} role="img" aria-label={`${post.caption} · 사진 없음`}><Icon name="gallery" /></span>;
   return (
     <img
       className={hero ? "hero" : undefined}
-      src={`/photo/${post.id}`}
+      src={pagesPreview ? (post.id === 1 ? "./preview-site.jpg" : `./preview-${post.id}.jpg`) : `/photo/${post.id}`}
       alt={post.caption}
       loading="lazy"
-      onError={(event) => {
-        event.currentTarget.removeAttribute("src");
-        event.currentTarget.alt = "사진을 열 수 없습니다";
-      }}
+      onError={() => setUnavailable(post.id)}
     />
   );
 }
@@ -188,10 +190,10 @@ function SitePicker({
         onClick={() => dialog.current?.showModal()}
       >
         <span className="siteButtonLabel">
-          <small>선택한 현장</small>
+
           <b>{site || "전체 현장"}</b>
         </span>
-        <span className="siteChange">변경</span>
+        <Icon name="down" />
       </button>
       <dialog className="siteDialog" aria-label="현장 선택" ref={dialog}>
         <div className="row">
@@ -228,7 +230,7 @@ function Capture({ site, fixed = false }: { site: string; fixed?: boolean }) {
         <Icon name="camera" />사진 촬영
       </Action>
       <Action action="gallery" args={{ site }}>
-        <Icon name="gallery" />앨범에서 추가
+        <Icon name="gallery" />앨범
       </Action>
     </div>
   );
@@ -248,59 +250,34 @@ function Notebook({ data }: { data: Data }) {
     ? data.site
     : data.posts[0]?.site || "";
   const posts = data.posts.filter((post) => post.site === site);
-  const [first, ...rest] = posts;
+  const first = posts[0];
   return (
     <>
-      <div className="briefTitle"><h1>현장 브리핑</h1><a className="link" href="#sites">내 현장 ›</a></div>
-      <section className="brief" aria-label="선택한 현장 브리핑">
-        {first ? <SitePicker data={data} site={site} /> : <h2>첫 현장 기록</h2>}
-        <div className="metrics">
-          <a href="#inspection"><small>다음 점검</small><b>{data.schedule.find(entry => entry.site === site)?.date || "일정 없음"}</b></a>
-          <a href={first ? href("site", {site}, (data.webFeatures ?? 0) >= 2) : "#records"}><small>현장 사진</small><b>{posts.length}장</b></a>
-        </div>
+      <section className="siteIntro" aria-label="현장 브리핑">
+        {first ? <SitePicker data={data} site={site} /> : <h1>현장 기록</h1>}
+        {first && <div className="siteFacts">
+          <a href={href("site", {site}, (data.webFeatures ?? 0) >= 2)}>사진 {posts.length}장</a>
+          <a href="#inspection">다음 점검 · {data.schedule.find(s => s.site === site)?.date || "일정 없음"}</a>
+        </div>}
       </section>
+      {first ? <>
+        <Action action="detail" args={{id:first.id}} className="leadPhoto">
+          <Photo post={first} hero />
+          <div><span><small>{first.date}</small><b>{first.caption}</b></span><Icon name="right" /></div>
+        </Action>
+        <div className="row galleryHeading"><h2>최근 사진 기록</h2>
+          <Action action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="link">전체 보기</Action>
+        </div>
+        <div className="contactSheet">
+          {posts.slice(posts.length > 1 ? 1 : 0, 9).map(post => <Action key={post.id} action="detail" args={{id:post.id}} className="contactPhoto">
+            <Photo post={post} />
+          </Action>)}
+        </div>
+      </> : <section className="emptyStart">
+        <Icon name="camera" /><h2>첫 현장 사진을 남겨보세요</h2>
+        <p>사진을 찍거나 앨범에서 고른 뒤 현장 이름을 입력하면 기록이 시작됩니다.</p>
+      </section>}
       <Capture site={site} fixed />
-      <div className="row">
-        <h2>최근 기록</h2>
-        {first && (
-          <Action
-            action="site"
-            args={{ site }}
-            web={(data.webFeatures ?? 0) >= 2}
-            className="link"
-          >
-            전체 보기
-          </Action>
-        )}
-      </div>
-      {first ? (
-        <>
-          <Action
-            action="detail"
-            args={{ id: first.id }}
-            className="heroLink"
-          >
-            <Photo post={first} hero />
-            <div className="heroCaption">
-              <b>{first.caption}</b>
-              <small>
-                {[first.location, first.date].filter(Boolean).join(" · ")}
-              </small>
-            </div>
-          </Action>
-          {rest.slice(0, 4).map((p) => (
-            <RecordCard key={p.id} post={p} />
-          ))}
-        </>
-      ) : (
-        <section className="emptyStart">
-          <h3>아직 현장 기록이 없습니다</h3>
-          <p>
-            사진을 촬영하거나 앨범에서 선택한 뒤 현장명을 입력해 첫 기록을
-            저장하세요.
-          </p>
-        </section>
-      )}
     </>
   );
 }
@@ -311,12 +288,6 @@ function Sites({ data }: { data: Data }) {
   return (
     <>
       <div className="briefTitle"><h1>내 현장</h1><span>{groups.length}곳</span></div>
-      <Action action="camera" className="action primary">
-        새 현장 기록
-      </Action>
-      <Action action="manageSites" className="link">
-        현장 관리
-      </Action>
       {groups.length ? (
         <>
           <Search label="현장 이름 찾기" value={query} onChange={setQuery} />
@@ -325,7 +296,7 @@ function Sites({ data }: { data: Data }) {
               <Action key={site} action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="siteEntry">
                 <Photo post={items[0]} />
                 <span><b>{site}</b><small>사진 {items.length}장 · {items[0].date}</small></span>
-                {site === data.site && <strong>선택됨</strong>}
+                {site === data.site && <strong>선택됨</strong>}<Icon name="right" />
               </Action>
             ))}
             {!found.length && <Empty>일치하는 현장이 없습니다.</Empty>}
@@ -333,7 +304,8 @@ function Sites({ data }: { data: Data }) {
         </>
       ) : (
         <Empty>사진을 기록하면 여기에 현장이 생깁니다.</Empty>
-      )}
+      )}      <div className="siteTools"><Action action="camera" className="action primary">새 현장 기록</Action><Action action="manageSites" className="action">현장 관리</Action></div>
+
     </>
   );
 }
@@ -658,17 +630,6 @@ function Inspection({ data }: { data: Data }) {
     </>
   );
 }
-function Logo() {
-  return (
-    <svg width="29" height="29" viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" rx="108" fill="#202D52" />
-      <path fill="#a1b3ed" d="M75 288l180-97 182 94-180 98z" />
-      <path fill="#e4e9ff" d="M75 247l180-97 182 94-180 98z" />
-      <path fill="#fafbff" d="M75 208l180-97 182 94-180 98z" />
-      <path fill="#28385f" d="M149 206l104-56 101 53-27 14-73-37-78 41z" />
-    </svg>
-  );
-}
 declare global {
   interface Window {
     reloadWorkspace?: () => Promise<void>;
@@ -676,9 +637,14 @@ declare global {
 }
 const pagesPreview = location.hostname === "leean0121.github.io";
 const previewData: Data = {
-  posts: [],
-  schedule: [],
-  site: "",
+  posts: [
+    {id: 1, site: "성수 현장", caption: "콘크리트 골조 시공 확인", date: "2026-12-01", location: "지상 3층"},
+    ...["기둥 간격 확인","바닥 철근 결속","계단실 마감","천장 배관 점검"].map((caption,index) => ({
+      id: index+2, site: "성수 현장", caption, date: "2026-11-30", location: "지상 2층"
+    })),
+  ],
+  schedule: [{id: 1, site: "성수 현장", note: "골조 점검", date: "2026-12-04"}],
+  site: "성수 현장",
   mode: "notebook",
   webFeatures: 2,
   privacy: {},
@@ -698,9 +664,10 @@ function Workspace() {
     Object.prototype.hasOwnProperty.call(routes, name) ||
     subpages.includes(name)
       ? name
-      : "home";
+      : pagesPreview && name === "preview-record" ? name : "home";
   const site = new URLSearchParams(params).get("site") ?? "";
   const parentTab: Record<string, string> = {
+    "preview-record": "records",
     trash: "settings",
     site: "sites",
     appearance: "settings",
@@ -746,6 +713,12 @@ function Workspace() {
   let content: ReactNode;
   if (data)
     switch (route) {
+      case "preview-record": {
+        const post = previewData.posts.find(p => p.id === Number(new URLSearchParams(params).get("id"))) || previewData.posts[0];
+        content = <><a className="link" href="#home">‹ 홈</a><h1>기록 상세</h1><Photo post={post} hero />
+          <h2>{post.site}</h2><dl className="recordFacts">{[["기록 일자",post.date],["작업 내용",post.caption],["위치",post.location]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>;
+        break;
+      }
       case "sites":
         content = <Sites data={data} />;
         break;
@@ -795,18 +768,17 @@ function Workspace() {
     <>
       <header>
         <strong>
-          <Logo />
           사이트보드
         </strong>
         <button
-          id="search"
+          id="search" aria-label="기록 검색"
           className="link"
           onClick={() => {
             go("records");
             setTimeout(() => searchRef.current?.focus(), 60);
           }}
         >
-          기록 검색
+          <Icon name="search" />
         </button>
       </header>
       {(!data || error) && (
@@ -823,21 +795,23 @@ function Workspace() {
         const link = event.target.closest<HTMLAnchorElement>("a");
         if (link?.getAttribute("href")?.startsWith("/action?") && !link.classList.contains("themeOption")) {
           event.preventDefault();
-          setAppMessage(true);
+          const action = new URL(link.href).searchParams.get("do");
+          if (action === "detail") go(`preview-record?id=${new URL(link.href).searchParams.get("id")}`);
+          else if (action !== "select") setAppMessage(true);
         }
       }}>
-        {pagesPreview && <p role="status" className="empty">
-          {appMessage ? "이 기능은 사이트보드 Android 앱에서 사용할 수 있습니다." : "사이트보드 웹 화면 미리보기"}
-        </p>}
         {subpages.includes(route) && (
           <button
             className="link"
-            onClick={() => go(route === "site" ? "sites" : "settings")}
+            onClick={() => go(parentTab[route] || "home")}
           >
             ‹ 돌아가기
           </button>
         )}
         {content}
+        {pagesPreview && <small className="previewNote">예시 데이터로 보는 웹 미리보기</small>}
+        {pagesPreview && appMessage && <aside className="previewToast" role="status">
+          Android 앱에서 사용할 수 있습니다.<button onClick={() => setAppMessage(false)}>닫기</button></aside>}
       </main>
       {data && (
         <nav id="tabs" className="tabs" aria-label="주 메뉴">

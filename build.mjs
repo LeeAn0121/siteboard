@@ -21,7 +21,7 @@ for (const name of ["index", "forms"]) {
   const css = await readFile(`src/${name}.css`, "utf8");
   const metadata =
     name === "index"
-      ? '<meta name="workspace-version" content="2"><meta name="siteboard-release" content="web-8">'
+      ? '<meta name="workspace-version" content="2"><meta name="siteboard-release" content="web-9">'
       : '<meta name="siteboard-page" content="forms">';
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">

@@ -298,3 +298,20 @@ dialog img {
 dialog { color: var(--ink); background: var(--surface); }
 
 input::placeholder, textarea::placeholder { color: var(--muted); }
+
+header {padding:10px 16px;min-height:58px;background:var(--surface)}
+header h1 {font-size:20px}
+button,select,input:not([type="checkbox"]),textarea {border-radius:8px}
+.section,.clickRow,.composerPanel {border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0}
+.composerPanel {margin:0;padding:16px 0 20px}.composerPanel:first-child {padding-top:0}
+.composerActions [data-name="btnCamera"] {color:var(--brand)}
+.recordDetail {padding-bottom:84px}
+.recordDetail [data-name="ivDetailImage"] {width:100%;max-height:55vh;margin:0;border-radius:0;border:0;background:var(--soft);padding:0;display:block}
+.recordDetail [data-name="ivDetailImage"] img {width:100%;max-height:55vh;object-fit:contain;display:block;border-radius:0}
+.recordDetail [data-name="tvDetailTitle"] {font-size:29px;letter-spacing:-.05em;margin:14px 0}
+.recordDetail > .group:not(:empty),.recordDetail>[data-name="tvDetailDate"],.recordDetail>[data-name="tvDetailLocation"] {padding:11px 0;border:0;border-top:1px solid var(--line);border-radius:0;text-align:start;background:none}
+.recordDetail .group p,.recordDetail .group h3 {margin:0}.recordDetail .group {gap:3px}
+.recordTools,.recordBar {display:flex;gap:8px}.recordTools {border-top:1px solid var(--line);padding-top:12px}
+.recordTools button {border:0;background:none}
+.recordBar {position:fixed;z-index:1;bottom:0;inset-inline:0;margin:auto;max-width:720px;background:var(--surface);border-top:1px solid var(--line);padding:9px 16px calc(9px + env(safe-area-inset-bottom))}
+.recordBar button {flex:1}.recordBar [data-name="btnShare"] {background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
