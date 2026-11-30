@@ -67,7 +67,7 @@ type Node = {
   error?: string;
   src?: string;
 };
-type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; root: Node };
+type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; nativeTrashConfirmation?: boolean; root: Node };
 type Bridge = {
   ready(): void;
   back(): void;
@@ -436,6 +436,7 @@ function FormPage() {
       zoom.current?.showModal();
     },
     confirmDelete: (node) => {
+      if (model?.nativeTrashConfirmation) { send(node, "tap"); return; }
       setRemoval(node);
       confirmation.current?.showModal();
     },

@@ -19,6 +19,7 @@ type ProjectMeta = {
 };
 type Data = {
   posts: Post[];
+  trash?: Omit<Post, "location">[];
   schedule: Schedule[];
   site: string;
   mode: AppearanceKey;
@@ -35,7 +36,7 @@ const routes = {
   inspection: "점검",
   settings: "설정",
 };
-const subpages = ["site", "appearance", "privacy", "calendar"];
+const subpages = ["site", "appearance", "privacy", "calendar", "trash"];
 const paths: Record<string, string> = {
   home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
   sites: "M2 6h8l2 3h10v12H2z",
@@ -224,10 +225,10 @@ function Capture({ site, fixed = false }: { site: string; fixed?: boolean }) {
   return (
     <div className={fixed ? "dock row" : "captureRow"}>
       <Action action="camera" args={{ site }} className="action primary">
-        {!fixed && <Icon name="camera" />}사진 촬영
+        <Icon name="camera" />사진 촬영
       </Action>
       <Action action="gallery" args={{ site }}>
-        {!fixed && <Icon name="gallery" />}앨범에서 추가
+        <Icon name="gallery" />앨범에서 추가
       </Action>
     </div>
   );
@@ -250,11 +251,15 @@ function Notebook({ data }: { data: Data }) {
   const [first, ...rest] = posts;
   return (
     <>
-      <h1>현장 노트</h1>
-      <section className="capturePanel" aria-label="사진 기록 추가">
-        <SitePicker data={data} site={site} />
-        <Capture site={site} />
+      <div className="briefTitle"><h1>현장 브리핑</h1><a className="link" href="#sites">내 현장 ›</a></div>
+      <section className="brief" aria-label="선택한 현장 브리핑">
+        {first ? <SitePicker data={data} site={site} /> : <h2>첫 현장 기록</h2>}
+        <div className="metrics">
+          <a href="#inspection"><small>다음 점검</small><b>{data.schedule.find(entry => entry.site === site)?.date || "일정 없음"}</b></a>
+          <a href={first ? href("site", {site}, (data.webFeatures ?? 0) >= 2) : "#records"}><small>현장 사진</small><b>{posts.length}장</b></a>
+        </div>
       </section>
+      <Capture site={site} fixed />
       <div className="row">
         <h2>최근 기록</h2>
         {first && (
@@ -305,7 +310,7 @@ function Sites({ data }: { data: Data }) {
   const found = groups.filter(([site]) => contains(site, query));
   return (
     <>
-      <h1>내 현장</h1>
+      <div className="briefTitle"><h1>내 현장</h1><span>{groups.length}곳</span></div>
       <Action action="camera" className="action primary">
         새 현장 기록
       </Action>
@@ -317,14 +322,11 @@ function Sites({ data }: { data: Data }) {
           <Search label="현장 이름 찾기" value={query} onChange={setQuery} />
           <div className="list">
             {found.map(([site, items]) => (
-              <Row
-                key={site}
-                label={site}
-                action="site"
-                args={{ site }}
-                web={(data.webFeatures ?? 0) >= 2}
-                sub={`사진 ${items.length}장 · 기록 및 PDF 보고서`}
-              />
+              <Action key={site} action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="siteEntry">
+                <Photo post={items[0]} />
+                <span><b>{site}</b><small>사진 {items.length}장 · {items[0].date}</small></span>
+                {site === data.site && <strong>선택됨</strong>}
+              </Action>
             ))}
             {!found.length && <Empty>일치하는 현장이 없습니다.</Empty>}
           </div>
@@ -383,6 +385,7 @@ function Settings({ data }: { data: Data }) {
     {
       title: "Google Drive 및 데이터",
       options: [
+        ...((data.webFeatures ?? 0) >= 3 ? ([["사진 휴지통", "trash", "삭제한 사진 기록 복구"]] satisfies Option[]) : []),
         ["클라우드 백업", "cloud", "Google 계정 연결 · 백업 · 복원"],
         ["설정 백업 및 복원", "backup"],
         ["기록 CSV 내보내기", "csv"],
@@ -481,13 +484,13 @@ function Project({ data, site }: { data: Data; site: string }) {
         >
           알림 시간 저장
         </Action>
+        {(data.webFeatures ?? 0) >= 3 && <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action>}
       </details>
       <h2>현장 기록</h2>
-      <div className="grid">
-        {posts.map((p) => (
-          <RecordCard key={p.id} post={p} tile />
-        ))}
-      </div>
+      {groupBy(posts, post => post.date.split(" ")[0]).map(([day, records]) => <section key={day}>
+        <h3 className="dayHeading">{day}</h3>
+        <div className="grid">{records.map(post => <RecordCard key={post.id} post={post} tile />)}</div>
+      </section>)}
       <Capture site={site} fixed />
     </>
   );
@@ -698,6 +701,7 @@ function Workspace() {
       : "home";
   const site = new URLSearchParams(params).get("site") ?? "";
   const parentTab: Record<string, string> = {
+    trash: "settings",
     site: "sites",
     appearance: "settings",
     privacy: "settings",
@@ -763,6 +767,15 @@ function Workspace() {
         break;
       case "site":
         content = <Project data={data} site={site} key={site} />;
+        break;
+      case "trash":
+        content = <><h1>사진 휴지통</h1>{(data.webFeatures ?? 0) < 3 ? <Empty>휴지통을 지원하는 앱 버전에서 사용할 수 있습니다.</Empty> :
+          !data.trash?.length ? <Empty>휴지통이 비어 있습니다.</Empty> : <>
+            <p>사진을 복구하면 원래 현장의 기록에 다시 표시됩니다.</p>
+            {data.trash.map(post => <div key={post.id} className="restoreRow">
+              <span><b>{post.caption}</b><small>{post.site} · {post.date}</small></span>
+              <Action action="restoreRecord" args={{id: post.id}}>복구</Action>
+            </div>)}</>}</>;
         break;
       case "appearance":
         content = <Appearance mode={data.mode} onPreviewChange={pagesPreview ? (mode) => {
