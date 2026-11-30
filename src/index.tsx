@@ -187,13 +187,16 @@ function SitePicker({
   );
   return (
     <div className="siteSelect">
-      <label>현장</label>
       <button
         className="siteButton"
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
-        {site || "전체 현장"}
+        <span className="siteButtonLabel">
+          <small>선택한 현장</small>
+          <b>{site || "전체 현장"}</b>
+        </span>
+        <span className="siteChange">변경</span>
       </button>
       <dialog className="siteDialog" aria-label="현장 선택" ref={dialog}>
         <div className="row">
@@ -264,8 +267,10 @@ function Notebook({
   return (
     <>
       <h1>{journal ? "사진 작업일지" : "현장 노트"}</h1>
-      <SitePicker data={data} site={site} allowAll={journal} />
-      <Capture site={site} />
+      <section className="capturePanel" aria-label="사진 기록 추가">
+        <SitePicker data={data} site={site} allowAll={journal} />
+        <Capture site={site} />
+      </section>
       {journal ? (
         <>
           {groupBy(posts, (p) => p.date.slice(0, 10)).map(([day, records]) => (
@@ -407,42 +412,48 @@ function Records({
 function Settings({ data }: { data: Data }) {
   const [query, setQuery] = useState("");
   const web = (data.webFeatures ?? 0) >= 2;
-  const options = [
-    ["화면 테마", "appearance", themes[data.mode]?.[0]],
-    ["현장 입력 항목", "fields"],
-    ["워터마크", "watermark"],
-    ["촬영 및 개인정보", "privacy"],
-    ["클라우드 백업", "cloud"],
-    ["설정 백업 및 복원", "backup"],
-    ["기록 CSV 내보내기", "csv"],
-    ...(web
-      ? [
-          ["기록 템플릿", "templates"],
-          ["알림 설정", "notifications"],
-          ["데이터 관리", "dataTools"],
-        ]
-      : []),
-    ["앱 정보", "info"],
+  type Option = [label: string, action: string, description?: string];
+  const groups: { title: string; options: Option[] }[] = [
+    {
+      title: "Google Drive 및 데이터",
+      options: [
+        ["클라우드 백업", "cloud", "Google 계정 연결 · 백업 · 복원"],
+        ["설정 백업 및 복원", "backup"],
+        ["기록 CSV 내보내기", "csv"],
+        ...(web ? ([["데이터 관리", "dataTools"]] satisfies Option[]) : []),
+      ],
+    },
+    {
+      title: "기록 환경",
+      options: [
+        ["화면 테마", "appearance", themes[data.mode]?.[0]],
+        ["현장 입력 항목", "fields"],
+        ["워터마크", "watermark"],
+        ["촬영 및 개인정보", "privacy"],
+        ...(web ? ([["기록 템플릿", "templates"], ["알림 설정", "notifications"]] satisfies Option[]) : []),
+      ],
+    },
+    { title: "지원", options: [["앱 정보", "info"]] },
   ];
-  const found = options.filter((entry) =>
-    contains([entry[0], entry[2]].join(" "), query),
-  );
+  const visible = groups.map(({ title, options }) => ({
+    title,
+    options: options.filter(([label, , detail]) => contains([title, label, detail].join(" "), query)),
+  })).filter(({ options }) => options.length > 0);
   return (
     <>
       <h1>설정</h1>
       <Search label="설정 찾기" value={query} onChange={setQuery} />
-      <div className="list">
-        {found.map(([label, action, sub]) => (
-          <Row
-            key={action}
-            label={label!}
-            action={action!}
-            sub={sub}
-            web={web}
-          />
-        ))}
-      </div>
-      {!found.length && <Empty>일치하는 설정이 없습니다.</Empty>}
+      {visible.map(({ title, options }) => (
+        <section key={title} className="settingsGroup">
+          <h2>{title}</h2>
+          <div className="list">
+            {options.map(([label, action, sub]) => (
+              <Row key={action} label={label} action={action} sub={sub} web={web} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {!visible.length && <Empty>일치하는 설정이 없습니다.</Empty>}
     </>
   );
 }
@@ -718,6 +729,13 @@ function Workspace() {
       ? name
       : "home";
   const site = new URLSearchParams(params).get("site") ?? "";
+  const parentTab: Record<string, string> = {
+    site: "sites",
+    appearance: "settings",
+    privacy: "settings",
+    calendar: data?.mode === "inspection" ? "home" : "inspection",
+  };
+  const activeTab = parentTab[route] ?? route;
   const go = (to: string) => {
     location.hash = to;
   };
@@ -852,7 +870,7 @@ function Workspace() {
             .map(([key, label]) => (
               <button
                 key={key}
-                aria-current={route === key ? "page" : undefined}
+                aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => go(key)}
               >
                 <Icon name={key} />

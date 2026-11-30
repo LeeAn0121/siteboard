@@ -370,6 +370,35 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       );
   }
 }
+function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
+  const control = (name: string) => {
+    const node = nodes.find((entry) => entry.name === name);
+    return node && <Control key={node.key} node={node} renderer={renderer} />;
+  };
+  const saving = nodes.some((node) => node.name === "layoutLoading");
+  return (
+    <>
+      <section className="composerPanel" aria-labelledby="photo-heading">
+        <h2 id="photo-heading">현장 사진</h2>
+        {control("ivPhotoPreview")}
+        {control("layoutPhotoPlaceholder")}
+        {control("tvPhotoState")}
+        <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
+      </section>
+      <section className="composerPanel" aria-labelledby="fields-heading">
+        <h2 id="fields-heading">기록 정보</h2>
+        {control("containerFields")}
+        <div className="composerActions">{control("btnExtraFields")}{control("btnMore")}</div>
+        {control("layoutExtraFields")}
+      </section>
+      <div className="composerFooter">
+        {saving && <div role="status">{control("layoutLoading")}</div>}
+        {control("btnSaveKeepPhoto")}
+      </div>
+    </>
+  );
+}
+
 function FormPage() {
   const [model, setModel] = useState<Model>();
   const [photo, setPhoto] = useState("");
@@ -423,8 +452,8 @@ function FormPage() {
         </button>
         <h1>{title}</h1>
       </header>
-      <main aria-busy={!model}>
-        {nodes.map((node) => (
+      <main aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>

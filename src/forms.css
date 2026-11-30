@@ -163,30 +163,6 @@ main > button,
 main > .field {
   margin: 4px 0;
 }
-main:has(> [data-name="btnSaveKeepPhoto"]) {
-  padding-bottom: 88px;
-}
-main > [data-name="btnSaveKeepPhoto"] {
-  display: block;
-  position: fixed;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 40px);
-  max-width: 680px;
-  z-index: 1;
-  box-shadow: 0 4px 16px #15192b1a;
-}
-main > [data-name="btnCamera"],
-main > [data-name="btnGallery"] {
-  width: calc(50% - 4px);
-}
-main > [data-name="btnCamera"] {
-  margin-right: 8px;
-}
-main > [data-name="containerFields"] {
-  margin: 14px 0;
-}
 main > [data-name="btnDelete"] {
   float: right;
 }
@@ -300,3 +276,38 @@ dialog img {
 [hidden] {
   display: none !important;
 }
+
+.composer { padding-bottom: 102px; }
+.composerPanel {
+  display: grid;
+  gap: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.composerPanel h2 { font-size: 18px; margin: 0; }
+.composerPanel [data-name="tvPhotoState"] { margin: 0; }
+.composerPanel [data-name="layoutPhotoPlaceholder"] > p:last-child { margin-bottom: 0; }
+.composerActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.composerActions button { flex: 1 1 auto; }
+.composerActions [data-name="btnCamera"] {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--ink);
+}
+.composerFooter {
+  position: fixed;
+  z-index: 1;
+  bottom: 0;
+  inset-inline: 0;
+  display: grid;
+  gap: 6px;
+  margin-inline: auto;
+  max-width: 720px;
+  padding: 10px 20px;
+  background: var(--canvas);
+  border-top: 1px solid var(--line);
+}
+.composerFooter button { width: 100%; min-height: 50px; }

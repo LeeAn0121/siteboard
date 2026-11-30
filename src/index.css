@@ -376,19 +376,12 @@ h1 {
   gap: 12px;
   margin: 8px 0;
 }
-.siteSelect label {
-  font-weight: 650;
-}
 .siteButton {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex: 1;
   text-align: left;
-}
-.siteButton:after {
-  content: "⌄";
-  margin-left: 12px;
 }
 .captureRow {
   display: flex;
@@ -446,7 +439,7 @@ h1 {
   height: 66px;
 }
 .tabs button[aria-current] {
-  background: transparent;
+  background: var(--soft);
 }
 .tabs button[aria-current] svg {
   stroke-width: 2.2;
@@ -456,4 +449,37 @@ h1 {
 }
 .item {
   min-height: 64px;
+}
+
+.capturePanel {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 18px;
+  margin-bottom: 20px;
+}
+.capturePanel .siteSelect { margin: 0 0 10px; }
+.capturePanel .captureRow { margin: 0; }
+.capturePanel .action { padding-inline: 6px; min-width: 0; }
+.siteButton { min-width: 0; gap: 12px; }
+.siteButtonLabel { min-width: 0; }
+.siteButtonLabel b { display: block; overflow-wrap: anywhere; }
+.siteChange {
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.siteChange::after { content: " ›"; }
+.settingsGroup { margin-bottom: 20px; }
+.settingsGroup h2 { margin: 12px 0 8px; color: var(--muted); font-size: 14px; }
+.settingsGroup .list {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding-inline: 12px;
+}
+.settingsGroup .item:last-child { border-bottom: 0; }
+@media (max-width: 359px) {
+  .capturePanel { padding: 10px; }
+  .capturePanel .action { font-size: 14px; gap: 5px; }
 }
