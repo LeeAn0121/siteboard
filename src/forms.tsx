@@ -1,0 +1,451 @@
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+
+const titles: Record<string, string> = {
+  Sub: "새 기록",
+  Detail: "기록 상세",
+  ProjectDetail: "현장 기록",
+  Sites: "현장 관리",
+  Main: "기록 관리",
+  AppearanceSettings: "화면 테마",
+  CloudBackup: "Google Drive 백업",
+  SettingsBackup: "설정 백업 및 복원",
+  FieldSettings: "현장 입력 항목",
+  WatermarkMenu: "워터마크",
+  WatermarkSettings: "워터마크 편집",
+  CapturePrivacySettings: "촬영 및 개인정보",
+  InspectionSchedule: "점검 일정 관리",
+  InspectionCalendar: "점검 캘린더",
+  AppInfo: "앱 정보",
+  PermissionInfo: "앱 권한",
+  Permission: "권한 안내",
+  DataManagement: "데이터 관리",
+  NotificationSettings: "알림 설정",
+  TemplateManager: "기록 템플릿",
+  ProjectWidgetConfig: "위젯 설정",
+  BatchEdit: "기록 일괄 수정",
+};
+const labels: Record<string, string> = {
+  btnBack: "뒤로",
+  btnEdit: "수정",
+  btnDelete: "삭제",
+  btnRename: "이름 변경",
+  btnShare: "공유",
+  btnMore: "더보기",
+  btnProjectMore: "현장 관리",
+  btnOpenOriginal: "원본 열기",
+  btnAddRecord: "기록 추가",
+  ivDragHandle: "순서 변경",
+  btnSearch: "검색",
+};
+
+type Node = {
+  key: number;
+  name: string;
+  kind: string;
+  label?: string;
+  text?: string;
+  size?: number;
+  value?: string | number | boolean;
+  children?: Node[];
+  suggestions?: string[];
+  options?: string[];
+  enabled: boolean;
+  horizontal?: boolean;
+  selected?: boolean;
+  interactive?: boolean;
+  long?: boolean;
+  click?: boolean;
+  grid?: number;
+  prev?: boolean;
+  next?: boolean;
+  lines?: boolean;
+  numeric?: boolean;
+  max?: number;
+  hint?: string;
+  error?: string;
+  src?: string;
+};
+type Model = { screen: string; theme: string; root: Node };
+type Bridge = {
+  ready(): void;
+  back(): void;
+  change(id: number, event: string, value: string): void;
+};
+declare global {
+  interface Window {
+    SiteboardForm: Bridge;
+    showPage?: (model: Model) => void;
+  }
+}
+const bridge = window.SiteboardForm;
+const send = (node: Node, event: string, value = "") =>
+  bridge.change(node.key, event, value);
+const slots: Record<string, string[]> = {
+  Sub: [
+    "ivPhotoPreview",
+    "layoutPhotoPlaceholder",
+    "tvPhotoState",
+    "btnCamera",
+    "btnGallery",
+    "containerFields",
+    "btnExtraFields",
+    "layoutExtraFields",
+    "btnMore",
+    "btnSaveKeepPhoto",
+    "layoutLoading",
+  ],
+  Detail: [
+    "ivDetailImage",
+    "tvDetailTitle",
+    "tvDetailDate",
+    "tvDetailLocation",
+    "layoutDesc",
+    "layoutDetailLocation",
+    "layoutMemo",
+    "containerExtraFields",
+    "btnOpenOriginal",
+    "btnShare",
+    "btnEdit",
+    "btnDelete",
+  ],
+  CloudBackup: [
+    "layoutSignedOut",
+    "layoutSignedIn",
+    "layoutUpload",
+    "layoutBackupList",
+    "layoutFolderSetting",
+  ],
+};
+function indexNodes(node: Node, result: Map<string, Node>) {
+  if (node.name) result.set(node.name, node);
+  node.children?.forEach((child) => indexNodes(child, result));
+}
+
+function Field({ node, caption }: { node: Node; caption: string }) {
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const value = String(node.value ?? "");
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current)
+      input.current.value = value;
+  }, [value]);
+  const props = {
+    id: `field-${node.key}`,
+    defaultValue: value,
+    placeholder: node.hint,
+    "aria-label": caption || node.hint || "입력",
+    "aria-invalid": Boolean(node.error),
+    disabled: !node.enabled,
+    inputMode: node.numeric ? ("numeric" as const) : undefined,
+    onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      send(node, "input", event.currentTarget.value),
+  };
+  const list = `sites-${node.key}`;
+  return (
+    <>
+      {node.lines ? (
+        <textarea {...props} ref={input as React.Ref<HTMLTextAreaElement>} />
+      ) : (
+        <input
+          {...props}
+          ref={input as React.Ref<HTMLInputElement>}
+          list={node.suggestions?.length ? list : undefined}
+        />
+      )}
+      {!!node.suggestions?.length && (
+        <datalist id={list}>
+          {node.suggestions.map((value) => (
+            <option key={value} value={value} />
+          ))}
+        </datalist>
+      )}
+      {node.error && <small className="error">{node.error}</small>}
+    </>
+  );
+}
+type Renderer = {
+  screen: string;
+  title: string;
+  zoom: (src: string) => void;
+  confirmDelete: (node: Node) => void;
+};
+function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
+  if (n.name === "btnBack" || (n.kind === "text" && n.text === renderer.title))
+    return null;
+  const name = n.name,
+    caption = n.label || labels[name] || n.text || "";
+  const attrs = {
+    "data-key": n.key,
+    "data-name": name || undefined,
+    onContextMenu: n.long
+      ? (event: React.MouseEvent) => {
+          event.preventDefault();
+          send(n, "hold");
+        }
+      : undefined,
+  };
+  const classes = (...names: (string | boolean | undefined)[]) =>
+    [...names, n.selected && "selected"].filter(Boolean).join(" ");
+  const tap = () => send(n, "tap");
+  if (name === "ivDragHandle")
+    return (
+      <div {...attrs} className="actions">
+        <button onClick={() => send(n, "move", "up")}>위로</button>
+        <button onClick={() => send(n, "move", "down")}>아래로</button>
+      </div>
+    );
+  switch (n.kind) {
+    case "group":
+      return (
+        <div
+          {...attrs}
+          className={classes(
+            "group",
+            n.horizontal && "horizontal",
+            n.click && "clickRow",
+            (n.grid ?? 0) > 1 && "grid",
+          )}
+          role={n.click ? "button" : undefined}
+          tabIndex={n.click ? 0 : undefined}
+          aria-label={n.click && caption ? caption : undefined}
+          onClick={
+            n.click
+              ? (event) => {
+                  if (
+                    (event.target as Element).closest(
+                      "button,input,textarea,select,[role=button]",
+                    ) === event.currentTarget
+                  )
+                    tap();
+                }
+              : undefined
+          }
+          onKeyDown={
+            n.click
+              ? (event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    ["Enter", " "].includes(event.key)
+                  ) {
+                    event.preventDefault();
+                    tap();
+                  }
+                }
+              : undefined
+          }
+        >
+          {n.children?.map((child) => (
+            <Control key={child.key} node={child} renderer={renderer} />
+          ))}
+          {(n.prev || n.next) && (
+            <div className="pages">
+              {n.prev && (
+                <button onClick={() => send(n, "page", "prev")}>
+                  이전 항목
+                </button>
+              )}
+              {n.next && (
+                <button onClick={() => send(n, "page", "next")}>
+                  다음 항목
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    case "text": {
+      if (!n.text || /^[A-Z][A-Z &·]{3,}$/.test(n.text)) return null;
+      const text =
+        renderer.screen === "FieldSettings"
+          ? n.text.replace(
+              "드래그로 순서를 바꾸세요",
+              "위로·아래로 순서를 바꾸세요",
+            )
+          : n.text;
+      const size = n.size ?? 16;
+      const Tag = size >= 21 ? "h2" : size >= 17 ? "h3" : "p";
+      return (
+        <Tag {...attrs} className={classes(size < 15 && "small")}>
+          {text}
+        </Tag>
+      );
+    }
+    case "input":
+      return (
+        <div {...attrs} className={classes("field")}>
+          <Field node={n} caption={caption} />
+        </div>
+      );
+    case "select":
+      return (
+        <select
+          {...attrs}
+          aria-label={caption || n.options?.[Number(n.value)] || "선택"}
+          disabled={!n.enabled}
+          value={String(n.value ?? 0)}
+          onChange={(e) => send(n, "option", e.currentTarget.value)}
+        >
+          {n.options?.map((option, i) => (
+            <option key={i} value={i}>
+              {option}
+            </option>
+          ))}
+        </select>
+      );
+    case "check":
+      if (!n.interactive && !caption)
+        return n.value ? <span {...attrs}>선택됨</span> : null;
+      return (
+        <label {...attrs} className={classes("check")}>
+          <input
+            type="checkbox"
+            checked={Boolean(n.value)}
+            disabled={!n.enabled}
+            aria-label={caption || "사용 여부"}
+            onChange={tap}
+          />
+          {n.text}
+        </label>
+      );
+    case "range":
+      return (
+        <input
+          {...attrs}
+          type="range"
+          max={n.max}
+          value={String(n.value ?? 0)}
+          aria-label={caption || "값 조정"}
+          disabled={!n.enabled}
+          onChange={(e) => send(n, "range", e.currentTarget.value)}
+        />
+      );
+    case "progress":
+      return <progress {...attrs} aria-label="처리 중" />;
+    case "image": {
+      if (!n.src) return null;
+      const large =
+        /photo|preview|detailimage|thumbnail|thumb|theme/i.test(name) ||
+        (!name && renderer.screen === "AppearanceSettings");
+      if (name === "ivDetailImage")
+        return (
+          <button
+            {...attrs}
+            className="photo"
+            aria-label="사진 확대"
+            onClick={() => renderer.zoom(n.src!)}
+          >
+            <img src={n.src} alt={caption} className="media" />
+          </button>
+        );
+      return (
+        <img
+          {...attrs}
+          src={n.src}
+          alt={caption}
+          className={classes(large ? "media" : "mini")}
+        />
+      );
+    }
+    default:
+      return (
+        <button
+          {...attrs}
+          type="button"
+          disabled={!n.enabled}
+          className={classes(
+            n.kind === "imageButton" && "iconBtn",
+            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule/.test(
+              name,
+            ) && "primary",
+            /delete/i.test(name) && "danger",
+          )}
+          onClick={
+            name === "btnDelete" && renderer.screen === "Detail"
+              ? () => renderer.confirmDelete(n)
+              : tap
+          }
+        >
+          {n.text || caption || "선택"}
+        </button>
+      );
+  }
+}
+function FormPage() {
+  const [model, setModel] = useState<Model>();
+  const [photo, setPhoto] = useState("");
+  const [removal, setRemoval] = useState<Node>();
+  const zoom = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    window.showPage = setModel;
+    bridge?.ready();
+    return () => {
+      delete window.showPage;
+    };
+  }, []);
+  useEffect(() => {
+    if (model) document.body.className = model.theme;
+  }, [model?.theme]);
+  if (!bridge) return <main><h1>사이트보드</h1><p>이 화면은 사이트보드 Android 앱에서 열 수 있습니다.</p><a href="./">웹 화면 미리보기</a></main>;
+
+  const screen = model?.screen ?? "";
+  const byName = new Map<string, Node>();
+  if (model) indexNodes(model.root, byName);
+  const title =
+    (screen === "Sub" && byName.get("tvHeader")?.text) ||
+    titles[screen] ||
+    "사이트보드";
+  const nodes =
+    slots[screen]?.flatMap((name) => byName.get(name) ?? []) ??
+    (model ? [model.root] : []);
+  const renderer: Renderer = {
+    screen,
+    title,
+    zoom: (src) => {
+      setPhoto(src);
+      zoom.current?.showModal();
+    },
+    confirmDelete: (node) => {
+      setRemoval(node);
+      confirmation.current?.showModal();
+    },
+  };
+  return (
+    <>
+      <header>
+        <button
+          type="button"
+          id="back"
+          aria-label="뒤로"
+          onClick={() => bridge.back()}
+        >
+          ‹
+        </button>
+        <h1>{title}</h1>
+      </header>
+      <main aria-busy={!model}>
+        {nodes.map((node) => (
+          <Control key={node.key} node={node} renderer={renderer} />
+        ))}
+      </main>
+      <dialog id="zoom" ref={zoom}>
+        <img src={photo || undefined} alt="확대한 현장 사진" />
+        <button onClick={() => zoom.current?.close()}>닫기</button>
+      </dialog>
+      <dialog ref={confirmation}>
+        <h2>이 기록을 삭제할까요?</h2>
+        <p>원본 사진은 갤러리에 남습니다.</p>
+        <button onClick={() => confirmation.current?.close()}>취소</button>
+        <button
+          onClick={() => {
+            confirmation.current?.close();
+            if (removal) send(removal, "tap");
+          }}
+        >
+          삭제
+        </button>
+      </dialog>
+    </>
+  );
+}
+createRoot(document.querySelector("#app")!).render(<FormPage />);
