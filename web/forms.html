@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="siteboard-api" content="1"><meta name="siteboard-page" content="forms"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사이트보드</title><style>
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--canvas);--ink:#192339;--muted:#556078;--brand:#343ceb;--soft:#ebedff;--line:#dce0eb;--canvas:#fbfcff;font:16px/1.55 Roboto,"Noto Sans KR",sans-serif;overflow-wrap:anywhere}body.journal{--ink:#202e25;--brand:#245a46;--soft:#e3ebe3;--canvas:#f7f6f1}body.inspection{--brand:#205cd8;--soft:#e2ebff;--canvas:#f4f7fc}header,main{max-width:720px;margin:auto}header{position:sticky;top:0;background:var(--canvas);z-index:2;display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line)}header button{border:0;background:transparent;padding:0 10px;font-size:28px}h1{font-size:20px;letter-spacing:-.055em;margin:0}main{padding:16px 20px 44px}p,h2,h3{margin:5px 0;white-space:pre-line}h2{font-size:22px;letter-spacing:-.045em}h3{font-size:17px}.small{font-size:13px;color:var(--muted)}button,input,textarea,select{font:inherit;color:inherit}button,select,input:not([type=checkbox]),textarea{border:1px solid var(--line);border-radius:12px;background:white;min-height:46px;padding:9px 13px}button{cursor:pointer;font-weight:600}input:not([type=checkbox]),textarea,select{width:100%;min-width:0}textarea{min-height:90px;resize:vertical}input[type=range]{padding:0;border:0}input,progress{accent-color:var(--brand)}button:disabled{opacity:.55}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--brand);outline-offset:2px}.group{display:flex;flex-direction:column;gap:8px;min-width:0}.group.horizontal{flex-flow:row wrap;align-items:center;gap:8px}.horizontal>.group{flex:1 1 120px}.horizontal>button{flex:1 1 auto}.horizontal>img{flex:0 1 auto}.section,.clickRow{border:1px solid var(--line);border-radius:15px;padding:14px;background:white}.clickRow{cursor:pointer}.selected{border-color:var(--brand);background:var(--soft)}main>button,main>.field{margin:4px 0}main:has(>[data-name=btnSaveKeepPhoto]){padding-bottom:88px}main>[data-name=btnSaveKeepPhoto]{display:block;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:calc(100% - 40px);max-width:680px;z-index:1;box-shadow:0 4px 16px #15192b1a}main>[data-name=btnCamera],main>[data-name=btnGallery]{width:calc(50% - 4px)}main>[data-name=btnCamera]{margin-right:8px}main>[data-name=containerFields]{margin:14px 0}main>[data-name=btnDelete]{float:right}[data-name=layoutSignedOut],[data-name=layoutSignedIn],[data-name=layoutUpload],[data-name=layoutBackupList],[data-name=layoutFolderSetting]{margin:6px 0;border-top:1px solid var(--line);padding:16px 0}.primary{background:var(--brand);color:white;border-color:var(--brand)}.danger{color:#ad2831}.media{display:block;width:100%;max-height:380px;object-fit:contain;background:var(--soft);border-radius:12px}.mini{max-width:34px;max-height:34px;object-fit:contain}.icon{width:22px;height:22px;object-fit:contain}.iconBtn{display:inline-flex;align-items:center;justify-content:center;gap:7px}.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px}.error{color:#ad2831}.pages,.actions{display:flex;flex-wrap:wrap;gap:8px}.pages button,.actions>*{flex:1}.photo{padding:0;border:none;width:100%}[data-name=ivPhotoPreview]{aspect-ratio:1.6;max-height:320px}.actions button{min-width:70px}dialog{width:100%;max-width:850px;border:0;border-radius:12px}dialog img{width:100%;display:block}::backdrop{background:#111a}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:4px}.sticky{position:sticky;bottom:0;padding:10px 0;background:var(--canvas)}.sticky button{width:100%}[hidden]{display:none!important}
+</style></head><body><header><button type="button" id="back" aria-label="뒤로">‹</button><h1></h1></header><main aria-busy="true"></main><dialog id="zoom"><img alt="확대한 현장 사진"><button>닫기</button></dialog>
+<script>
+'use strict';
+const host=window.SiteboardForm,main=document.querySelector('main'),heading=document.querySelector('h1');
+const titles={Sub:'새 기록',Detail:'기록 상세',ProjectDetail:'현장 기록',Sites:'현장 관리',Main:'기록 관리',AppearanceSettings:'화면 테마',CloudBackup:'Google Drive 백업',SettingsBackup:'설정 백업 및 복원',FieldSettings:'현장 입력 항목',WatermarkMenu:'워터마크',WatermarkSettings:'워터마크 편집',CapturePrivacySettings:'촬영 및 개인정보',InspectionSchedule:'점검 일정 관리',InspectionCalendar:'점검 캘린더',AppInfo:'앱 정보',PermissionInfo:'앱 권한',Permission:'권한 안내',DataManagement:'데이터 관리',NotificationSettings:'알림 설정',TemplateManager:'기록 템플릿',ProjectWidgetConfig:'위젯 설정',BatchEdit:'기록 일괄 수정'};
+const labels={btnBack:'뒤로',btnEdit:'수정',btnDelete:'삭제',btnRename:'이름 변경',btnShare:'공유',btnMore:'더보기',btnProjectMore:'현장 관리',btnOpenOriginal:'원본 열기',btnAddRecord:'기록 추가',ivDragHandle:'순서 변경',btnSearch:'검색'};
+const create=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+const send=(n,kind,value='')=>host.change(n.key,kind,String(value));
+function button(text,fn){const b=create('button',text);b.type='button';b.onclick=fn;return b}
+document.querySelector('#back').onclick=()=>host.back();
+const zoom=document.querySelector('#zoom');zoom.querySelector('button').onclick=()=>zoom.close();
+function showImage(src){zoom.querySelector('img').src=src;zoom.showModal()}
+function indexNodes(n,map){if(n.name)map.set(n.name,n);(n.children||[]).forEach(c=>indexNodes(c,map))}
+function page(model){
+ const byName=new Map();indexNodes(model.root,byName);
+ const screen=model.screen;
+ heading.textContent=(screen==='Sub' && byName.get('tvHeader')?.text)||titles[screen]||'사이트보드';
+ document.body.className=model.theme;
+ function render(n){
+  if(!n || n.name==='btnBack'||n.text===heading.textContent&&n.kind==='text')return null;
+  const group=n.kind==='group',name=n.name,caption=n.label||labels[name]||n.text||'';
+  let e;
+  if(name==='ivDragHandle'){e=create('div');e.className='actions';e.append(button('위로',()=>send(n,'move','up')),button('아래로',()=>send(n,'move','down')))}
+  else if(group){
+   e=create('div');e.className='group'+(n.horizontal?' horizontal':'');
+   for(const child of n.children){const elem=render(child);if(elem)e.append(elem)}
+   if(!e.childElementCount&&!n.click)return null;
+   if(n.click){e.classList.add('clickRow');e.tabIndex=0;e.setAttribute('role','button');if(caption)e.setAttribute('aria-label',caption);
+    e.onclick=event=>{if(event.target.closest('button,input,textarea,select,[role=button]')===e)send(n,'tap')};
+    e.onkeydown=event=>{if(event.target===e&&['Enter',' '].includes(event.key)){event.preventDefault();send(n,'tap')}}}
+   if(n.grid>1)e.classList.add('grid');
+   if(n.prev||n.next){const nav=create('div');nav.className='pages';if(n.prev)nav.append(button('이전 항목',()=>send(n,'page','prev')));if(n.next)nav.append(button('다음 항목',()=>send(n,'page','next')));e.append(nav)}
+  }else if(n.kind==='text'){
+   if(!n.text || /^[A-Z][A-Z &·]{3,}$/.test(n.text))return null;
+   const text=screen==='FieldSettings'?n.text.replace('드래그로 순서를 바꾸세요','위로·아래로 순서를 바꾸세요'):n.text;e=create(n.size>=21?'h2':n.size>=17?'h3':'p',text);if(n.size<15)e.className='small';
+  }else if(n.kind==='input'){
+   e=create('div');e.className='field';const input=create(n.lines?'textarea':'input');input.id='field-'+n.key;input.value=n.value;input.placeholder=n.hint;
+   input.setAttribute('aria-label',caption||n.hint||'입력');if(n.numeric)input.inputMode='numeric';input.oninput=()=>send(n,'input',input.value);
+   e.append(input);if(n.suggestions?.length){const list=create('datalist');list.id='sites-'+n.key;for(const title of n.suggestions){const o=create('option');o.value=title;list.append(o)}input.setAttribute('list',list.id);e.append(list)}if(n.error){input.setAttribute('aria-invalid','true');const err=create('small',n.error);err.className='error';e.append(err)}
+  }else if(n.kind==='select'){
+   e=create('select');e.setAttribute('aria-label',caption||n.options[n.value]||'선택');n.options.forEach((t,i)=>{const o=create('option',t);o.value=i;e.append(o)});e.selectedIndex=n.value;e.onchange=()=>send(n,'option',e.value);
+  }else if(n.kind==='check'){
+   if(!n.interactive && !n.text && !caption){return n.value?create('span','선택됨'):null}
+   e=create('label');e.className='check';const c=create('input');c.type='checkbox';c.checked=n.value;c.disabled=!n.enabled;c.setAttribute('aria-label',caption||'사용 여부');c.onchange=()=>send(n,'tap');e.append(c,document.createTextNode(n.text||''));
+  }else if(n.kind==='range'){e=create('input');e.type='range';e.max=n.max;e.value=n.value;e.setAttribute('aria-label',caption||'값 조정');e.oninput=()=>send(n,'range',e.value)}
+  else if(n.kind==='progress'){e=create('progress');e.setAttribute('aria-label','처리 중')}
+  else if(n.kind==='image'){
+   if(!n.src)return null;const img=create('img');img.src=n.src;img.alt=caption;
+   const large=/photo|preview|detailimage|thumbnail|thumb|theme/i.test(name)||(!name&&screen==='AppearanceSettings');
+   img.className=large?'media':'mini';
+   if(name==='ivDetailImage'){e=button('',()=>showImage(n.src));e.className='photo';e.setAttribute('aria-label','사진 확대');e.append(img)}else e=img;
+  }else{
+   e=button(n.text||caption||'선택',()=>{if(name==='btnDelete'&&screen==='Detail'){const d=create('dialog'),cancel=button('취소',()=>d.close()),remove=button('삭제',()=>{d.close();send(n,'tap')});d.append(create('h2','이 기록을 삭제할까요?'),create('p','원본 사진은 갤러리에 남습니다.'),cancel,remove);document.body.append(d);d.onclose=()=>d.remove();d.showModal()}else send(n,'tap')});if(n.kind==='imageButton')e.className='iconBtn';
+   if(/SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule/.test(name))e.classList.add('primary');if(/delete/i.test(name))e.classList.add('danger');
+  }
+  e.dataset.key=n.key;if(name)e.dataset.name=name;
+  if(n.selected)e.classList.add('selected');if(!n.enabled && 'disabled' in e)e.disabled=true;
+  if(n.long){e.oncontextmenu=ev=>{ev.preventDefault();send(n,'hold')}}
+  return e;
+ }
+ const fragment=document.createDocumentFragment();
+ function append(node){const e=render(node);if(e)fragment.append(e)}
+ // These screens have explicit web layouts. The activity supplies only the field values and operations.
+ const composer=['ivPhotoPreview','layoutPhotoPlaceholder','tvPhotoState','btnCamera','btnGallery','containerFields','btnExtraFields','layoutExtraFields','btnMore','btnSaveKeepPhoto','layoutLoading'];
+ const detail=['ivDetailImage','tvDetailTitle','tvDetailDate','tvDetailLocation','layoutDesc','layoutDetailLocation','layoutMemo','containerExtraFields','btnOpenOriginal','btnShare','btnEdit','btnDelete'];
+ const cloud=['layoutSignedOut','layoutSignedIn','layoutUpload','layoutBackupList','layoutFolderSetting'];
+ const slots={Sub:composer,Detail:detail,CloudBackup:cloud}[screen];
+ if(slots){for(const id of slots)if(byName.has(id))append(byName.get(id))}
+ else append(model.root);
+ return fragment;
+}
+let latest,pending=false;
+function update(){
+ pending=false;if(!latest)return;
+ const editing=document.activeElement;
+ // Keep the actual DOM input (and the Korean IME composition) attached while typing.
+ if(main.contains(editing)&&editing.matches('input:not([type=checkbox]),textarea,select'))return;
+ const previous=document.activeElement?.dataset?.key;
+ main.replaceChildren(page(latest));if(previous){const match=main.querySelector('[data-key="'+previous+'"]');if(match?.matches('button,[tabindex]'))match.focus({preventScroll:true})}main.setAttribute('aria-busy','false');
+}
+main.addEventListener('focusout',()=>setTimeout(()=>{if(!main.contains(document.activeElement))update()},0));
+window.showPage=model=>{latest=model;if(!pending){pending=true;requestAnimationFrame(update)}};
+host.ready();
+</script></body></html>
