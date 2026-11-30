@@ -5,28 +5,11 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--canvas);
-  --ink: #192339;
-  --muted: #556078;
-  --brand: #343ceb;
-  --soft: #ebedff;
-  --line: #dce0eb;
-  --canvas: #fbfcff;
   font:
     16px/1.55 Roboto,
     "Noto Sans KR",
     sans-serif;
   overflow-wrap: anywhere;
-}
-body.journal {
-  --ink: #202e25;
-  --brand: #245a46;
-  --soft: #e3ebe3;
-  --canvas: #f7f6f1;
-}
-body.inspection {
-  --brand: #205cd8;
-  --soft: #e2ebff;
-  --canvas: #f4f7fc;
 }
 header,
 main {
@@ -88,7 +71,7 @@ input:not([type="checkbox"]),
 textarea {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
   min-height: 46px;
   padding: 9px 13px;
 }
@@ -150,7 +133,7 @@ select:focus-visible,
   border: 1px solid var(--line);
   border-radius: 15px;
   padding: 14px;
-  background: white;
+  background: var(--surface);
 }
 .clickRow {
   cursor: pointer;
@@ -177,11 +160,11 @@ main > [data-name="btnDelete"] {
 }
 .primary {
   background: var(--brand);
-  color: white;
+  color: var(--on-brand);
   border-color: var(--brand);
 }
 .danger {
-  color: #ad2831;
+  color: var(--danger);
 }
 .media {
   display: block;
@@ -218,7 +201,7 @@ main > [data-name="btnDelete"] {
   height: 22px;
 }
 .error {
-  color: #ad2831;
+  color: var(--danger);
 }
 .pages,
 .actions {
@@ -281,7 +264,7 @@ dialog img {
 .composerPanel {
   display: grid;
   gap: 10px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 14px;
@@ -311,3 +294,7 @@ dialog img {
   border-top: 1px solid var(--line);
 }
 .composerFooter button { width: 100%; min-height: 50px; }
+
+dialog { color: var(--ink); background: var(--surface); }
+
+input::placeholder, textarea::placeholder { color: var(--muted); }

@@ -17,16 +17,19 @@ for (const name of ["index", "forms"]) {
     write: false,
   });
 
+  const appearance = await readFile("src/appearance.css", "utf8");
   const css = await readFile(`src/${name}.css`, "utf8");
   const metadata =
     name === "index"
-      ? '<meta name="workspace-version" content="2"><meta name="siteboard-release" content="web-6">'
+      ? '<meta name="workspace-version" content="2"><meta name="siteboard-release" content="web-7">'
       : '<meta name="siteboard-page" content="forms">';
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="siteboard-api" content="1">${metadata}
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>사이트보드</title><style>${css}</style></head>
+<meta name="color-scheme" content="light dark">
+<title>사이트보드</title><style>${appearance}
+${css}</style></head>
 <body><div id="app"></div><script>${script.text.replace(/<\/script/gi, "<\\/script")}</script></body></html>
 `;
   if (Buffer.byteLength(html) > 512 * 1024) {

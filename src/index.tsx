@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { appearanceOptions, applyAppearance, type AppearanceKey } from "./appearance";
 
 type Post = {
   id: number;
@@ -10,7 +11,6 @@ type Post = {
   location: string;
 };
 type Schedule = { id: number; site: string; note: string; date: string };
-type Theme = "notebook" | "journal" | "inspection";
 type ProjectMeta = {
   title: string;
   status: string;
@@ -21,7 +21,8 @@ type Data = {
   posts: Post[];
   schedule: Schedule[];
   site: string;
-  mode: Theme;
+  mode: AppearanceKey;
+  systemDark?: boolean;
   webFeatures?: number;
   meta?: ProjectMeta[];
   privacy?: Record<string, boolean>;
@@ -35,11 +36,6 @@ const routes = {
   settings: "설정",
 };
 const subpages = ["site", "appearance", "privacy", "calendar"];
-const themes = {
-  notebook: ["현장 노트", "현장별로 최근 작업과 사진을 확인합니다."],
-  journal: ["사진 작업일지", "날짜별로 사진 기록을 모아 봅니다."],
-  inspection: ["오늘의 점검", "오늘 할 점검과 다음 일정을 먼저 봅니다."],
-} as const;
 const paths: Record<string, string> = {
   home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
   sites: "M2 6h8l2 3h10v12H2z",
@@ -172,17 +168,15 @@ const Empty = ({ children }: { children: ReactNode }) => (
 function SitePicker({
   data,
   site,
-  allowAll,
 }: {
   data: Data;
   site: string;
-  allowAll: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const names = [...new Set(data.posts.map((p) => p.site))];
   if (!names.length) return null;
-  const found = (allowAll ? ["", ...names] : names).filter((name) =>
+  const found = names.filter((name) =>
     contains(name || "전체 현장", query),
   );
   return (
@@ -248,87 +242,59 @@ function groupBy<T>(items: T[], key: (value: T) => string) {
   }
   return [...groups];
 }
-function Notebook({
-  data,
-  journal = false,
-}: {
-  data: Data;
-  journal?: boolean;
-}) {
-  const site = journal
-    ? data.site || ""
-    : data.posts.some((p) => p.site === data.site)
-      ? data.site
-      : data.posts[0]?.site || "";
-  const posts = data.posts.filter(
-    (post) => (journal && !site) || post.site === site,
-  );
+function Notebook({ data }: { data: Data }) {
+  const site = data.posts.some((post) => post.site === data.site)
+    ? data.site
+    : data.posts[0]?.site || "";
+  const posts = data.posts.filter((post) => post.site === site);
   const [first, ...rest] = posts;
   return (
     <>
-      <h1>{journal ? "사진 작업일지" : "현장 노트"}</h1>
+      <h1>현장 노트</h1>
       <section className="capturePanel" aria-label="사진 기록 추가">
-        <SitePicker data={data} site={site} allowAll={journal} />
+        <SitePicker data={data} site={site} />
         <Capture site={site} />
       </section>
-      {journal ? (
+      <div className="row">
+        <h2>최근 기록</h2>
+        {first && (
+          <Action
+            action="site"
+            args={{ site }}
+            web={(data.webFeatures ?? 0) >= 2}
+            className="link"
+          >
+            전체 보기
+          </Action>
+        )}
+      </div>
+      {first ? (
         <>
-          {groupBy(posts, (p) => p.date.slice(0, 10)).map(([day, records]) => (
-            <Fragment key={day}>
-              <h2>{day}</h2>
-              <div className="grid">
-                {records.map((p) => (
-                  <RecordCard key={p.id} post={p} tile />
-                ))}
-              </div>
-            </Fragment>
+          <Action
+            action="detail"
+            args={{ id: first.id }}
+            className="heroLink"
+          >
+            <Photo post={first} hero />
+            <div className="heroCaption">
+              <b>{first.caption}</b>
+              <small>
+                {[first.location, first.date].filter(Boolean).join(" · ")}
+              </small>
+            </div>
+          </Action>
+          {rest.slice(0, 4).map((p) => (
+            <RecordCard key={p.id} post={p} />
           ))}
-          {!first && <Empty>기록한 사진이 날짜별로 표시됩니다.</Empty>}
         </>
       ) : (
-        <>
-          <div className="row">
-            <h2>최근 기록</h2>
-            {first && (
-              <Action
-                action="site"
-                args={{ site }}
-                web={(data.webFeatures ?? 0) >= 2}
-                className="link"
-              >
-                전체 보기
-              </Action>
-            )}
-          </div>
-          {first ? (
-            <>
-              <Action
-                action="detail"
-                args={{ id: first.id }}
-                className="heroLink"
-              >
-                <Photo post={first} hero />
-                <div className="heroCaption">
-                  <b>{first.caption}</b>
-                  <small>
-                    {[first.location, first.date].filter(Boolean).join(" · ")}
-                  </small>
-                </div>
-              </Action>
-              {rest.slice(0, 4).map((p) => (
-                <RecordCard key={p.id} post={p} />
-              ))}
-            </>
-          ) : (
-            <section className="emptyStart">
-              <h3>아직 현장 기록이 없습니다</h3>
-              <p>
-                사진을 촬영하거나 앨범에서 선택한 뒤 현장명을 입력해 첫 기록을
-                저장하세요.
-              </p>
-            </section>
-          )}
-        </>
+        <section className="emptyStart">
+          <h3>아직 현장 기록이 없습니다</h3>
+          <p>
+            사진을 촬영하거나 앨범에서 선택한 뒤 현장명을 입력해 첫 기록을
+            저장하세요.
+          </p>
+        </section>
       )}
     </>
   );
@@ -426,7 +392,7 @@ function Settings({ data }: { data: Data }) {
     {
       title: "기록 환경",
       options: [
-        ["화면 테마", "appearance", themes[data.mode]?.[0]],
+        ...(web ? ([["화면 모드", "appearance", appearanceOptions[data.mode]?.label]] satisfies Option[]) : []),
         ["현장 입력 항목", "fields"],
         ["워터마크", "watermark"],
         ["촬영 및 개인정보", "privacy"],
@@ -526,25 +492,27 @@ function Project({ data, site }: { data: Data; site: string }) {
     </>
   );
 }
-function Appearance({ mode }: { mode: Theme }) {
+function Appearance({ mode, onPreviewChange }: {
+  mode: AppearanceKey;
+  onPreviewChange?: (mode: AppearanceKey) => void;
+}) {
   return (
     <>
-      <h1>화면 테마</h1>
-      {Object.entries(themes).map(([key, [name, detail]]) => (
-        <a
-          key={key}
-          href={href("saveTheme", { mode: key })}
-          className={`themeOption ${key}`}
-          aria-current={mode === key || undefined}
-        >
-          <i />
-          <span>
-            <b>{name}</b>
-            <small>{detail}</small>
-          </span>
-          <strong>{mode === key ? "사용 중" : "적용"}</strong>
-        </a>
-      ))}
+      <h1>화면 모드</h1>
+      <div className="appearanceOptions">
+        {(Object.entries(appearanceOptions) as [AppearanceKey, {label: string; description: string}][]).map(([key, option]) => (
+          <a
+            key={key}
+            href={href("saveTheme", { mode: key })}
+            className="themeOption"
+            aria-current={mode === key || undefined}
+            onClick={onPreviewChange ? (event) => { event.preventDefault(); onPreviewChange(key); } : undefined}
+          >
+            <span><b>{option.label}</b><small>{option.description}</small></span>
+            {mode === key && <strong>사용 중</strong>}
+          </a>
+        ))}
+      </div>
     </>
   );
 }
@@ -733,7 +701,7 @@ function Workspace() {
     site: "sites",
     appearance: "settings",
     privacy: "settings",
-    calendar: data?.mode === "inspection" ? "home" : "inspection",
+    calendar: "inspection",
   };
   const activeTab = parentTab[route] ?? route;
   const go = (to: string) => {
@@ -767,7 +735,7 @@ function Workspace() {
   }, []);
   useEffect(() => {
     if (data) {
-      document.body.className = data.mode;
+      applyAppearance(data.mode, data.systemDark);
       if (!pagesPreview) document.title = "Siteboard ready";
     }
   }, [data]);
@@ -797,7 +765,9 @@ function Workspace() {
         content = <Project data={data} site={site} key={site} />;
         break;
       case "appearance":
-        content = <Appearance mode={data.mode} />;
+        content = <Appearance mode={data.mode} onPreviewChange={pagesPreview ? (mode) => {
+          setData(current => current && { ...current, mode });
+        } : undefined} />;
         break;
       case "privacy":
         content = <Privacy data={data} />;
@@ -806,12 +776,7 @@ function Workspace() {
         content = <CalendarPage schedule={data.schedule} />;
         break;
       default:
-        content =
-          data.mode === "inspection" ? (
-            <Inspection data={data} />
-          ) : (
-            <Notebook data={data} journal={data.mode === "journal"} />
-          );
+        content = <Notebook data={data} />;
     }
   return (
     <>
@@ -843,7 +808,7 @@ function Workspace() {
       <main onClickCapture={event => {
         if (!pagesPreview || !(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>("a");
-        if (link?.getAttribute("href")?.startsWith("/action?")) {
+        if (link?.getAttribute("href")?.startsWith("/action?") && !link.classList.contains("themeOption")) {
           event.preventDefault();
           setAppMessage(true);
         }
@@ -864,9 +829,7 @@ function Workspace() {
       {data && (
         <nav id="tabs" className="tabs" aria-label="주 메뉴">
           {Object.entries(routes)
-            .filter(
-              ([key]) => key !== "inspection" || data.mode !== "inspection",
-            )
+
             .map(([key, label]) => (
               <button
                 key={key}

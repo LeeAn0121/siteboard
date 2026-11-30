@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { applyAppearance, type AppearanceKey } from "./appearance";
 
 const titles: Record<string, string> = {
   Sub: "새 기록",
@@ -66,7 +67,7 @@ type Node = {
   error?: string;
   src?: string;
 };
-type Model = { screen: string; theme: string; root: Node };
+type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; root: Node };
 type Bridge = {
   ready(): void;
   back(): void;
@@ -413,8 +414,8 @@ function FormPage() {
     };
   }, []);
   useEffect(() => {
-    if (model) document.body.className = model.theme;
-  }, [model?.theme]);
+    if (model) applyAppearance(model.theme, model.systemDark);
+  }, [model?.theme, model?.systemDark]);
   if (!bridge) return <main><h1>사이트보드</h1><p>이 화면은 사이트보드 Android 앱에서 열 수 있습니다.</p><a href="./">웹 화면 미리보기</a></main>;
 
   const screen = model?.screen ?? "";

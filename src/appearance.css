@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light;
+  --ink: #192339;
+  --muted: #556078;
+  --brand: #343ceb;
+  --on-brand: #ffffff;
+  --canvas: #fbfcff;
+  --surface: #ffffff;
+  --soft: #ebedff;
+  --line: #dce0eb;
+  --danger: #ad2831;
+}
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --ink: #f2f4fc;
+  --muted: #b3bed7;
+  --brand: #b5baff;
+  --on-brand: #141637;
+  --canvas: #131723;
+  --surface: #1d2434;
+  --soft: #282f52;
+  --line: #3c4965;
+  --danger: #ffadb4;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-appearance="system"] {
+    color-scheme: dark;
+    --ink: #f2f4fc;
+    --muted: #b3bed7;
+    --brand: #b5baff;
+    --on-brand: #141637;
+    --canvas: #131723;
+    --surface: #1d2434;
+    --soft: #282f52;
+    --line: #3c4965;
+    --danger: #ffadb4;
+  }
+}

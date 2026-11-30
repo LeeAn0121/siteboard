@@ -2,12 +2,6 @@
   box-sizing: border-box;
 }
 body {
-  --ink: #192339;
-  --muted: #556078;
-  --brand: #343ceb;
-  --canvas: #fbfcff;
-  --soft: #ebedff;
-  --line: #dce0eb;
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
@@ -16,17 +10,6 @@ body {
     "Noto Sans KR",
     sans-serif;
   word-break: keep-all;
-}
-body.journal {
-  --brand: #245a46;
-  --canvas: #f7f6f1;
-  --soft: #e3ebe3;
-  --ink: #202e25;
-}
-body.inspection {
-  --brand: #205cd8;
-  --canvas: #f4f7fc;
-  --soft: #e2ebff;
 }
 header,
 main,
@@ -86,7 +69,7 @@ button,
 a.action,
 select {
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
   border-radius: 12px;
   min-height: 44px;
   padding: 9px 13px;
@@ -111,7 +94,7 @@ input:focus-visible {
 .primary,
 .action.primary {
   background: var(--brand);
-  color: white;
+  color: var(--on-brand);
   border-color: var(--brand);
   font-weight: bold;
 }
@@ -141,7 +124,7 @@ select {
   background: var(--soft);
 }
 .picker {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0 12px;
@@ -209,7 +192,7 @@ small {
   background: var(--soft);
 }
 .card {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 16px;
@@ -229,7 +212,7 @@ small {
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 12px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
 }
 .dock .primary {
@@ -251,7 +234,7 @@ small {
   left: 0;
   right: 0;
   display: flex;
-  background: white;
+  background: var(--surface);
   border-top: 1px solid var(--line);
   height: 64px;
 }
@@ -287,7 +270,7 @@ small {
 }
 .week .selected {
   background: var(--brand);
-  color: white;
+  color: var(--on-brand);
 }
 #status {
   margin: 20px;
@@ -319,21 +302,6 @@ small {
 .themeOption span {
   flex: 1;
 }
-.themeOption i {
-  width: 32px;
-  height: 44px;
-  background: #343ceb;
-  border-radius: 7px;
-  border-top: 12px solid #ebedff;
-}
-.themeOption.journal i {
-  background: #245a46;
-  border-color: #e3ebe3;
-}
-.themeOption.inspection i {
-  background: #205cd8;
-  border-color: #e2ebff;
-}
 .themeOption strong {
   font-size: 13px;
   color: var(--brand);
@@ -350,9 +318,6 @@ small {
 }
 [hidden] {
   display: none !important;
-}
-body {
-  --canvas: #fff;
 }
 header {
   padding: 12px 18px;
@@ -473,7 +438,7 @@ h1 {
 .settingsGroup { margin-bottom: 20px; }
 .settingsGroup h2 { margin: 12px 0 8px; color: var(--muted); font-size: 14px; }
 .settingsGroup .list {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding-inline: 12px;
@@ -483,3 +448,5 @@ h1 {
   .capturePanel { padding: 10px; }
   .capturePanel .action { font-size: 14px; gap: 5px; }
 }
+
+dialog { color: var(--ink); background: var(--surface); }
