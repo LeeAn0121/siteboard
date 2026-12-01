@@ -92,6 +92,7 @@ const slots: Record<string, string[]> = {
     "containerFields",
     "btnExtraFields",
     "layoutExtraFields",
+    "btnApplyTemplate",
     "btnMore",
     "btnSaveKeepPhoto",
     "layoutLoading",
@@ -238,6 +239,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           {n.children?.map((child) => (
             <Control key={child.key} node={child} renderer={renderer} />
           ))}
+          {renderer.screen === "TemplateManager" && n.long && <button onClick={() => send(n, "hold")}>삭제</button>}
           {(n.prev || n.next) && (
             <div className="pages">
               {n.prev && (
@@ -352,6 +354,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         <button
           {...attrs}
           type="button"
+          aria-label={n.label || undefined}
           disabled={!n.enabled}
           className={classes(
             n.kind === "imageButton" && "iconBtn",
@@ -390,18 +393,19 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
   const saving = nodes.some((node) => node.name === "layoutLoading");
   return (
     <>
+      <section className="composerPanel" aria-labelledby="fields-heading">
+        <h2 id="fields-heading">기록 정보</h2>
+        <div className="composerActions">{control("btnApplyTemplate")}{control("btnMore")}</div>
+        {control("containerFields")}
+        <div className="composerActions">{control("btnExtraFields")}</div>
+        {control("layoutExtraFields")}
+      </section>
       <section className="composerPanel" aria-labelledby="photo-heading">
         <h2 id="photo-heading">현장 사진</h2>
         {control("ivPhotoPreview")}
         {control("layoutPhotoPlaceholder")}
         {control("tvPhotoState")}
         <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
-      </section>
-      <section className="composerPanel" aria-labelledby="fields-heading">
-        <h2 id="fields-heading">기록 정보</h2>
-        {control("containerFields")}
-        <div className="composerActions">{control("btnExtraFields")}{control("btnMore")}</div>
-        {control("layoutExtraFields")}
       </section>
       <div className="composerFooter">
         {saving && <div role="status">{control("layoutLoading")}</div>}

@@ -33,10 +33,10 @@ const routes = {
   home: "홈",
   sites: "현장",
   records: "기록",
-  inspection: "점검",
+  tools: "도구",
   settings: "설정",
 };
-const subpages = ["site", "appearance", "privacy", "calendar", "trash"];
+const subpages = ["site", "appearance", "privacy", "trash"];
 const paths: Record<string, string> = {
   search: "M16.8 16.8 22 22 M18.5 10.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   down: "m6 9 6 6 6-6",
@@ -44,7 +44,7 @@ const paths: Record<string, string> = {
   home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
   sites: "M2 6h8l2 3h10v12H2z",
   records: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
-  inspection: "M3 6h18v15H3z M7 3v6 M17 3v6 M7 14l3 3 7-6",
+  tools: "M3 6h18v15H3z M7 3v6 M17 3v6 M7 14l3 3 7-6",
   settings: "M3 7h18 M3 17h18 M8 4v6 M16 14v6",
   camera: "M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
   gallery: "M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h1",
@@ -177,7 +177,7 @@ function SitePicker({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
-  const names = [...new Set(data.posts.map((p) => p.site))];
+  const names = siteNames(data);
   if (!names.length) return null;
   const found = names.filter((name) =>
     contains(name || "전체 현장", query),
@@ -223,17 +223,16 @@ function SitePicker({
     </div>
   );
 }
-function Capture({ site, fixed = false }: { site: string; fixed?: boolean }) {
-  return (
-    <div className={fixed ? "dock row" : "captureRow"}>
-      <Action action="camera" args={{ site }} className="action primary">
-        <Icon name="camera" />사진 촬영
-      </Action>
-      <Action action="gallery" args={{ site }}>
-        <Icon name="gallery" />앨범
-      </Action>
-    </div>
-  );
+function siteNames(data: Data) {
+  return [...new Set([...data.posts.map(p => p.site), ...(data.meta ?? []).map(m => m.title)])];
+}
+function Capture({ site, data }: { site: string; data: Data }) {
+  return <div className="dock row">
+    {(data.webFeatures ?? 0) >= 4
+      ? <Action action="compose" args={{site}} className="action primary"><Icon name="records" />기록 작성</Action>
+      : <><Action action="camera" args={{site}} className="action primary">사진 촬영</Action>
+        <Action action="gallery" args={{site}}>앨범</Action></>}
+  </div>;
 }
 function groupBy<T>(items: T[], key: (value: T) => string) {
   const groups = new Map<string, T[]>();
@@ -246,18 +245,16 @@ function groupBy<T>(items: T[], key: (value: T) => string) {
   return [...groups];
 }
 function Notebook({ data }: { data: Data }) {
-  const site = data.posts.some((post) => post.site === data.site)
-    ? data.site
-    : data.posts[0]?.site || "";
+  const names = siteNames(data);
+  const site = names.includes(data.site) ? data.site : names[0] ?? "";
   const posts = data.posts.filter((post) => post.site === site);
   const first = posts[0];
   return (
     <>
       <section className="siteIntro" aria-label="현장 브리핑">
-        {first ? <SitePicker data={data} site={site} /> : <h1>현장 기록</h1>}
+        {names.length ? <SitePicker data={data} site={site} /> : <h1>현장 기록</h1>}
         {first && <div className="siteFacts">
           <a href={href("site", {site}, (data.webFeatures ?? 0) >= 2)}>사진 {posts.length}장</a>
-          <a href="#inspection">다음 점검 · {data.schedule.find(s => s.site === site)?.date || "일정 없음"}</a>
         </div>}
       </section>
       {first ? <>
@@ -275,27 +272,29 @@ function Notebook({ data }: { data: Data }) {
         </div>
       </> : <section className="emptyStart">
         <Icon name="camera" /><h2>첫 현장 사진을 남겨보세요</h2>
-        <p>사진을 찍거나 앨범에서 고른 뒤 현장 이름을 입력하면 기록이 시작됩니다.</p>
+        <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
       </section>}
-      <Capture site={site} fixed />
+      <Capture site={site} data={data} />
     </>
   );
 }
 function Sites({ data }: { data: Data }) {
   const [query, setQuery] = useState("");
-  const groups = groupBy(data.posts, (p) => p.site);
+  const records = new Map(groupBy(data.posts, p => p.site));
+  const groups = siteNames(data).map(name => [name, records.get(name) ?? []] as const);
   const found = groups.filter(([site]) => contains(site, query));
   return (
     <>
       <div className="briefTitle"><h1>내 현장</h1><span>{groups.length}곳</span></div>
+      {(data.webFeatures ?? 0) >= 4 && <Action className="action primary" action="registerSite">현장 등록</Action>}
       {groups.length ? (
         <>
           <Search label="현장 이름 찾기" value={query} onChange={setQuery} />
           <div className="list">
             {found.map(([site, items]) => (
               <Action key={site} action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="siteEntry">
-                <Photo post={items[0]} />
-                <span><b>{site}</b><small>사진 {items.length}장 · {items[0].date}</small></span>
+                {items[0] ? <Photo post={items[0]} /> : <Icon name="sites" />}
+                <span><b>{site}</b><small>사진 {items.length}장 {items[0]?.date}</small></span>
                 {site === data.site && <strong>선택됨</strong>}<Icon name="right" />
               </Action>
             ))}
@@ -303,8 +302,8 @@ function Sites({ data }: { data: Data }) {
           </div>
         </>
       ) : (
-        <Empty>사진을 기록하면 여기에 현장이 생깁니다.</Empty>
-      )}      <div className="siteTools"><Action action="camera" className="action primary">새 현장 기록</Action><Action action="manageSites" className="action">현장 관리</Action></div>
+        <Empty>등록한 현장이 여기에 표시됩니다.</Empty>
+      )}{(data.webFeatures ?? 0) < 4 && <div className="siteTools"><Action action="manageSites">현장 관리</Action></div>}
 
     </>
   );
@@ -417,8 +416,10 @@ function Project({ data, site }: { data: Data; site: string }) {
           PDF 보고서 저장
         </Action>
       )}
+      {(data.webFeatures ?? 0) >= 4 && <div className="siteTools"><Action action="renameSite" args={{site}}>현장 이름 수정</Action>
+        <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action></div>}
       <details className="picker">
-        <summary>현장 관리</summary>
+        <summary>현장 설정</summary>
         <Action
           action="projectOption"
           args={{ site, field: "favorite", value: !meta.favorite }}
@@ -456,14 +457,14 @@ function Project({ data, site }: { data: Data; site: string }) {
         >
           알림 시간 저장
         </Action>
-        {(data.webFeatures ?? 0) >= 3 && <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action>}
+        {data.webFeatures === 3 && <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action>}
       </details>
       <h2>현장 기록</h2>
       {groupBy(posts, post => post.date.split(" ")[0]).map(([day, records]) => <section key={day}>
         <h3 className="dayHeading">{day}</h3>
         <div className="grid">{records.map(post => <RecordCard key={post.id} post={post} tile />)}</div>
       </section>)}
-      <Capture site={site} fixed />
+      <Capture site={site} data={data} />
     </>
   );
 }
@@ -532,104 +533,6 @@ function Privacy({ data }: { data: Data }) {
     </>
   );
 }
-function CalendarPage({ schedule }: { schedule: Schedule[] }) {
-  return (
-    <>
-      <h1>점검 캘린더</h1>
-      {!schedule.length && <Empty>등록된 점검 일정이 없습니다.</Empty>}
-      {groupBy(schedule, (s) => s.date.slice(0, 7)).map(([month, items]) => (
-        <Fragment key={month}>
-          <h2>{month}</h2>
-          {items.map((s) => (
-            <Row
-              key={s.id}
-              label={s.site}
-              action="complete"
-              args={{ id: s.id }}
-              sub={`${s.date} · ${s.note}`}
-            />
-          ))}
-        </Fragment>
-      ))}
-      <Action action="schedule">일정 관리</Action>
-    </>
-  );
-}
-const dateKey = (d: Date) =>
-  [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
-function Inspection({ data }: { data: Data }) {
-  const now = new Date(),
-    today = dateKey(now);
-  const [day, setDay] = useState(today);
-  const week = Array.from(
-    { length: 7 },
-    (_, i) =>
-      new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - ((now.getDay() + 6) % 7) + i,
-      ),
-  );
-  const due = data.schedule.filter((s) => s.date === day);
-  return (
-    <>
-      <h1>오늘의 점검</h1>
-      <div className="week">
-        {week.map((date, i) => (
-          <button
-            key={i}
-            className={day === dateKey(date) ? "selected" : ""}
-            onClick={() => setDay(dateKey(date))}
-          >
-            {"월화수목금토일"[i]} {date.getDate()}
-          </button>
-        ))}
-      </div>
-      <h2>{day === today ? "오늘 점검할 현장" : `${day} 점검`}</h2>
-      {!due.length && <Empty>예정된 점검이 없습니다.</Empty>}
-      {due.map((s) => (
-        <section key={s.id} className="card">
-          <h2>{s.site}</h2>
-          <p>{s.note}</p>
-          <Action
-            action="camera"
-            args={{ site: s.site }}
-            className="action primary"
-          >
-            사진으로 기록
-          </Action>
-          <Action action="complete" args={{ id: s.id }} className="link">
-            점검 완료
-          </Action>
-        </section>
-      ))}
-      <h2>다음 일정</h2>
-      {data.schedule
-        .filter((s) => s.date > day)
-        .slice(0, 3)
-        .map((s) => (
-          <Row
-            key={s.id}
-            label={s.site}
-            action="schedule"
-            sub={`${s.date} · ${s.note}`}
-          />
-        ))}
-      <Action action="schedule">점검 일정 관리</Action>
-      <Action
-        action="calendar"
-        className="link"
-        web={(data.webFeatures ?? 0) >= 2}
-      >
-        캘린더
-      </Action>
-    </>
-  );
-}
 declare global {
   interface Window {
     reloadWorkspace?: () => Promise<void>;
@@ -646,7 +549,7 @@ const previewData: Data = {
   schedule: [{id: 1, site: "성수 현장", note: "골조 점검", date: "2026-12-04"}],
   site: "성수 현장",
   mode: "notebook",
-  webFeatures: 2,
+  webFeatures: 4,
   privacy: {},
 };
 
@@ -672,7 +575,7 @@ function Workspace() {
     site: "sites",
     appearance: "settings",
     privacy: "settings",
-    calendar: "inspection",
+
   };
   const activeTab = parentTab[route] ?? route;
   const go = (to: string) => {
@@ -732,8 +635,13 @@ function Workspace() {
           />
         );
         break;
-      case "inspection":
-        content = <Inspection data={data} />;
+      case "tools":
+        content = <><h1>도구</h1><div className="list">
+          <Row label="템플릿 관리" sub={(data.webFeatures ?? 0) >= 4 ? "만들기 · 수정 · 삭제" : "저장한 기록 양식"} action="templates" />
+          <Row label="워터마크" action="watermark" />
+          <Row label="현장 입력 항목" action="fields" />
+          <Row label="Google Drive 백업" action="cloud" />
+        </div></>;
         break;
       case "settings":
         content = <Settings data={data} />;
@@ -757,9 +665,6 @@ function Workspace() {
         break;
       case "privacy":
         content = <Privacy data={data} />;
-        break;
-      case "calendar":
-        content = <CalendarPage schedule={data.schedule} />;
         break;
       default:
         content = <Notebook data={data} />;
