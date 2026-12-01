@@ -404,7 +404,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           }
         >
           {actionIcon && <Icon name={actionIcon} />}
-          {n.text || caption || "선택"}
+          {renderer.screen === "Sub" && name === "btnGallery" ? "앨범" : n.text || caption || "선택"}
         </button>
       );
   }
@@ -427,11 +427,12 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
   };
   const saving = nodes.some((node) => node.name === "layoutLoading");
   const fields = nodes.filter(node => ["containerFields", "layoutExtraFields"].includes(node.name));
+  const titlePattern = /^(현장명|현장 이름|공사명)/;
   function draftValue(pattern: RegExp) {
     function find(node: Node): string {
       const input = node.children?.find(child => child.kind === "input");
       const label = node.children?.find(child => child.kind === "text")?.text || "";
-      if (input && pattern.test(label)) return String(input.value || "");
+      if (input && (pattern.test(label) || (pattern === titlePattern && input.fieldId === "title"))) return String(input.value || "");
       for (const child of node.children ?? []) {
         const value = find(child);
         if (value) return value;
@@ -441,6 +442,8 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
     return fields.map(find).find(Boolean) || "";
   }
   const photo = control("ivPhotoPreview");
+  const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
+  const siteName = draftValue(titlePattern);
   const legacyBoard = [
     ["현장", draftValue(/^(현장명|현장 이름|공사명)/)],
     ["작업 내용", draftValue(/^작업 내용/)],
@@ -463,15 +466,17 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
   return (
     <>
       <section className="composerPanel" aria-labelledby="fields-heading">
-        <h2 id="fields-heading">기록 정보</h2>
-        <div className="composerActions">{control("btnApplyTemplate")}{control("btnMore")}</div>
+        <div className="composerHeading">
+          <h2 id="fields-heading">{siteName || "기록 정보"}</h2>
+          {control("btnApplyTemplate")}
+        </div>
         {control("containerFields")}
-        <div className="composerActions">{control("btnExtraFields")}</div>
+        {control("btnExtraFields")}
         {control("layoutExtraFields")}
       </section>
       <section className="composerPanel" aria-labelledby="photo-heading">
-        <h2 id="photo-heading">현장 사진</h2>
-        {photo && <figure className="composerPhoto">
+        <h2 id="photo-heading" className="composerSrOnly">현장 사진</h2>
+        {photo ? <figure className="composerPhoto">
           <div className="composerPhotoImage">
             {photo}
             {board.length > 0 && <dl className="photoBoardExample">
@@ -479,14 +484,17 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
             </dl>}
           </div>
           {board.length > 0 && <figcaption>보드 배치 예시 · 저장 시 워터마크 설정 적용</figcaption>}
-        </figure>}
-        {control("layoutPhotoPlaceholder")}
-        {control("tvPhotoState")}
-        <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
+        </figure> : <div className="composerPhotoEmpty">
+          <Icon name="camera" />
+          <strong>현장 사진</strong>
+          <span>촬영하거나 앨범에서 선택하세요.</span>
+        </div>}
+        <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>
       </section>
-      <div className="composerFooter">
+      <div className={save?.enabled ? "composerFooter canSave" : "composerFooter"}>
         {saving && <div role="status">{control("layoutLoading")}</div>}
-        {control("btnSaveKeepPhoto")}
+        <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
+        {save?.enabled && control("btnSaveKeepPhoto")}
       </div>
     </>
   );
@@ -535,7 +543,7 @@ function FormPage() {
   };
   return (
     <>
-      <header>
+      <header className={screen === "Sub" ? "composerHeader" : undefined}>
         <button
           type="button"
           id="back"
@@ -544,7 +552,9 @@ function FormPage() {
         >
           <Icon name="back" />
         </button>
-        <h1>{title}</h1>
+        <h1>{screen === "Sub" && title === "새 기록" ? "기록 작성" : title}</h1>
+        {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
+          onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
       <main aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (

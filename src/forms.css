@@ -350,3 +350,56 @@ header {background:var(--surface);border-bottom:0}
 .photoBoardExample dd {border-left:1px solid #ffffff80;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .composerPhoto figcaption {padding-top:8px;font-size:.875rem;color:var(--muted)}
 button:has(>svg) {display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+.composerHeader,.composer {
+  --compose-primary:#414cad;
+  --compose-on-primary:#fff;
+  --compose-input:#e1e4f0;
+  --compose-surface:#f5f6fc;
+  font-family:"Siteboard Inter","Siteboard Korean",var(--system-font);
+}
+html[data-appearance="dark"] :is(.composerHeader,.composer) {
+  --compose-primary:#aeb8ff;
+  --compose-on-primary:#171e52;
+  --compose-input:#657098;
+  --compose-surface:#1b2030;
+}
+.composerHeader {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  gap:6px;
+  padding:7px 12px;
+  background:var(--compose-primary);
+  color:var(--compose-on-primary);
+}
+.composerHeader h1 {font-size:1.25rem;text-align:center;line-height:1.28}
+.composerHeader button {color:inherit;min-width:44px;min-height:44px}
+.composer {background:var(--compose-surface);padding:16px 18px 160px}
+.composer .composerPanel {padding:0;background:transparent;margin-bottom:16px;border-radius:0}
+.composerHeading {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.composerHeading h2 {font-size:1.5rem;min-width:0}
+.composerHeading [data-name="btnApplyTemplate"] {border:0;padding-inline:8px;background:transparent;color:var(--compose-primary);font-size:.875rem}
+.composerField .MuiOutlinedInput-root {background:var(--surface);border-radius:10px}
+.composerField .MuiOutlinedInput-input {font:inherit}
+.composerField .MuiOutlinedInput-notchedOutline {border-color:var(--compose-input);border-radius:10px}
+.composerField .MuiInputLabel-root {background:var(--compose-surface);padding-inline:3px}
+.composerField .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {border-color:var(--compose-primary)}
+.composer .composerFooter {
+  background:var(--surface);
+  border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.composerFooter .composerActions {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.composerFooter button {min-width:0;padding-inline:8px;border-radius:10px}
+.composerFooter [data-name="btnCamera"],.composerFooter [data-name="btnSaveKeepPhoto"] {background:var(--compose-primary);border-color:var(--compose-primary);color:var(--compose-on-primary)}
+.composerFooter [data-name="btnGallery"],.composerFooter.canSave [data-name="btnCamera"] {background:var(--surface);border-color:var(--compose-primary);color:var(--compose-primary)}
+.composer:has(.composerField :focus) {padding-bottom:24px}
+.composer:has(.composerField :focus) .composerFooter {position:static}
+.composerPhoto,.composerPhotoEmpty {border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.composerPhotoImage .media {aspect-ratio:4/3;object-fit:contain;background:var(--soft)}
+.composerPhoto figcaption {text-align:center;padding:9px 8px}
+.composerPhotoEmpty {min-height:116px;display:grid;place-content:center;justify-items:center;gap:4px;padding:12px;text-align:center}
+.composerPhotoEmpty svg {color:var(--compose-primary)}
+.composerPhotoEmpty span,.composerPhotoStatus {font-size:.875rem;color:var(--muted)}
+.composerPhotoStatus:has(+ *) {min-width:0}
+.composerSrOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
