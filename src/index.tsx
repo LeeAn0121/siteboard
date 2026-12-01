@@ -114,14 +114,14 @@ function Row({
     </Action>
   );
 }
-function Photo({ post, hero = false }: { post: Post; hero?: boolean }) {
+function Photo({ post, hero = false, decorative = false }: { post: Post; hero?: boolean; decorative?: boolean }) {
   const [unavailable, setUnavailable] = useState<number>();
-  if (unavailable === post.id) return <span className={hero ? "photoFallback hero" : "photoFallback"} role="img" aria-label={`${post.caption} · 사진 없음`}><Icon name="gallery" /></span>;
+  if (unavailable === post.id) return <span className={hero ? "photoFallback hero" : "photoFallback"} role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${post.caption} · 사진 없음`}><Icon name="gallery" /></span>;
   return (
     <img
       className={hero ? "hero" : undefined}
       src={pagesPreview ? (post.id === 1 ? "./preview-site.jpg" : `./preview-${post.id}.jpg`) : `/photo/${post.id}`}
-      alt={post.caption}
+      alt={decorative ? "" : post.caption}
       loading="lazy"
       onError={() => setUnavailable(post.id)}
     />
@@ -134,7 +134,7 @@ function RecordCard({ post, tile = false, detail }: { post: Post; tile?: boolean
       args={{ id: post.id }}
       className={tile ? "tile" : "item"}
     >
-      <Photo post={post} />
+      <Photo post={post} decorative />
       <span>
         <b>{post.caption}</b>
         <small>{[post.location, post.date].filter(Boolean).join(" · ")}</small>
@@ -194,7 +194,7 @@ function SitePicker({
       <button
         className="siteButton"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => { setQuery(""); dialog.current?.showModal(); }}
       >
         <span className="siteButtonLabel">
 
@@ -202,7 +202,7 @@ function SitePicker({
         </span>
         <Icon name="down" />
       </button>
-      <dialog className="siteDialog" aria-label="현장 선택" ref={dialog}>
+      <dialog className="siteDialog" onClick={event => { if (event.target !== event.currentTarget) return; const box = event.currentTarget.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) event.currentTarget.close(); }} aria-label="현장 선택" ref={dialog}>
         <div className="row">
           <h2>현장 선택</h2>
           <button className="link" onClick={() => dialog.current?.close()}>
@@ -215,6 +215,7 @@ function SitePicker({
             <a
               key={name}
               className="item"
+              aria-current={name === site || undefined}
               href={href("select", { site: name })}
               onClick={() => dialog.current?.close()}
             >
@@ -266,11 +267,12 @@ function Notebook({ data }: { data: Data }) {
       </section>
       {posts.length > 0 && <a className="homeSearch" href={`#records?site=${encodeURIComponent(site)}`}><Icon name="search" />이 현장의 작업 내용·위치 검색</a>}
       {first ? <div className="dashboardRecords">
-        <Action action="detail" args={{id:first.id}} className="leadPhoto">
-          <Photo post={first} hero />
-          <div><span><small>최근 기록 · {[first.location,first.date].filter(Boolean).join(" · ")}</small><b>{first.caption}</b></span><Icon name="right" /></div>
+        <section className="latestRecord"><h2>최근 기록</h2><Action action="detail" args={{id:first.id}} className="leadPhoto">
+          <Photo post={first} hero decorative />
+          <div className="leadCaption"><span><b>{first.caption}</b><small>{[first.location,first.date].filter(Boolean).join(" · ")}</small></span><Icon name="right" /></div>
         </Action>
-        {posts.length > 1 && <section aria-label="이전 기록">
+        </section>
+        {posts.length > 1 && <section className="previousRecords" aria-label="이전 기록">
           <div className="row galleryHeading"><h2>이전 기록</h2>
             <Action action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="link">전체 보기</Action>
           </div>

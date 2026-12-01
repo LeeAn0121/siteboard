@@ -1,38 +1,40 @@
 :root {
   color-scheme: light;
-  --ink: #161a18;
-  --muted: #5d6962;
-  --brand: #075b39;
+  --ink: #191f28;
+  --muted: #556171;
+  --brand: #095ac9;
   --on-brand: #ffffff;
-  --canvas: #ffffff;
+  --canvas: #f4f6f8;
   --surface: #ffffff;
-  --soft: #edf5ef;
-  --line: #dbe1dc;
+  --soft: #eaf2ff;
+  --line: #dbe1e8;
   --danger: #ad2831;
 }
 :root[data-appearance="dark"] {
   color-scheme: dark;
-  --ink: #f1f6f2;
-  --muted: #acbcb0;
-  --brand: #89deb1;
-  --on-brand: #082717;
-  --canvas: #111714;
-  --surface: #18201b;
-  --soft: #23382b;
-  --line: #35463a;
+  --ink: #f3f5f8;
+  --muted: #b0bccb;
+  --brand: #9cc7ff;
+  --on-brand: #092244;
+  --canvas: #101318;
+  --surface: #1c222b;
+  --soft: #253750;
+  --line: #384250;
   --danger: #ffadb4;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-appearance="system"] {
     color-scheme: dark;
-    --ink: #f1f6f2;
-    --muted: #acbcb0;
-    --brand: #89deb1;
-    --on-brand: #082717;
-    --canvas: #111714;
-    --surface: #18201b;
-    --soft: #23382b;
-    --line: #35463a;
+    --ink: #f3f5f8;
+    --muted: #b0bccb;
+    --brand: #9cc7ff;
+    --on-brand: #092244;
+    --canvas: #101318;
+    --surface: #1c222b;
+    --soft: #253750;
+    --line: #384250;
     --danger: #ffadb4;
   }
 }
+
+:root {--system-font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:20px;--button-radius:14px}

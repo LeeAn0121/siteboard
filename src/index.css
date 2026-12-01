@@ -88,3 +88,20 @@ select {max-width:100%}.dangerAction {display:block;padding:12px 0;color:var(--d
 .dashboardRecords {display:grid;gap:.75rem}.dashboardRecords>* {min-width:0}.siteIntro {flex-wrap:wrap}
 body {font-size:1rem}.siteButton b {font-size:clamp(1.75rem,6vw,2.25rem)}.tabs button {font-size:.8rem}
 @media(min-width:600px){.dashboardRecords:has(.recentRecords){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.dashboardRecords .galleryHeading {margin-top:0}}
+
+body {font-family:var(--system-font)}
+header {border:0;background:var(--canvas)} header strong {font-size:1.125rem}
+main {padding-top:.5rem}
+.siteIntro {padding-bottom:.75rem}
+.siteFacts a,#search {background:var(--surface);border-radius:24px}
+.homeSearch,.search {background:var(--surface);border:1px solid var(--line);color:var(--muted);border-radius:var(--button-radius);min-height:48px}
+.latestRecord,.previousRecords,.settingsGroup .list,.list:has(>.siteEntry),.list:has(>.item),.emptyStart {background:var(--surface);border-radius:var(--panel-radius);padding:16px}
+.latestRecord h2,.previousRecords h2 {margin:0;font-size:1.125rem}.latestRecord h2 {margin-bottom:12px}
+.leadPhoto {border:0;border-radius:0}.leadPhoto .hero {border-radius:12px;aspect-ratio:1.9}
+.leadPhoto .leadCaption {padding:12px 0 0}.leadCaption small {margin:4px 0 0}
+.previousRecords .galleryHeading {margin:0}.previousRecords .item:last-child,.list>.item:last-child,.list>.siteEntry:last-child {border-bottom:0}
+.dock {border:0;padding:8px 16px;background:var(--canvas)}.dock .action,.action.primary {border-radius:var(--button-radius);min-height:50px}
+.tabs {background:var(--surface)}.tabs [aria-current=page] svg {background:none}
+.siteDialog {padding:20px;overscroll-behavior:contain}.siteDialog .list {padding:0}.siteDialog [aria-current=true]::after {content:"✓";color:var(--brand)}
+@media(max-width:599px){.siteDialog {position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:24px 24px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:82dvh}}
+@media(min-width:600px){.dashboardRecords {gap:16px}.previousRecords {align-self:start}}

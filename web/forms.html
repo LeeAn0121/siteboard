@@ -1,46 +1,48 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="siteboard-api" content="1"><meta name="siteboard-page" content="forms"><meta name="siteboard-release" content="web-12">
+<meta name="siteboard-api" content="1"><meta name="siteboard-page" content="forms"><meta name="siteboard-release" content="web-13">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>사이트보드</title><style>:root {
   color-scheme: light;
-  --ink: #161a18;
-  --muted: #5d6962;
-  --brand: #075b39;
+  --ink: #191f28;
+  --muted: #556171;
+  --brand: #095ac9;
   --on-brand: #ffffff;
-  --canvas: #ffffff;
+  --canvas: #f4f6f8;
   --surface: #ffffff;
-  --soft: #edf5ef;
-  --line: #dbe1dc;
+  --soft: #eaf2ff;
+  --line: #dbe1e8;
   --danger: #ad2831;
 }
 :root[data-appearance="dark"] {
   color-scheme: dark;
-  --ink: #f1f6f2;
-  --muted: #acbcb0;
-  --brand: #89deb1;
-  --on-brand: #082717;
-  --canvas: #111714;
-  --surface: #18201b;
-  --soft: #23382b;
-  --line: #35463a;
+  --ink: #f3f5f8;
+  --muted: #b0bccb;
+  --brand: #9cc7ff;
+  --on-brand: #092244;
+  --canvas: #101318;
+  --surface: #1c222b;
+  --soft: #253750;
+  --line: #384250;
   --danger: #ffadb4;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-appearance="system"] {
     color-scheme: dark;
-    --ink: #f1f6f2;
-    --muted: #acbcb0;
-    --brand: #89deb1;
-    --on-brand: #082717;
-    --canvas: #111714;
-    --surface: #18201b;
-    --soft: #23382b;
-    --line: #35463a;
+    --ink: #f3f5f8;
+    --muted: #b0bccb;
+    --brand: #9cc7ff;
+    --on-brand: #092244;
+    --canvas: #101318;
+    --surface: #1c222b;
+    --soft: #253750;
+    --line: #384250;
     --danger: #ffadb4;
   }
 }
+
+:root {--system-font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:20px;--button-radius:14px}
 
 * {
   box-sizing: border-box;
@@ -366,6 +368,14 @@ button,select,input:not([type="checkbox"]),textarea {border-radius:8px}
 .composerActions button {min-height:48px}
 .composerActions [data-name="btnApplyTemplate"] {color:var(--brand);background:var(--soft);border-color:transparent}
 .composerFooter {padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+
+body {font-family:var(--system-font)}
+header {background:var(--surface);border-bottom:0}
+.composer .composerPanel,.section,.clickRow {border:0;border-radius:var(--panel-radius);padding:18px;background:var(--surface)}
+.composerPanel h2 {font-size:1.25rem}
+.composerPanel input:not([type="checkbox"]),.composerPanel textarea {background:var(--canvas);border-radius:12px;border:1px solid var(--line)}
+.composerPanel input:focus,.composerPanel textarea:focus {outline:2px solid var(--brand);outline-offset:1px}
+.composerFooter {border-top:0}.composerFooter button,.composerActions button {border-radius:var(--button-radius)}
 </style></head>
 <body><div id="app"></div><script>"use strict";(()=>{var ry=Object.create;var x0=Object.defineProperty;var by=Object.getOwnPropertyDescriptor;var Ty=Object.getOwnPropertyNames;var Ey=Object.getPrototypeOf,zy=Object.prototype.hasOwnProperty;var Oy=(l,t,u)=>()=>{if(u)throw u[0];try{return l&&(t=l(l=0)),t}catch(a){throw u=[a],a}};var at=(l,t)=>()=>{try{return t||l((t={exports:{}}).exports,t),t.exports}catch(u){throw t=0,u}};var Ny=(l,t,u,a)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Ty(t))!zy.call(l,n)&&n!==u&&x0(l,n,{get:()=>t[n],enumerable:!(a=by(t,n))||a.enumerable});return l};var Kn=(l,t,u)=>(u=l!=null?ry(Ey(l)):{},Ny(t||!l||!l.__esModule?x0(u,"default",{value:l,enumerable:!0}):u,l));var lo=at(A=>{"use strict";/**
  * @license React
