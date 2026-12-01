@@ -9,6 +9,8 @@ type Post = {
   caption: string;
   date: string;
   location: string;
+  description?: string;
+  memo?: string;
 };
 type Schedule = { id: number; site: string; note: string; date: string };
 type ProjectMeta = {
@@ -19,6 +21,7 @@ type ProjectMeta = {
 };
 type Data = {
   posts: Post[];
+  drafts?: string[];
   trash?: Omit<Post, "location">[];
   schedule: Schedule[];
   site: string;
@@ -124,7 +127,7 @@ function Photo({ post, hero = false }: { post: Post; hero?: boolean }) {
     />
   );
 }
-function RecordCard({ post, tile = false }: { post: Post; tile?: boolean }) {
+function RecordCard({ post, tile = false, detail }: { post: Post; tile?: boolean; detail?: string }) {
   return (
     <Action
       action="detail"
@@ -134,7 +137,8 @@ function RecordCard({ post, tile = false }: { post: Post; tile?: boolean }) {
       <Photo post={post} />
       <span>
         <b>{post.caption}</b>
-        <small>{post.date}</small>
+        <small>{[post.location, post.date].filter(Boolean).join(" · ")}</small>
+        {detail && <small>{detail}</small>}
       </span>
     </Action>
   );
@@ -177,7 +181,10 @@ function SitePicker({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
-  const names = siteNames(data);
+  const favorites = new Set(data.meta?.filter(m => m.favorite).map(m => m.title));
+  const names = siteNames(data).sort((a,b) => Number(b === site) - Number(a === site) || Number(favorites.has(b)) - Number(favorites.has(a)));
+  const latest = new Map<string, Post>();
+  for (const post of data.posts) if (!latest.has(post.site)) latest.set(post.site, post);
   if (!names.length) return null;
   const found = names.filter((name) =>
     contains(name || "전체 현장", query),
@@ -213,7 +220,7 @@ function SitePicker({
             >
               <span>
                 <b>{name || "전체 현장"}</b>
-                {name === site && <small>선택됨</small>}
+                <small>{[name === site && "현재 현장", favorites.has(name) && "즐겨찾기", latest.get(name)?.location, latest.get(name)?.date].filter(Boolean).join(" · ")}</small>
               </span>
             </a>
           ))}
@@ -229,7 +236,7 @@ function siteNames(data: Data) {
 function Capture({ site, data }: { site: string; data: Data }) {
   return <div className="dock row">
     {(data.webFeatures ?? 0) >= 4
-      ? <Action action="compose" args={{site}} className="action primary"><Icon name="records" />기록 작성</Action>
+      ? <Action action="compose" args={{site}} className="action primary"><Icon name="records" />{data.drafts?.includes(site) ? "작성 이어가기" : "기록 작성"}</Action>
       : <><Action action="camera" args={{site}} className="action primary">사진 촬영</Action>
         <Action action="gallery" args={{site}}>앨범</Action></>}
   </div>;
@@ -257,10 +264,11 @@ function Notebook({ data }: { data: Data }) {
           <a href={href("site", {site}, (data.webFeatures ?? 0) >= 2)}>사진 {posts.length}장</a>
         </div>}
       </section>
-      {first ? <>
+      {posts.length > 0 && <a className="homeSearch" href={`#records?site=${encodeURIComponent(site)}`}><Icon name="search" />이 현장의 작업 내용·위치 검색</a>}
+      {first ? <div className="dashboardRecords">
         <Action action="detail" args={{id:first.id}} className="leadPhoto">
           <Photo post={first} hero />
-          <div><span><small>최근 기록 · {first.date}</small><b>{first.caption}</b></span><Icon name="right" /></div>
+          <div><span><small>최근 기록 · {[first.location,first.date].filter(Boolean).join(" · ")}</small><b>{first.caption}</b></span><Icon name="right" /></div>
         </Action>
         {posts.length > 1 && <section aria-label="이전 기록">
           <div className="row galleryHeading"><h2>이전 기록</h2>
@@ -270,11 +278,11 @@ function Notebook({ data }: { data: Data }) {
             {posts.slice(1, 5).map(post => <RecordCard key={post.id} post={post} />)}
           </div>
         </section>}
-      </> : <section className="emptyStart">
-        <Icon name="camera" /><h2>첫 현장 사진을 남겨보세요</h2>
+      </div> : <section className="emptyStart">
+        <Icon name="camera" /><h2>{site ? "이 현장의 첫 기록을 남겨보세요" : "첫 현장을 등록하세요"}</h2>
         <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
       </section>}
-      <Capture site={site} data={data} />
+      {!site && (data.webFeatures ?? 0) >= 4 ? <div className="dock"><Action action="registerSite" className="action primary">첫 현장 등록</Action></div> : <Capture site={site} data={data} />}
     </>
   );
 }
@@ -309,6 +317,7 @@ function Sites({ data }: { data: Data }) {
   );
 }
 function Records({
+  initialSite,
   data,
   query,
   setQuery,
@@ -317,13 +326,26 @@ function Records({
   data: Data;
   query: string;
   setQuery: (v: string) => void;
+  initialSite: string;
   fieldRef: React.Ref<HTMLInputElement>;
 }) {
-  const found = data.posts.filter((p) =>
-    [p.site, p.caption, p.location, p.date].some((s) =>
-      contains(s || "", query),
-    ),
-  );
+  const [scope, setScope] = useState(initialSite);
+  const [period, setPeriod] = useState("");
+  const [from, setFrom] = useState("");
+  const [until, setUntil] = useState("");
+  const localDay = (delta: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + delta);
+    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+  };
+  const start = period === "custom" ? from : period ? localDay(period === "week" ? -6 : 0) : "";
+  const end = period === "custom" ? until : period ? localDay(0) : "";
+  const fields = (p: Post) => [p.site,p.caption,p.location,p.description,p.memo,p.date].filter((v): v is string => !!v);
+  const found = data.posts.filter(p => {
+    const date = p.date.slice(0,10).replace(/[./]/g,"-");
+    return (!scope || scope === p.site) && (!start || date >= start) && (!end || date <= end)
+      && fields(p).some(value => contains(value,query));
+  });
   return (
     <>
       <h1>기록 검색</h1>
@@ -333,6 +355,13 @@ function Records({
         onChange={setQuery}
         fieldRef={fieldRef}
       />
+      <div className="searchFilters"><label>검색 범위<select value={scope} onChange={e=>setScope(e.target.value)}>
+        <option value="">전체 현장</option>{siteNames(data).map(name=><option key={name}>{name}</option>)}</select></label>
+        <label>기간<select value={period} onChange={e=>setPeriod(e.target.value)}>
+          <option value="">전체 기간</option><option value="today">오늘</option><option value="week">최근 7일</option><option value="custom">기간 선택</option></select></label>
+        {period === "custom" && <><label>시작일<input type="date" value={from} max={until} onChange={e=>setFrom(e.target.value)} /></label>
+          <label>종료일<input type="date" value={until} min={from} onChange={e=>setUntil(e.target.value)} /></label></>}
+      </div>
       <Action action="manageRecords" className="link">
         기록 관리 및 내보내기
       </Action>
@@ -341,9 +370,9 @@ function Records({
           {query.trim() ? "검색 결과" : "전체 기록"} {found.length}건
         </small>
         {found.map((p) => (
-          <RecordCard key={p.id} post={p} />
+          <RecordCard key={p.id} post={p} detail={query.trim() ? fields(p).find(v => v !== p.caption && contains(v,query)) : undefined} />
         ))}
-        {!found.length && <Empty>표시할 기록이 없습니다.</Empty>}
+        {!found.length && <><Empty>검색 조건에 맞는 기록이 없습니다.</Empty>{scope && <button onClick={()=>setScope("")}>전체 현장에서 검색</button>}{period && <button onClick={()=>setPeriod("")}>기간 해제</button>}</>}
       </div>
     </>
   );
@@ -627,7 +656,7 @@ function Workspace() {
         break;
       case "records":
         content = (
-          <Records
+          <Records key={site} initialSite={site}
             data={data}
             query={query}
             setQuery={setQuery}
