@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="siteboard-api" content="1"><meta name="siteboard-page" content="forms"><meta name="siteboard-release" content="web-10">
+<meta name="siteboard-api" content="1"><meta name="siteboard-page" content="forms"><meta name="siteboard-release" content="web-11">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>사이트보드</title><style>:root {
@@ -359,6 +359,13 @@ button,select,input:not([type="checkbox"]),textarea {border-radius:8px}
 .recordTools button {border:0;background:none}
 .recordBar {position:fixed;z-index:1;bottom:0;inset-inline:0;margin:auto;max-width:720px;background:var(--surface);border-top:1px solid var(--line);padding:9px 16px calc(9px + env(safe-area-inset-bottom))}
 .recordBar button {flex:1}.recordBar [data-name="btnShare"] {background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+
+.composer {background:var(--canvas)}
+.composer .composerPanel {padding:16px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.composerPanel h2 {letter-spacing:-.035em}
+.composerActions button {min-height:48px}
+.composerActions [data-name="btnApplyTemplate"] {color:var(--brand);background:var(--soft);border-color:transparent}
+.composerFooter {padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 </style></head>
 <body><div id="app"></div><script>"use strict";(()=>{var ry=Object.create;var x0=Object.defineProperty;var by=Object.getOwnPropertyDescriptor;var Ty=Object.getOwnPropertyNames;var Ey=Object.getPrototypeOf,zy=Object.prototype.hasOwnProperty;var Oy=(l,t,u)=>()=>{if(u)throw u[0];try{return l&&(t=l(l=0)),t}catch(a){throw u=[a],a}};var at=(l,t)=>()=>{try{return t||l((t={exports:{}}).exports,t),t.exports}catch(u){throw t=0,u}};var Ny=(l,t,u,a)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Ty(t))!zy.call(l,n)&&n!==u&&x0(l,n,{get:()=>t[n],enumerable:!(a=by(t,n))||a.enumerable});return l};var Kn=(l,t,u)=>(u=l!=null?ry(Ey(l)):{},Ny(t||!l||!l.__esModule?x0(u,"default",{value:l,enumerable:!0}):u,l));var lo=at(A=>{"use strict";/**
  * @license React

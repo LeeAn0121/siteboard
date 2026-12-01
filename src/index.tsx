@@ -260,16 +260,16 @@ function Notebook({ data }: { data: Data }) {
       {first ? <>
         <Action action="detail" args={{id:first.id}} className="leadPhoto">
           <Photo post={first} hero />
-          <div><span><small>{first.date}</small><b>{first.caption}</b></span><Icon name="right" /></div>
+          <div><span><small>최근 기록 · {first.date}</small><b>{first.caption}</b></span><Icon name="right" /></div>
         </Action>
-        <div className="row galleryHeading"><h2>최근 사진 기록</h2>
-          <Action action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="link">전체 보기</Action>
-        </div>
-        <div className="contactSheet">
-          {posts.slice(posts.length > 1 ? 1 : 0, 9).map(post => <Action key={post.id} action="detail" args={{id:post.id}} className="contactPhoto">
-            <Photo post={post} />
-          </Action>)}
-        </div>
+        {posts.length > 1 && <section aria-label="이전 기록">
+          <div className="row galleryHeading"><h2>이전 기록</h2>
+            <Action action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="link">전체 보기</Action>
+          </div>
+          <div className="recentRecords">
+            {posts.slice(1, 5).map(post => <RecordCard key={post.id} post={post} />)}
+          </div>
+        </section>}
       </> : <section className="emptyStart">
         <Icon name="camera" /><h2>첫 현장 사진을 남겨보세요</h2>
         <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
@@ -285,8 +285,8 @@ function Sites({ data }: { data: Data }) {
   const found = groups.filter(([site]) => contains(site, query));
   return (
     <>
-      <div className="briefTitle"><h1>내 현장</h1><span>{groups.length}곳</span></div>
-      {(data.webFeatures ?? 0) >= 4 && <Action className="action primary" action="registerSite">현장 등록</Action>}
+      <div className="briefTitle"><h1>내 현장 <small>{groups.length}곳</small></h1>
+      {(data.webFeatures ?? 0) >= 4 && <Action className="action primary" action="registerSite">현장 등록</Action>}</div>
       {groups.length ? (
         <>
           <Search label="현장 이름 찾기" value={query} onChange={setQuery} />
@@ -636,11 +636,11 @@ function Workspace() {
         );
         break;
       case "tools":
-        content = <><h1>도구</h1><div className="list">
+        content = <><h1>도구</h1><div className="toolGrid">
           <Row label="템플릿 관리" sub={(data.webFeatures ?? 0) >= 4 ? "만들기 · 수정 · 삭제" : "저장한 기록 양식"} action="templates" />
-          <Row label="워터마크" action="watermark" />
-          <Row label="현장 입력 항목" action="fields" />
-          <Row label="Google Drive 백업" action="cloud" />
+          <Row label="워터마크" sub="사진에 표시할 정보" action="watermark" />
+          <Row label="현장 입력 항목" sub="기록 양식 구성" action="fields" />
+          <Row label="Google Drive 백업" sub="기록 백업 및 복원" action="cloud" />
         </div></>;
         break;
       case "settings":
@@ -702,7 +702,8 @@ function Workspace() {
           event.preventDefault();
           const action = new URL(link.href).searchParams.get("do");
           if (action === "detail") go(`preview-record?id=${new URL(link.href).searchParams.get("id")}`);
-          else if (action !== "select") setAppMessage(true);
+          else if (action === "select") setData(current => current && ({...current, site: new URL(link.href).searchParams.get("site") ?? ""}));
+          else setAppMessage(true);
         }
       }}>
         {subpages.includes(route) && (
