@@ -134,9 +134,10 @@ function Field({ node, caption }: { node: Node; caption: string }) {
   const props = {
     id: `field-${node.key}`,
     defaultValue: value,
-    placeholder: node.hint,
+    placeholder: node.hint || (caption.includes("위치") ? "예: 101동 3층 동측" : undefined),
     "aria-label": caption || node.hint || "입력",
     "aria-invalid": Boolean(node.error),
+    "aria-describedby": node.error ? `error-${node.key}` : undefined,
     disabled: !node.enabled,
     inputMode: node.numeric ? ("numeric" as const) : undefined,
     onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -161,7 +162,7 @@ function Field({ node, caption }: { node: Node; caption: string }) {
           ))}
         </datalist>
       )}
-      {node.error && <small className="error">{node.error}</small>}
+      {node.error && <small className="error" id={`error-${node.key}`}>{node.error}</small>}
     </>
   );
 }
@@ -391,6 +392,27 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
     return node && <Control key={node.key} node={node} renderer={renderer} />;
   };
   const saving = nodes.some((node) => node.name === "layoutLoading");
+  const fields = nodes.filter(node => ["containerFields", "layoutExtraFields"].includes(node.name));
+  function draftValue(pattern: RegExp) {
+    function find(node: Node): string {
+      const input = node.children?.find(child => child.kind === "input");
+      const label = node.children?.find(child => child.kind === "text")?.text || "";
+      if (input && pattern.test(label)) return String(input.value || "");
+      for (const child of node.children ?? []) {
+        const value = find(child);
+        if (value) return value;
+      }
+      return "";
+    }
+    return fields.map(find).find(Boolean) || "";
+  }
+  const photo = control("ivPhotoPreview");
+  const board = [
+    ["현장", draftValue(/^(현장명|현장 이름|공사명)/)],
+    ["작업 내용", draftValue(/^작업 내용/)],
+    ["위치", draftValue(/^(상세 위치|위치)/)],
+  ].filter(([, value]) => value);
+
   return (
     <>
       <section className="composerPanel" aria-labelledby="fields-heading">
@@ -402,7 +424,12 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
       </section>
       <section className="composerPanel" aria-labelledby="photo-heading">
         <h2 id="photo-heading">현장 사진</h2>
-        {control("ivPhotoPreview")}
+        {photo}
+        {photo && board.length > 0 && <details className="boardExample">
+          <summary>보드 배치 예시</summary>
+          <dl>{board.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="small">저장 사진에는 설정한 워터마크가 적용됩니다.</p>
+        </details>}
         {control("layoutPhotoPlaceholder")}
         {control("tvPhotoState")}
         <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>

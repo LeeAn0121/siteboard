@@ -112,3 +112,16 @@ main {padding-top:.5rem}
 .recordDay {background:var(--surface);padding:4px 16px 0;margin-bottom:12px;border-radius:var(--panel-radius)}
 .recordDay h2 {font-size:1rem;margin:.75rem 0 .25rem}.recordDay>.item:last-child {border:0}
 .recordDay>.item>span {min-width:0}
+
+.workLog {padding:0 16px;background:var(--surface);border-radius:var(--panel-radius);margin-bottom:12px}
+.workLog h2 {margin:0;font-size:1.125rem}.workLog h2 small {display:inline;margin-left:4px}
+.workLog .item:last-child,.recordRows .item:last-child {border:0}
+.workLog .item img,.workLog .photoFallback,.recordRows .item img,.recordRows .photoFallback {width:64px;height:54px;border-radius:8px}
+.resultsHeader {margin:8px 0 12px;flex-wrap:wrap}
+.viewSwitch,.activeFilters {display:flex;flex-wrap:wrap;gap:6px}
+.viewSwitch button {padding-inline:12px}
+.viewSwitch button[aria-pressed="true"],.activeFilters button {background:var(--soft);color:var(--brand)}
+.activeFilters {margin-top:8px}.activeFilters button {border-radius:20px}
+.photoResults {padding-bottom:12px}.photoResults .tile {min-width:0}
+.photoResults img,.photoResults .photoFallback {border-radius:8px;display:block}
+@media(max-width:340px){.workLogHeading {flex-wrap:wrap}.resultsHeader {gap:6px}}

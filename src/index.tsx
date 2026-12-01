@@ -125,7 +125,7 @@ function Photo({ post, hero = false, decorative = false }: { post: Post; hero?: 
     />
   );
 }
-function RecordCard({ post, tile = false, detail }: { post: Post; tile?: boolean; detail?: string }) {
+function RecordCard({ post, tile = false, detail, compact = false }: { post: Post; tile?: boolean; detail?: string; compact?: boolean }) {
   return (
     <Action
       action="detail"
@@ -135,7 +135,7 @@ function RecordCard({ post, tile = false, detail }: { post: Post; tile?: boolean
       <Photo post={post} decorative />
       <span>
         <b>{post.caption}</b>
-        <small>{[post.location, post.date].filter(Boolean).join(" · ")}</small>
+        <small>{[post.location, compact ? post.date.split(/[ T]/)[1] : post.date].filter(Boolean).join(" · ")}</small>
         {detail && <small>{detail}</small>}
       </span>
     </Action>
@@ -254,7 +254,10 @@ function Notebook({ data }: { data: Data }) {
   const names = siteNames(data);
   const site = names.includes(data.site) ? data.site : names[0] ?? "";
   const posts = data.posts.filter((post) => post.site === site);
-  const first = posts[0];
+  const today = localDay(0);
+  const day = posts.some(post => recordDay(post) === today) ? today : posts[0] && recordDay(posts[0]);
+  const recent = posts.filter(post => recordDay(post) === day);
+  const recordsHref = `#records?site=${encodeURIComponent(site)}`;
   return (
     <>
       <section className="siteIntro" aria-label="현장 브리핑">
@@ -263,28 +266,22 @@ function Notebook({ data }: { data: Data }) {
       </section>
       {site && <section className="siteActions" aria-label="선택한 현장 작업">
         <Action action="site" web={(data.webFeatures ?? 0) >= 2} args={{site}}><Icon name="settings" />현장 관리</Action>
-        {posts.length > 0 && (data.webFeatures ?? 0) >= 2 && <Action action="projectPdf" args={{site}}><Icon name="records" />PDF 내보내기</Action>}
+
       </section>}
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
       {posts.length > 0 && <a className="homeSearch" href={`#records?site=${encodeURIComponent(site)}`}><Icon name="search" />이 현장의 작업 내용·위치 검색</a>}
-      {first ? <div className="dashboardRecords">
-        <section className="latestRecord"><h2>최근 기록</h2><Action action="detail" args={{id:first.id}} className="leadPhoto">
-          <Photo post={first} hero decorative />
-          <div className="leadCaption"><span><b>{first.caption}</b><small>{[first.location,first.date].filter(Boolean).join(" · ")}</small></span><Icon name="right" /></div>
-        </Action>
-        </section>
-        {posts.length > 1 && <section className="previousRecords" aria-label="이전 기록">
-          <div className="row galleryHeading"><h2>이전 기록</h2>
-            <a href={`#records?site=${encodeURIComponent(site)}`} className="link">전체 보기</a>
-          </div>
-          <div className="recentRecords">
-            {posts.slice(1, 5).map(post => <RecordCard key={post.id} post={post} />)}
-          </div>
-        </section>}
-      </div> : <section className="emptyStart">
+      {recent.length ? <section className="workLog" aria-labelledby="work-log-heading">
+        <div className="row workLogHeading">
+          <h2 id="work-log-heading">{day === today ? "오늘 기록" : day + " 기록"} <small>{recent.length}건</small></h2>
+          <a href={recordsHref} className="link">전체 보기</a>
+        </div>
+        {recent.slice(0, 4).map(post => <RecordCard key={post.id} post={post} compact />)}
+      </section> : <section className="emptyStart">
         <Icon name="camera" /><h2>{site ? "이 현장의 첫 기록을 남겨보세요" : "첫 현장을 등록하세요"}</h2>
         <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
       </section>}
+      {posts.length > 0 && (data.webFeatures ?? 0) >= 2 &&
+        <Row label="사진대지 PDF 만들기" sub={site} action="projectPdf" args={{ site }} />}
       {!site && (data.webFeatures ?? 0) >= 4 ? <div className="dock"><Action action="registerSite" className="action primary">첫 현장 등록</Action></div> : <Capture site={site} data={data} />}
     </>
   );
@@ -319,6 +316,16 @@ function Sites({ data }: { data: Data }) {
     </>
   );
 }
+function localDay(delta: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + delta);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+function recordDay(post: Post) {
+  return post.date.split(/[ T]/)[0].replace(/[./]/g, "-");
+}
+
 function Records({
   params,
   update,
@@ -335,16 +342,12 @@ function Records({
   const from = params.get("from") || "";
   const until = params.get("until") || "";
   const query = params.get("q") || "";
-  const localDay = (delta: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + delta);
-    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-  };
+  const photoView = params.get("view") === "photos";
   const start = period === "custom" ? from : period ? localDay(period === "week" ? -6 : 0) : "";
   const end = period === "custom" ? until : period ? localDay(0) : "";
   const fields = (p: Post) => [p.site,p.caption,p.location,p.description,p.memo,p.date].filter((v): v is string => !!v);
   const found = data.posts.filter(p => {
-    const date = p.date.slice(0,10).replace(/[./]/g,"-");
+    const date = recordDay(p);
     return (!scope || scope === p.site) && (!start || date >= start) && (!end || date <= end)
       && fields(p).some(value => contains(value,query));
   });
@@ -364,16 +367,26 @@ function Records({
         {period === "custom" && <><label>시작일<input type="date" value={from} max={until} onChange={e=>update("from",e.target.value)} /></label>
           <label>종료일<input type="date" value={until} min={from} onChange={e=>update("until",e.target.value)} /></label></>}
       </div>
+      {(scope || period) && <div className="activeFilters" aria-label="적용한 검색 조건">
+        {scope && <button onClick={() => update("site", "")} aria-label={scope + " 필터 해제"}>{scope} ×</button>}
+        {period && <button onClick={() => update("period", "")} aria-label="기간 필터 해제">
+          {period === "today" ? "오늘" : period === "week" ? "최근 7일" : [from, until].filter(Boolean).join(" ~ ") || "기간 선택"} ×
+        </button>}
+      </div>}
       <Action action="manageRecords" className="link">
         기록 관리 및 내보내기
       </Action>
       <div className="list">
-        <small className="count">
-          {query.trim() ? "검색 결과" : "전체 기록"} {found.length}건
-        </small>
-        {groupBy(found, post => post.date.split(" ")[0]).map(([day, items]) => <section className="recordDay" key={day}>
+        <div className="row resultsHeader">
+          <small className="count" role="status">{(query.trim() || scope || period) ? "검색 결과" : "전체 기록"} {found.length}건</small>
+          <div className="viewSwitch" role="group" aria-label="보기 방식">
+            <button aria-pressed={!photoView} onClick={() => update("view", "")}>목록</button>
+            <button aria-pressed={photoView} onClick={() => update("view", "photos")}>사진</button>
+          </div>
+        </div>
+        {groupBy(found, recordDay).map(([day, items]) => <section className="recordDay" key={day}>
           <h2>{day}</h2>
-          {items.map(post => <RecordCard key={post.id} post={post} detail={[!scope && post.site, query.trim() && fields(post).find(v => v !== post.site && v !== post.caption && contains(v,query))].filter(Boolean).join(" · ")} />)}
+          <div className={photoView ? "grid photoResults" : "recordRows"}>{items.map(post => <RecordCard key={post.id} post={post} tile={photoView} detail={[!scope && post.site, query.trim() && fields(post).find(v => v !== post.site && v !== post.caption && contains(v,query))].filter(Boolean).join(" · ")} />)}</div>
         </section>)}
         {!found.length && <><Empty>검색 조건에 맞는 기록이 없습니다.</Empty>{scope && <button onClick={()=>update("site","")}>전체 현장에서 검색</button>}{period && <button onClick={()=>update("period","")}>기간 해제</button>}</>}
       </div>
@@ -386,25 +399,30 @@ function Settings({ data }: { data: Data }) {
   type Option = [label: string, action: string, description?: string];
   const groups: { title: string; options: Option[] }[] = [
     {
-      title: "Google Drive 및 데이터",
+      title: "백업과 복구",
       options: [
         ...((data.webFeatures ?? 0) >= 3 ? ([["사진 휴지통", "trash", "삭제한 사진 기록 복구"]] satisfies Option[]) : []),
         ["Google Drive 백업", "cloud", "Google 계정 연결 · 백업 · 복원"],
         ["설정 백업 및 복원", "backup"],
-        ["기록 CSV 내보내기", "csv"],
+
         ...(web ? ([["데이터 관리", "dataTools"]] satisfies Option[]) : []),
       ],
     },
     {
-      title: "기록 환경",
+      title: "기록 양식",
       options: [
-        ...(web ? ([["화면 모드", "appearance", appearanceOptions[data.mode]?.label]] satisfies Option[]) : []),
+
         ["현장 입력 항목", "fields"],
         ["워터마크", "watermark"],
-        ["촬영 및 개인정보", "privacy"],
-        ...(web ? ([["템플릿 관리", "templates", "자주 쓰는 기록 양식"], ["알림 설정", "notifications"]] satisfies Option[]) : []),
+
+        ...(web ? ([["템플릿 관리", "templates", "자주 쓰는 기록 양식"]] satisfies Option[]) : []),
       ],
     },
+    { title: "앱 환경", options: [
+      ...(web ? ([["화면 모드", "appearance", appearanceOptions[data.mode]?.label], ["알림 설정", "notifications"]] satisfies Option[]) : []),
+      ["촬영 및 개인정보", "privacy"],
+      ["기록 CSV 내보내기", "csv"],
+    ] },
     { title: "지원", options: [["앱 정보", "info"]] },
   ];
   const visible = groups.map(({ title, options }) => ({
@@ -445,7 +463,7 @@ function Project({ data, site }: { data: Data; site: string }) {
       </p>
       {!!posts.length && (
         <Action className="action primary" action="projectPdf" args={{ site }}>
-          PDF 보고서 저장
+          사진대지 PDF 만들기
         </Action>
       )}
       {(data.webFeatures ?? 0) >= 4 && <div className="siteTools"><Action action="renameSite" args={{site}}>현장 이름 수정</Action>
@@ -654,7 +672,12 @@ function Workspace() {
   }, [data]);
   const ready = !!data;
   useLayoutEffect(() => {
-    if (ready) window.scrollTo(0, route === "records" ? Number(history.state?.recordY) || 0 : 0);
+    if (!ready) return;
+    window.scrollTo(0, route === "records" ? Number(history.state?.recordY) || 0 : 0);
+    if (route === "records" && history.state?.recordLink) {
+      Array.from(document.querySelectorAll<HTMLAnchorElement>("main a"))
+        .find(link => link.getAttribute("href") === history.state.recordLink)?.focus({ preventScroll: true });
+    }
   }, [route, ready]);
   let content: ReactNode;
   if (data)
@@ -730,7 +753,7 @@ function Workspace() {
       <main onClickCapture={event => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>("a");
-        if (route === "records" && link) history.replaceState({recordY:window.scrollY},"",location.href);
+        if (route === "records" && link) history.replaceState({recordY:window.scrollY, recordLink:link.getAttribute("href")},"",location.href);
         if (!pagesPreview) return;
         if (link?.getAttribute("href")?.startsWith("/action?") && !link.classList.contains("themeOption")) {
           event.preventDefault();
