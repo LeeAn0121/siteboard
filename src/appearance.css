@@ -2,11 +2,11 @@
   color-scheme: light;
   --ink: #191f28;
   --muted: #556171;
-  --brand: #095ac9;
+  --brand: #414cad;
   --on-brand: #ffffff;
   --canvas: #f4f6f8;
   --surface: #ffffff;
-  --soft: #eaf2ff;
+  --soft: #eceeff;
   --line: #dbe1e8;
   --danger: #ad2831;
 }
@@ -14,11 +14,11 @@
   color-scheme: dark;
   --ink: #f3f5f8;
   --muted: #b0bccb;
-  --brand: #9cc7ff;
-  --on-brand: #092244;
+  --brand: #b9c2ff;
+  --on-brand: #1c2457;
   --canvas: #101318;
   --surface: #1c222b;
-  --soft: #253750;
+  --soft: #2a3158;
   --line: #384250;
   --danger: #ffadb4;
 }
@@ -27,11 +27,11 @@
     color-scheme: dark;
     --ink: #f3f5f8;
     --muted: #b0bccb;
-    --brand: #9cc7ff;
-    --on-brand: #092244;
+    --brand: #b9c2ff;
+    --on-brand: #1c2457;
     --canvas: #101318;
     --surface: #1c222b;
-    --soft: #253750;
+    --soft: #2a3158;
     --line: #384250;
     --danger: #ffadb4;
   }

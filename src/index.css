@@ -131,3 +131,21 @@ main {padding-top:.5rem}
 .privacySwitch>.switchTrack::before {content:"";display:block;width:22px;height:22px;border-radius:50%;background:white}
 .privacySwitch[aria-checked="true"]>.switchTrack {background:var(--brand)}
 .privacySwitch[aria-checked="true"]>.switchTrack::before {transform:translateX(20px)}
+
+.searchShell {display:flex;align-items:center;gap:10px;min-height:50px;padding-inline:14px 4px;margin:0 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--button-radius);color:var(--muted)}
+.searchShell:focus-within {border-color:var(--brand);outline:1px solid var(--brand)}
+.searchShell>.search {background:none;border:0;outline:0;margin:0;padding:10px 0;color:var(--ink);min-width:0;flex:1}
+.searchShell>.search:focus-visible {outline:0}
+.searchShell .search::-webkit-search-cancel-button {display:none}
+.searchShell button {display:grid;place-items:center;border:0;background:none;min-width:44px;padding:0;color:var(--muted)}
+.siteActions {margin-bottom:12px}
+.siteActions .action {flex:1 1 9rem;text-align:center;font-size:.9375rem;min-height:48px}
+.tabs button {display:grid;align-content:center;justify-items:center;gap:4px}
+.tabs .tabIcon {display:grid;place-items:center;width:48px;height:26px;border-radius:16px}
+.tabs [aria-current=page] .tabIcon {background:var(--soft)}
+.tabs .tabIcon svg {padding:0;margin:0;width:21px;height:21px}
+.dock {background:var(--surface);border-top:1px solid var(--line)}
+.privacySwitch {min-height:64px;gap:16px}
+[data-screen=settings] .settingsGroup .item {min-height:56px}
+[data-keyboard] .tabs,[data-keyboard] .dock {visibility:hidden}
+[data-keyboard] main {padding-bottom:24px}

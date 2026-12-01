@@ -1,3 +1,4 @@
+import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
 import TextField from "@mui/material/TextField";
 import { useEffect, useRef, useState } from "react";
@@ -228,6 +229,8 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
   switch (n.kind) {
     case "group": {
       const [label, input] = n.children ?? [];
+      const isTemplateCard = renderer.screen === "TemplateManager" && n.children?.some(child => child.text === "수정")
+        && n.children.some(child => child.text === "삭제");
       if ((renderer.screen === "Sub" || renderer.screen === "BatchEdit") && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
         return <ComposerField key={input.key} node={input} label={label.text} />;
       }
@@ -238,6 +241,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
             "group",
             n.horizontal && "horizontal",
             n.click && "clickRow",
+            isTemplateCard && "templateCard",
             (n.grid ?? 0) > 1 && "grid",
           )}
           role={n.click ? "button" : undefined}
@@ -415,8 +419,12 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   const control = (node: Node) => <Control key={node.key} node={node} renderer={renderer} />;
   const tools = ["btnOpenOriginal", "btnDelete"];
   const actions = ["btnEdit", "btnShare"];
+  const metadata = nodes.filter(node => ![...tools, ...actions, "ivDetailImage"].includes(node.name)
+    && !(node.name === "tvDetailLocation" && /^(GPS 위치 미입력|GPS 오류|GPS 신호 없음|주소 변환 실패|위치 조작 감지됨)$/.test(node.text?.trim() || "")));
+  const photo = nodes.find(node => node.name === "ivDetailImage");
   return <article className="recordDetail">
-    {nodes.filter(node => !tools.includes(node.name) && !actions.includes(node.name)).map(control)}
+    {photo && control(photo)}
+    {metadata.length > 0 && <section className="detailMetadata" aria-label="기록 정보">{metadata.map(control)}</section>}
     <div className="recordTools">{nodes.filter(node => tools.includes(node.name)).map(control)}</div>
     <footer className="recordBar">{actions.map(name => nodes.find(node => node.name === name)).filter((n): n is Node => !!n).map(control)}</footer>
   </article>;
@@ -479,6 +487,7 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
 }
 
 function FormPage() {
+  useKeyboardVisibility();
   const [model, setModel] = useState<Model>();
   const [photo, setPhoto] = useState("");
   const [removal, setRemoval] = useState<Node>();
@@ -534,7 +543,7 @@ function FormPage() {
         {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
-      <main aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
+      <main data-screen={screen} aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}

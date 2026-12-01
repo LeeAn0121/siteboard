@@ -1,3 +1,4 @@
+import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -104,6 +105,8 @@ function Photo({ post, hero = false, decorative = false }: { post: Post; hero?: 
   );
 }
 function RecordCard({ post, tile = false, detail, compact = false }: { post: Post; tile?: boolean; detail?: string; compact?: boolean }) {
+  const locationTitle = post.caption === post.site && !!post.location;
+  const displayTitle = locationTitle ? post.location : post.caption;
   return (
     <Action
       action="detail"
@@ -112,8 +115,8 @@ function RecordCard({ post, tile = false, detail, compact = false }: { post: Pos
     >
       <Photo post={post} decorative />
       <span>
-        <b>{post.caption}</b>
-        <small>{[post.location, compact ? post.date.split(/[ T]/)[1] : post.date].filter(Boolean).join(" · ")}</small>
+        <b>{displayTitle}</b>
+        <small>{[!locationTitle && post.location, compact ? post.date.split(/[ T]/)[1] : post.date].filter(Boolean).join(" · ")}</small>
         {detail && <small>{detail}</small>}
       </span>
     </Action>
@@ -131,7 +134,9 @@ function Search({
   fieldRef?: React.Ref<HTMLInputElement>;
 }) {
   return (
-    <input
+    <div className="searchShell">
+      <Icon name="search" />
+      <input
       ref={fieldRef}
       className="search"
       type="search"
@@ -140,7 +145,9 @@ function Search({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
-    />
+      />
+      {value && <button type="button" aria-label="검색어 지우기" onClick={() => onChange("")}><Icon name="close" /></button>}
+    </div>
   );
 }
 const contains = (text: string, query: string) =>
@@ -245,7 +252,8 @@ function Notebook({ data }: { data: Data }) {
       </section>
       {site && <section className="siteActions" aria-label="선택한 현장 작업">
         <Action action="site" web={(data.webFeatures ?? 0) >= 2} args={{site}}><Icon name="settings" />현장 관리</Action>
-
+        {posts.length > 0 && (data.webFeatures ?? 0) >= 2 &&
+          <Action action="projectPdf" args={{ site }}><Icon name="records" />사진대지 PDF 만들기</Action>}
       </section>}
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
       {posts.length > 0 && <a className="homeSearch" href={`#records?site=${encodeURIComponent(site)}`}><Icon name="search" />이 현장의 작업 내용·위치 검색</a>}
@@ -259,8 +267,6 @@ function Notebook({ data }: { data: Data }) {
         <Icon name="camera" /><h2>{site ? "이 현장의 첫 기록을 남겨보세요" : "첫 현장을 등록하세요"}</h2>
         <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
       </section>}
-      {posts.length > 0 && (data.webFeatures ?? 0) >= 2 &&
-        <Row label="사진대지 PDF 만들기" sub={site} action="projectPdf" args={{ site }} />}
       {!site && (data.webFeatures ?? 0) >= 4 ? <div className="dock"><Action action="registerSite" className="action primary">첫 현장 등록</Action></div> : <Capture site={site} data={data} />}
     </>
   );
@@ -281,7 +287,7 @@ function Sites({ data }: { data: Data }) {
             {found.map(([site, items]) => (
               <Action key={site} action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="siteEntry">
                 {items[0] ? <Photo post={items[0]} /> : <Icon name="sites" />}
-                <span><b>{site}</b><small>사진 {items.length}장 {items[0]?.date}</small></span>
+                <span><b>{site}</b><small>{[`사진 ${items.length}장`, items[0] && recordDay(items[0])].filter(Boolean).join(" · ")}</small></span>
                 {site === data.site && <strong>선택됨</strong>}<Icon name="right" />
               </Action>
             ))}
@@ -365,7 +371,7 @@ function Records({
         </div>
         {groupBy(found, recordDay).map(([day, items]) => <section className="recordDay" key={day}>
           <h2>{day}</h2>
-          <div className={photoView ? "grid photoResults" : "recordRows"}>{items.map(post => <RecordCard key={post.id} post={post} tile={photoView} detail={[!scope && post.site, query.trim() && fields(post).find(v => v !== post.site && v !== post.caption && contains(v,query))].filter(Boolean).join(" · ")} />)}</div>
+          <div className={photoView ? "grid photoResults" : "recordRows"}>{items.map(post => <RecordCard key={post.id} post={post} tile={photoView} compact detail={[!scope && post.site, query.trim() && fields(post).find(v => v !== post.site && v !== post.caption && contains(v,query))].filter(Boolean).join(" · ")} />)}</div>
         </section>)}
         {!found.length && <><Empty>검색 조건에 맞는 기록이 없습니다.</Empty>{scope && <button onClick={()=>update("site","")}>전체 현장에서 검색</button>}{period && <button onClick={()=>update("period","")}>기간 해제</button>}</>}
       </div>
@@ -391,8 +397,8 @@ function Settings({ data }: { data: Data }) {
       title: "기록 양식",
       options: [
 
-        ["현장 입력 항목", "fields"],
-        ["워터마크", "watermark"],
+        ["현장 입력 항목", "fields", "작성 화면에 표시할 항목과 순서"],
+        ["워터마크", "watermark", "사진에 기록을 표시하는 위치와 스타일"],
 
         ...(web ? ([["템플릿 관리", "templates", "자주 쓰는 기록 양식"]] satisfies Option[]) : []),
       ],
@@ -404,7 +410,8 @@ function Settings({ data }: { data: Data }) {
     ] },
     { title: "지원", options: [["앱 정보", "info"]] },
   ];
-  const visible = groups.map(({ title, options }) => ({
+  const settingsOrder = ["기록 양식", "앱 환경", "백업과 복구", "지원"];
+  const visible = groups.sort((a, b) => settingsOrder.indexOf(a.title) - settingsOrder.indexOf(b.title)).map(({ title, options }) => ({
     title,
     options: options.filter(([label, , detail]) => contains([title, label, detail].join(" "), query)),
   })).filter(({ options }) => options.length > 0);
@@ -584,6 +591,7 @@ const previewData: Data = {
 };
 
 function Workspace() {
+  useKeyboardVisibility();
   const [hash, setHash] = useState(location.hash);
   const [data, setData] = useState<Data | undefined>(pagesPreview ? previewData : undefined);
   const [appMessage, setAppMessage] = useState(false);
@@ -729,7 +737,7 @@ function Workspace() {
           )}
         </p>
       )}
-      <main onClickCapture={event => {
+      <main data-screen={route} onClickCapture={event => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>("a");
         if (route === "records" && link) history.replaceState({recordY:window.scrollY, recordLink:link.getAttribute("href")},"",location.href);
@@ -773,7 +781,7 @@ function Workspace() {
                 aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => go(key)}
               >
-                <Icon name={key as keyof typeof routes} />
+                <span className="tabIcon"><Icon name={key as keyof typeof routes} /></span>
                 {label}
               </button>
             ))}
