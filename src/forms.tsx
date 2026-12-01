@@ -70,7 +70,7 @@ type Node = {
   error?: string;
   src?: string;
 };
-type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; nativeTrashConfirmation?: boolean; root: Node };
+type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; nativeTrashConfirmation?: boolean; nativeWatermarkPreview?: boolean; root: Node };
 type Bridge = {
   ready(): void;
   back(): void;
@@ -336,6 +336,8 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         <label {...attrs} className={classes("check")}>
           <input
             type="checkbox"
+            role={renderer.screen === "CapturePrivacySettings" ? "switch" : undefined}
+            className={renderer.screen === "CapturePrivacySettings" ? "privacyFormSwitch" : undefined}
             checked={Boolean(n.value)}
             disabled={!n.enabled}
             aria-label={caption || "사용 여부"}
@@ -420,7 +422,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   </article>;
 }
 
-function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
+function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; renderer: Renderer; nativeWatermarkPreview?: boolean }) {
   const control = (name: string) => {
     const node = nodes.find((entry) => entry.name === name);
     return node && <Control key={node.key} node={node} renderer={renderer} />;
@@ -444,25 +446,6 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
   const photo = control("ivPhotoPreview");
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
   const siteName = draftValue(titlePattern);
-  const legacyBoard = [
-    ["현장", draftValue(/^(현장명|현장 이름|공사명)/)],
-    ["작업 내용", draftValue(/^작업 내용/)],
-    ["위치", draftValue(/^(상세 위치|위치)/)],
-  ].filter(([, value]) => value);
-
-  const configuredBoard: [string, string][] = [];
-  function collectBoard(node: Node) {
-    const input = node.children?.find(child => child.kind === "input" && child.fieldId);
-    const label = node.children?.find(child => child.kind === "text")?.text;
-    if (input && label) {
-      configuredBoard.push([label.split(" · ")[0], String(input.value ?? "")]);
-      return;
-    }
-    node.children?.forEach(collectBoard);
-  }
-  fields.forEach(collectBoard);
-  const board = configuredBoard.length ? configuredBoard.filter(([, value]) => value.trim()) : legacyBoard;
-
   return (
     <>
       <section className="composerPanel" aria-labelledby="fields-heading">
@@ -477,13 +460,8 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
       <section className="composerPanel" aria-labelledby="photo-heading">
         <h2 id="photo-heading" className="composerSrOnly">현장 사진</h2>
         {photo ? <figure className="composerPhoto">
-          <div className="composerPhotoImage">
-            {photo}
-            {board.length > 0 && <dl className="photoBoardExample">
-              {board.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-            </dl>}
-          </div>
-          {board.length > 0 && <figcaption>보드 배치 예시 · 저장 시 워터마크 설정 적용</figcaption>}
+          <div className="composerPhotoImage">{photo}</div>
+          <figcaption>{nativeWatermarkPreview ? "워터마크 미리보기" : "선택한 사진 · 워터마크는 저장할 때 적용됩니다."}</figcaption>
         </figure> : <div className="composerPhotoEmpty">
           <Icon name="camera" />
           <strong>현장 사진</strong>
@@ -557,7 +535,7 @@ function FormPage() {
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
       <main aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
-        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>

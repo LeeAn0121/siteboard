@@ -126,3 +126,8 @@ main {padding-top:.5rem}
 @media(max-width:340px){.workLogHeading {flex-wrap:wrap}.resultsHeader {gap:6px}}
 .activeFilters button {display:inline-flex;align-items:center;gap:5px}
 .item>svg {color:var(--muted)}
+
+.privacySwitch>.switchTrack {flex:0 0 auto;width:48px;height:28px;border-radius:20px;background:var(--muted);padding:3px}
+.privacySwitch>.switchTrack::before {content:"";display:block;width:22px;height:22px;border-radius:50%;background:white}
+.privacySwitch[aria-checked="true"]>.switchTrack {background:var(--brand)}
+.privacySwitch[aria-checked="true"]>.switchTrack::before {transform:translateX(20px)}

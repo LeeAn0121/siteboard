@@ -546,7 +546,7 @@ function Privacy({ data }: { data: Data }) {
         return (
           <a
             key={field}
-            className="item"
+            className="item privacySwitch"
             role="switch"
             aria-checked={enabled}
             href={href("setPrivacy", { field, value: !enabled })}
@@ -555,7 +555,7 @@ function Privacy({ data }: { data: Data }) {
               <b>{label}</b>
               <small>{detail}</small>
             </span>
-            <b>{enabled ? "켜짐" : "꺼짐"}</b>
+            <span className="switchTrack" aria-hidden="true" />
           </a>
         );
       })}
@@ -742,7 +742,12 @@ function Workspace() {
             setHash(location.hash);
           }
           else if (action === "select") setData(current => current && ({...current, site: new URL(link.href).searchParams.get("site") ?? ""}));
-          else setAppMessage(true);
+          else if (action === "setPrivacy") {
+            const args = new URL(link.href).searchParams;
+            const field = args.get("field");
+            const enabled = args.get("value") === "true";
+            if (field) setData(current => current && ({ ...current, privacy: { ...current.privacy, [field]: enabled } }));
+          } else setAppMessage(true);
         }
       }}>
         {subpages.includes(route) && (

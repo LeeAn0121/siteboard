@@ -343,11 +343,6 @@ header {background:var(--surface);border-bottom:0}
 .composerPhoto {margin:0}
 .composerPhotoImage {position:relative}
 .composerPhotoImage .media {display:block;width:100%;margin:0}
-.photoBoardExample {position:absolute;bottom:8px;right:8px;max-width:80%;margin:0;background:#172238;color:#fff;border:1px solid #fff;font-size:.75rem}
-.photoBoardExample div {display:grid;grid-template-columns:auto minmax(0,1fr)}
-.photoBoardExample div + div {border-top:1px solid #ffffff80}
-.photoBoardExample dt,.photoBoardExample dd {padding:.125rem .375rem;margin:0}
-.photoBoardExample dd {border-left:1px solid #ffffff80;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .composerPhoto figcaption {padding-top:8px;font-size:.875rem;color:var(--muted)}
 button:has(>svg) {display:inline-flex;align-items:center;justify-content:center;gap:6px}
 
@@ -403,3 +398,9 @@ html[data-appearance="dark"] :is(.composerHeader,.composer) {
 .composerPhotoEmpty span,.composerPhotoStatus {font-size:.875rem;color:var(--muted)}
 .composerPhotoStatus:has(+ *) {min-width:0}
 .composerSrOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+
+.privacyFormSwitch {appearance:none;width:48px;height:28px;min-height:28px;border:0;border-radius:20px;background:var(--muted);padding:3px;flex:none;cursor:pointer}
+.privacyFormSwitch:checked {background:var(--brand)}
+.privacyFormSwitch::before {content:"";display:block;width:22px;height:22px;border-radius:50%;background:white}
+.privacyFormSwitch:checked::before {transform:translateX(20px)}
