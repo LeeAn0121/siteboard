@@ -229,6 +229,29 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
   switch (n.kind) {
     case "group": {
       const [label, input] = n.children ?? [];
+      const drag = n.children?.find(child => child.name === "ivDragHandle");
+      if (renderer.screen === "FieldSettings" && drag) {
+        const row = new Map<string, Node>();
+        indexNodes(n, row);
+        const fieldLabel = row.get("tvFieldLabel")?.text || "입력 항목";
+        const order = row.get("tvFieldIndex")?.text;
+        const status = row.get("tvFieldStatus")?.text;
+        const enabled = row.get("switchEnabled");
+        const controls = ["btnRename", "btnDelete"].map(name => row.get(name));
+        return <section className="fieldSettingCard" aria-label={fieldLabel}>
+          <div className="fieldSettingHeading">
+            <div><b>{fieldLabel}</b><small>{[order ? `${order}번째` : "", status].filter(Boolean).join(" · ")}</small></div>
+            {enabled && <input className="privacyFormSwitch" type="checkbox" role="switch"
+              aria-label={`${fieldLabel} 표시`} checked={Boolean(enabled.value)} disabled={!enabled.enabled}
+              onChange={() => send(enabled, "tap")} />}
+          </div>
+          <div className="fieldSettingActions">
+            <button type="button" aria-label={`${fieldLabel} 위로 이동`} onClick={() => send(drag, "move", "up")}><Icon name="up" /></button>
+            <button type="button" aria-label={`${fieldLabel} 아래로 이동`} onClick={() => send(drag, "move", "down")}><Icon name="down" /></button>
+            {controls.map(child => child && <Control key={child.key} node={child} renderer={renderer} />)}
+          </div>
+        </section>;
+      }
       const isTemplateCard = renderer.screen === "TemplateManager" && n.children?.some(child => child.text === "수정")
         && n.children.some(child => child.text === "삭제");
       if ((renderer.screen === "Sub" || renderer.screen === "BatchEdit") && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
@@ -401,6 +424,8 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
             /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule/.test(
               name,
             ) && "primary",
+            ((renderer.screen === "TemplateManager" && n.text === "템플릿 만들기") ||
+              (renderer.screen === "FieldSettings" && n.text?.includes("항목 추가"))) && "primary",
             /delete/i.test(name) && "danger",
           )}
           onClick={

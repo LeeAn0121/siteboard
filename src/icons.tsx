@@ -1,4 +1,5 @@
 import Search from "@mui/icons-material/Search";
+import ExpandLess from "@mui/icons-material/ExpandLess";
 import ExpandMore from "@mui/icons-material/ExpandMore";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import ArrowBack from "@mui/icons-material/ArrowBack";
@@ -16,7 +17,7 @@ import ShareOutlined from "@mui/icons-material/ShareOutlined";
 import MoreHoriz from "@mui/icons-material/MoreHoriz";
 
 const icons = {
-  search: Search, down: ExpandMore, right: ChevronRight, back: ArrowBack,
+  search: Search, up: ExpandLess, down: ExpandMore, right: ChevronRight, back: ArrowBack,
   home: HomeOutlined, sites: FolderOutlined, records: ArticleOutlined, settings: SettingsOutlined,
   camera: PhotoCameraOutlined, gallery: PhotoLibraryOutlined,
   check: Check, close: Close, edit: EditOutlined, delete: DeleteOutline,

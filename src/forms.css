@@ -428,3 +428,11 @@ header:not(.composerHeader) {border-bottom:1px solid var(--line)}
 .templateCard>p,.templateCard>h3 {grid-column:1/-1}
 .templateCard>button {min-height:44px}
 [data-screen=FieldSettings] .actions {display:flex;flex-wrap:wrap}
+
+.fieldSettingCard {padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:grid;gap:8px}
+.fieldSettingHeading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fieldSettingHeading small {display:block;color:var(--muted);margin-top:2px}
+.fieldSettingHeading .privacyFormSwitch {margin:8px 0;outline-offset:3px}
+.fieldSettingActions {display:flex;flex-wrap:wrap;gap:8px}
+.fieldSettingActions button {min-width:44px;min-height:44px;padding-inline:8px}
+.fieldSettingActions [data-name="btnRename"] {margin-left:auto}
