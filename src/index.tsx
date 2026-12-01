@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,6 +12,7 @@ type Post = {
   location: string;
   description?: string;
   memo?: string;
+  fields?: string[];
 };
 type Schedule = { id: number; site: string; note: string; date: string };
 type ProjectMeta = {
@@ -38,31 +40,6 @@ const routes = {
   settings: "설정",
 };
 const subpages = ["sites", "site", "appearance", "privacy", "trash"];
-const paths: Record<string, string> = {
-  search: "M16.8 16.8 22 22 M18.5 10.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
-  down: "m6 9 6 6 6-6",
-  right: "m9 5 7 7-7 7",
-  home: "M3 10l9-7 9 7v11h-6v-7H9v7H3z",
-  sites: "M2 6h8l2 3h10v12H2z",
-  records: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
-  tools: "M3 6h18v15H3z M7 3v6 M17 3v6 M7 14l3 3 7-6",
-  settings: "M3 7h18 M3 17h18 M8 4v6 M16 14v6",
-  camera: "M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
-  gallery: "M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h1",
-};
-function Icon({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d={paths[name]}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round" strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 function href(action: string, args: Args = {}, web = false) {
   const params = new URLSearchParams(
     Object.entries(args).map(([k, v]) => [k, String(v)]),
@@ -109,6 +86,7 @@ function Row({
         <b>{label}</b>
         {sub && <small>{sub}</small>}
       </span>
+      <Icon name="right" />
     </Action>
   );
 }
@@ -221,6 +199,7 @@ function SitePicker({
                 <b>{name || "전체 현장"}</b>
                 <small>{[name === site && "현재 현장", favorites.has(name) && "즐겨찾기", latest.get(name)?.location, latest.get(name)?.date].filter(Boolean).join(" · ")}</small>
               </span>
+              <Icon name={name === site ? "check" : "right"} />
             </a>
           ))}
           {!found.length && <Empty>검색 결과가 없습니다.</Empty>}
@@ -345,7 +324,7 @@ function Records({
   const photoView = params.get("view") === "photos";
   const start = period === "custom" ? from : period ? localDay(period === "week" ? -6 : 0) : "";
   const end = period === "custom" ? until : period ? localDay(0) : "";
-  const fields = (p: Post) => [p.site,p.caption,p.location,p.description,p.memo,p.date].filter((v): v is string => !!v);
+  const fields = (p: Post) => [p.site,p.caption,p.location,p.description,p.memo,p.date,...(p.fields ?? [])].filter((v): v is string => !!v);
   const found = data.posts.filter(p => {
     const date = recordDay(p);
     return (!scope || scope === p.site) && (!start || date >= start) && (!end || date <= end)
@@ -368,9 +347,9 @@ function Records({
           <label>종료일<input type="date" value={until} min={from} onChange={e=>update("until",e.target.value)} /></label></>}
       </div>
       {(scope || period) && <div className="activeFilters" aria-label="적용한 검색 조건">
-        {scope && <button onClick={() => update("site", "")} aria-label={scope + " 필터 해제"}>{scope} ×</button>}
+        {scope && <button onClick={() => update("site", "")} aria-label={scope + " 필터 해제"}>{scope} <Icon name="close" /></button>}
         {period && <button onClick={() => update("period", "")} aria-label="기간 필터 해제">
-          {period === "today" ? "오늘" : period === "week" ? "최근 7일" : [from, until].filter(Boolean).join(" ~ ") || "기간 선택"} ×
+          {period === "today" ? "오늘" : period === "week" ? "최근 7일" : [from, until].filter(Boolean).join(" ~ ") || "기간 선택"} <Icon name="close" />
         </button>}
       </div>}
       <Action action="manageRecords" className="link">
@@ -684,7 +663,7 @@ function Workspace() {
     switch (route) {
       case "preview-record": {
         const post = previewData.posts.find(p => p.id === Number(new URLSearchParams(params).get("id"))) || previewData.posts[0];
-        content = <><button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("home")}>‹ 돌아가기</button><h1>기록 상세</h1><Photo post={post} hero />
+        content = <><button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("home")}><Icon name="back" /> 돌아가기</button><h1>기록 상세</h1><Photo post={post} hero />
           <h2>{post.site}</h2><dl className="recordFacts">{[["기록 일자",post.date],["작업 내용",post.caption],["위치",post.location]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>;
         break;
       }
@@ -771,7 +750,7 @@ function Workspace() {
             className="link"
             onClick={() => go(route === "site" ? "sites" : parentTab[route] || "home")}
           >
-            ‹ 돌아가기
+            <Icon name="back" /> 돌아가기
           </button>
         )}
         {content}
@@ -789,7 +768,7 @@ function Workspace() {
                 aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => go(key)}
               >
-                <Icon name={key} />
+                <Icon name={key as keyof typeof routes} />
                 {label}
               </button>
             ))}

@@ -41,7 +41,6 @@ small {display:block;color:var(--muted);font-size:13px}
 .item,.siteEntry,.restoreRow,.themeOption {min-height:58px;padding:12px 0;border-bottom:1px solid var(--line)}
 .item>span,.siteEntry>span,.restoreRow>span,.themeOption>span {flex:1;min-width:0}
 .item b,.tile b,.siteEntry b {display:block;letter-spacing:-.025em}
-.item:after {content:"›";color:var(--muted);font-size:20px}
 .item img,.item>.photoFallback {width:60px;height:52px;flex:none;object-fit:cover}
 .siteEntry img,.siteEntry>.photoFallback {width:clamp(74px,24vw,120px);height:74px;flex:none;object-fit:cover}
 .siteEntry b {font-size:18px}.siteEntry strong,.themeOption strong {font-size:12px;color:var(--brand)}
@@ -102,7 +101,7 @@ main {padding-top:.5rem}
 .previousRecords .galleryHeading {margin:0}.previousRecords .item:last-child,.list>.item:last-child,.list>.siteEntry:last-child {border-bottom:0}
 .dock {border:0;padding:8px 16px;background:var(--canvas)}.dock .action,.action.primary {border-radius:var(--button-radius);min-height:50px}
 .tabs {background:var(--surface)}.tabs [aria-current=page] svg {background:none}
-.siteDialog {padding:20px;overscroll-behavior:contain}.siteDialog .list {padding:0}.siteDialog [aria-current=true]::after {content:"✓";color:var(--brand)}
+.siteDialog {padding:20px;overscroll-behavior:contain}.siteDialog .list {padding:0}.siteDialog [aria-current=true] svg {color:var(--brand)}
 @media(max-width:599px){.siteDialog {position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:24px 24px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:82dvh}}
 @media(min-width:600px){.dashboardRecords {gap:16px}.previousRecords {align-self:start}}
 
@@ -125,3 +124,5 @@ main {padding-top:.5rem}
 .photoResults {padding-bottom:12px}.photoResults .tile {min-width:0}
 .photoResults img,.photoResults .photoFallback {border-radius:8px;display:block}
 @media(max-width:340px){.workLogHeading {flex-wrap:wrap}.resultsHeader {gap:6px}}
+.activeFilters button {display:inline-flex;align-items:center;gap:5px}
+.item>svg {color:var(--muted)}

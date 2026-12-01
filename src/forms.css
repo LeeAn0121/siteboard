@@ -349,3 +349,4 @@ header {background:var(--surface);border-bottom:0}
 .photoBoardExample dt,.photoBoardExample dd {padding:.125rem .375rem;margin:0}
 .photoBoardExample dd {border-left:1px solid #ffffff80;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .composerPhoto figcaption {padding-top:8px;font-size:.875rem;color:var(--muted)}
+button:has(>svg) {display:inline-flex;align-items:center;justify-content:center;gap:6px}

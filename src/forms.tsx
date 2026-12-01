@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import TextField from "@mui/material/TextField";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -46,6 +47,7 @@ type Node = {
   name: string;
   kind: string;
   label?: string;
+  fieldId?: string;
   text?: string;
   size?: number;
   value?: string | number | boolean;
@@ -218,10 +220,15 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         <button onClick={() => send(n, "move", "down")}>아래로</button>
       </div>
     );
+  const actions = {
+    btnCamera: "camera", btnGallery: "gallery", btnEdit: "edit", btnDelete: "delete",
+    btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
+  } as const;
+  const actionIcon = actions[name as keyof typeof actions];
   switch (n.kind) {
     case "group": {
       const [label, input] = n.children ?? [];
-      if (renderer.screen === "Sub" && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
+      if ((renderer.screen === "Sub" || renderer.screen === "BatchEdit") && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
         return <ComposerField key={input.key} node={input} label={label.text} />;
       }
       return (
@@ -396,6 +403,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
               : tap
           }
         >
+          {actionIcon && <Icon name={actionIcon} />}
           {n.text || caption || "선택"}
         </button>
       );
@@ -433,11 +441,24 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
     return fields.map(find).find(Boolean) || "";
   }
   const photo = control("ivPhotoPreview");
-  const board = [
+  const legacyBoard = [
     ["현장", draftValue(/^(현장명|현장 이름|공사명)/)],
     ["작업 내용", draftValue(/^작업 내용/)],
     ["위치", draftValue(/^(상세 위치|위치)/)],
   ].filter(([, value]) => value);
+
+  const configuredBoard: [string, string][] = [];
+  function collectBoard(node: Node) {
+    const input = node.children?.find(child => child.kind === "input" && child.fieldId);
+    const label = node.children?.find(child => child.kind === "text")?.text;
+    if (input && label) {
+      configuredBoard.push([label.split(" · ")[0], String(input.value ?? "")]);
+      return;
+    }
+    node.children?.forEach(collectBoard);
+  }
+  fields.forEach(collectBoard);
+  const board = configuredBoard.length ? configuredBoard.filter(([, value]) => value.trim()) : legacyBoard;
 
   return (
     <>
@@ -521,7 +542,7 @@ function FormPage() {
           aria-label="뒤로"
           onClick={() => bridge.back()}
         >
-          ‹
+          <Icon name="back" />
         </button>
         <h1>{title}</h1>
       </header>
