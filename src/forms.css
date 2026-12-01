@@ -331,8 +331,21 @@ header {background:var(--surface);border-bottom:0}
 .composerPanel input:focus,.composerPanel textarea:focus {outline:2px solid var(--brand);outline-offset:1px}
 .composerFooter {border-top:0}.composerFooter button,.composerActions button {border-radius:var(--button-radius)}
 
-.boardExample {margin-block:4px;color:var(--ink)}
-.boardExample summary {padding:12px 0;min-height:44px;cursor:pointer;font-weight:650}
-.boardExample dl {margin:0;background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
-.boardExample dl div {display:grid;grid-template-columns:minmax(4rem,auto) minmax(0,1fr);gap:8px;padding:6px 0}
-.boardExample dt {color:var(--muted)}.boardExample dd {margin:0;white-space:pre-wrap}
+.composer, header:has(+ .composer) {font-family:"Siteboard Inter","Siteboard Korean",var(--system-font)}
+.composerField {padding-top:8px}
+.composerField .MuiInputBase-root,.composerField .MuiInputLabel-root,.composerField .MuiFormHelperText-root {font:inherit;color:var(--ink)}
+.composerField .MuiInputLabel-root {color:var(--muted)}
+.composerField .MuiOutlinedInput-notchedOutline {border-color:var(--muted);border-radius:12px}
+.composerField .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {border-color:var(--brand)}
+.composerField .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline,.composerField .Mui-error {border-color:var(--danger);color:var(--danger)}
+.composerPanel .composerField :is(input, textarea):not([type="checkbox"]) {background:transparent;border:0;outline:0;box-shadow:none}
+.composerPanel .composerField textarea {min-height:0;resize:none}
+.composerPhoto {margin:0}
+.composerPhotoImage {position:relative}
+.composerPhotoImage .media {display:block;width:100%;margin:0}
+.photoBoardExample {position:absolute;bottom:8px;right:8px;max-width:80%;margin:0;background:#172238;color:#fff;border:1px solid #fff;font-size:.75rem}
+.photoBoardExample div {display:grid;grid-template-columns:auto minmax(0,1fr)}
+.photoBoardExample div + div {border-top:1px solid #ffffff80}
+.photoBoardExample dt,.photoBoardExample dd {padding:.125rem .375rem;margin:0}
+.photoBoardExample dd {border-left:1px solid #ffffff80;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.composerPhoto figcaption {padding-top:8px;font-size:.875rem;color:var(--muted)}

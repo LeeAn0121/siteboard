@@ -1,3 +1,4 @@
+import TextField from "@mui/material/TextField";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, type AppearanceKey } from "./appearance";
@@ -166,6 +167,26 @@ function Field({ node, caption }: { node: Node; caption: string }) {
     </>
   );
 }
+function ComposerField({ node, label }: { node: Node; label: string }) {
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const value = String(node.value ?? "");
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current) input.current.value = value;
+  }, [value]);
+
+  const list = node.suggestions?.length ? `sites-${node.key}` : undefined;
+  return <div className="composerField">
+    <TextField fullWidth size="small" variant="outlined" id={`field-${node.key}`}
+      label={label} inputRef={input} defaultValue={value} multiline={node.lines}
+      minRows={node.lines ? 2 : undefined} disabled={!node.enabled}
+      error={Boolean(node.error)} helperText={node.error || undefined}
+      placeholder={label.includes("위치") ? "예: 101동 3층 동측" : node.hint}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { list, inputMode: node.numeric ? "numeric" : undefined } }}
+      onInput={event => send(node, "input", (event.target as HTMLInputElement).value)} />
+    {list && <datalist id={list}>{node.suggestions?.map(option => <option key={option} value={option} />)}</datalist>}
+  </div>;
+}
+
 type Renderer = {
   screen: string;
   title: string;
@@ -198,7 +219,11 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       </div>
     );
   switch (n.kind) {
-    case "group":
+    case "group": {
+      const [label, input] = n.children ?? [];
+      if (renderer.screen === "Sub" && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
+        return <ComposerField key={input.key} node={input} label={label.text} />;
+      }
       return (
         <div
           {...attrs}
@@ -257,6 +282,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           )}
         </div>
       );
+    }
     case "text": {
       if (!n.text || /^[A-Z][A-Z &·]{3,}$/.test(n.text)) return null;
       const text =
@@ -424,12 +450,15 @@ function Composer({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
       </section>
       <section className="composerPanel" aria-labelledby="photo-heading">
         <h2 id="photo-heading">현장 사진</h2>
-        {photo}
-        {photo && board.length > 0 && <details className="boardExample">
-          <summary>보드 배치 예시</summary>
-          <dl>{board.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <p className="small">저장 사진에는 설정한 워터마크가 적용됩니다.</p>
-        </details>}
+        {photo && <figure className="composerPhoto">
+          <div className="composerPhotoImage">
+            {photo}
+            {board.length > 0 && <dl className="photoBoardExample">
+              {board.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>}
+          </div>
+          {board.length > 0 && <figcaption>보드 배치 예시 · 저장 시 워터마크 설정 적용</figcaption>}
+        </figure>}
         {control("layoutPhotoPlaceholder")}
         {control("tvPhotoState")}
         <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
