@@ -402,8 +402,9 @@ html[data-appearance="dark"] :is(.composerHeader,.composer) {
 
 header #back {width:44px;min-height:44px;padding:0;flex:none;display:grid;place-items:center}
 header:not(.composerHeader) {border-bottom:1px solid var(--line)}
-[data-keyboard] .composer:has(.composerField :focus) {padding-bottom:16px}
-[data-keyboard] .composerField .MuiOutlinedInput-root {min-height:50px}
+[data-keyboard] .composer {padding-bottom:24px}
+[data-keyboard] .composerFooter {display:none}
+.composerField .MuiOutlinedInput-root {min-height:50px}
 .composerField .MuiFormHelperText-root {font-size:.875rem;line-height:1.35}
 .recordDetail {max-width:640px;margin:auto;padding-bottom:84px}
 .recordDetail [data-name=ivDetailImage] {border-radius:14px;overflow:hidden}
