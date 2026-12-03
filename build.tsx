@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { readFile, writeFile } from "node:fs/promises";
 
 const pages = ["index", "forms"] as const;
@@ -14,7 +14,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-24" />
+        <meta name="siteboard-release" content="web-25" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -49,8 +49,9 @@ async function buildPage(name: Page) {
     readFile(`src/${name}.css`, "utf8"),
     name === "forms" ? loadComposerFonts() : "",
   ]);
+  const styles = await transform(`${appearance}\n${css}`, { loader: "css", minifyWhitespace: true, target: "chrome105" });
   const markup = renderToStaticMarkup(
-    <Document page={name} styles={`${appearance}\n${css}`} script={fontScript + script.text.replace(/<\/script/gi, "<\\/script")} />,
+    <Document page={name} styles={styles.code} script={fontScript + script.text.replace(/<\/script/gi, "<\\/script")} />,
   );
   // The installed Android clients check these exact HTML metadata tags.
   const compatibleMarkup = markup.replace(/<meta (name="(?:siteboard-api|workspace-version|siteboard-page|siteboard-release)" content="[^"]+")\/>/g, "<meta $1>");

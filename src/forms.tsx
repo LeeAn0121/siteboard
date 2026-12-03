@@ -451,6 +451,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   const showLocation = location && !/^(GPS 위치 미입력|GPS 오류|GPS 신호 없음|주소 변환 실패|위치 조작 감지됨)$/.test(location);
   const dates = byName.get("tvDetailDate")?.text?.split("\n").filter(Boolean) ?? [];
   return <article className="recordDetail">
+    {control("ivDetailImage")}
     <section className="detailMetadata" aria-label="기록 정보">
       {control("tvDetailTitle")}
       {dates.length > 0 && <dl className="detailDates">
@@ -464,7 +465,6 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
       </dl>}
       {showLocation && control("tvDetailLocation")}
     </section>
-    {control("ivDetailImage")}
     {["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"].map(name => <div className="detailField" key={name}>{control(name)}</div>)}
     {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) && <details className="detailOptions">
       <summary>원본 및 기록 관리 <Icon name="down" /></summary>
@@ -480,29 +480,13 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
     return node && <Control key={node.key} node={node} renderer={renderer} />;
   };
   const saving = nodes.some((node) => node.name === "layoutLoading");
-  const fields = nodes.filter(node => ["containerFields", "layoutExtraFields"].includes(node.name));
-  const titlePattern = /^(현장명|현장 이름|공사명)/;
-  function draftValue(pattern: RegExp) {
-    function find(node: Node): string {
-      const input = node.children?.find(child => child.kind === "input");
-      const label = node.children?.find(child => child.kind === "text")?.text || "";
-      if (input && (pattern.test(label) || (pattern === titlePattern && input.fieldId === "title"))) return String(input.value || "");
-      for (const child of node.children ?? []) {
-        const value = find(child);
-        if (value) return value;
-      }
-      return "";
-    }
-    return fields.map(find).find(Boolean) || "";
-  }
   const photo = control("ivPhotoPreview");
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
-  const siteName = draftValue(titlePattern);
   return (
     <>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading">{siteName || "기록 정보"}</h2>
+          <h2 id="fields-heading"><span aria-hidden="true">1</span>기록 정보</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
@@ -510,13 +494,12 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
         {control("layoutExtraFields")}
       </section>
       <section className="composerPanel" aria-labelledby="photo-heading">
-        <h2 id="photo-heading" className="composerSrOnly">현장 사진</h2>
+        <div className="composerHeading"><h2 id="photo-heading"><span aria-hidden="true">2</span>현장 사진</h2></div>
         {photo ? <figure className="composerPhoto">
           <div className="composerPhotoImage">{photo}</div>
           <figcaption>{nativeWatermarkPreview ? "워터마크 미리보기" : "선택한 사진 · 워터마크는 저장할 때 적용됩니다."}</figcaption>
         </figure> : <div className="composerPhotoEmpty">
           <Icon name="camera" />
-          <strong>현장 사진</strong>
           <span>촬영하거나 앨범에서 선택하세요.</span>
         </div>}
         <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>

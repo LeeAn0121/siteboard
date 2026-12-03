@@ -193,3 +193,59 @@ main>h1,.briefTitle h1 {font-weight:780;letter-spacing:-.055em}
 .viewSwitch {padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .viewSwitch button {border:0;min-height:44px;padding-block:6px;background:transparent}
 .activeFilters button {max-width:100%;word-break:normal}
+
+/* Site and record workflows */
+header {min-height:54px;height:auto;padding-block:10px}
+.brandWordmark {gap:8px}
+main[data-screen] {padding-top:8px}
+.siteSummary .siteIntro {flex-wrap:nowrap;gap:8px;padding-block:4px 12px}
+.siteSummary h1 {margin:0}
+.squareButton {display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.siteCover {display:block;overflow:hidden;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.siteCover .hero {aspect-ratio:16/10}
+.siteCover>span {display:block;padding:10px 12px}
+.siteCover b {display:block}
+.siteSummary+.workLog,.draftStatus+.workLog {margin-top:16px}
+.workLog {border:1px solid var(--line);padding-inline:12px}
+.workLogHeading {min-height:50px}
+.registerSite {width:100%;margin-top:12px}
+.recordsTitle {margin-bottom:12px}
+.recordsTitle h1 {margin:0}
+.recordsTitle button[aria-pressed=true] {color:var(--brand);border-color:var(--brand)}
+.galleryDay {margin-bottom:16px;border-top:1px solid var(--line)}
+.galleryDay h2 {font-size:1rem;margin:12px 0 8px}
+.galleryDay h2 small {display:inline;margin-inline-start:4px}
+.galleryDay .tile {border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;text-align:start}
+.galleryDay .tile img,.galleryDay .tile>.photoFallback {border-radius:0;aspect-ratio:4/3;display:block}
+.galleryDay .tile>.photoFallback {display:grid}
+.galleryDay .tile>span:not(.photoFallback,.photoCheck) {display:block;padding:6px 8px 8px}
+.galleryDay .tile b {margin-top:0}
+.selectTile {position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0;min-width:0}
+.selectTile>b,.selectTile>small {padding-inline:8px}
+.selectTile>b {padding-top:6px}
+.selectTile>small {padding-bottom:8px}
+.photoCheck {position:absolute;inset:7px 7px auto auto;display:grid;place-items:center;width:26px;height:26px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.selectTile[aria-pressed=true] {border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.selectTile[aria-pressed=true] .photoCheck {color:var(--on-brand);background:var(--brand);border-color:var(--brand)}
+.selectionDock {justify-content:space-between;background:var(--surface);border-top:1px solid var(--line)}
+.selectionDock .action {flex:0 1 auto}
+.selectionDock button:disabled {background:var(--soft);color:var(--muted);border-color:transparent;cursor:default}
+.pdfDialog {max-height:88dvh}
+.pdfOptions {margin-block:8px 12px;gap:4px}
+.pdfOptions button {min-width:56px}
+.pdfOptions button[aria-pressed=true] {background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.pdfSheet {aspect-ratio:210/297;max-width:320px;margin:auto;padding:5%;border:1px solid #c4cbd5;background:#fff;color:#162139;display:flex;flex-direction:column;gap:8px}
+.pdfSheet h3 {font-size:1rem;text-align:center}
+.pdfGrid {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:8px;min-height:0;flex:1}
+.pdfGrid.four {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pdfGrid figure {margin:0;min-height:0;border:1px solid #9ca6b4;display:flex;flex-direction:column;overflow:hidden}
+.pdfGrid img,.pdfGrid .photoFallback {width:100%;min-height:0;flex:1;object-fit:contain;background:#f1f4f8}
+.pdfGrid figcaption {font-size:.72rem;padding:3px 5px;line-height:1.3;border-top:1px solid #9ca6b4}
+.pdfGrid small {color:#465568;font-size:.65rem}
+.pdfNote {text-align:center;margin-top:8px}
+.projectOverview {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.projectOverview p {color:var(--muted)}
+.projectOverview :focus-visible {outline-color:var(--brand)}
+.formatOptions .item>.rowIcon {flex:0 0 36px}
+.pdfGrid {grid-template-rows:repeat(2,minmax(0,1fr))}
+.sheetSite {font-size:.75rem;border-bottom:1px solid #9ca6b4;padding-bottom:4px}
