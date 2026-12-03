@@ -209,7 +209,7 @@ main[data-screen] {padding-top:8px}
 .workLog {border:1px solid var(--line);padding-inline:12px}
 .workLogHeading {min-height:50px}
 .registerSite {width:100%;margin-top:12px}
-.recordsTitle {margin-bottom:12px}
+.recordsTitle {margin-bottom:12px;padding-block:6px}
 .recordsTitle h1 {margin:0}
 .recordsTitle button[aria-pressed=true] {color:var(--brand);border-color:var(--brand)}
 .galleryDay {margin-bottom:16px;border-top:1px solid var(--line)}
@@ -249,3 +249,18 @@ main[data-screen] {padding-top:8px}
 .formatOptions .item>.rowIcon {flex:0 0 36px}
 .pdfGrid {grid-template-rows:repeat(2,minmax(0,1fr))}
 .sheetSite {font-size:.75rem;border-bottom:1px solid #9ca6b4;padding-bottom:4px}
+
+.datePart {white-space:nowrap;font-variant-numeric:tabular-nums}
+.workLogHeading .link {flex:none}
+.galleryDay .tile {display:flex;flex-direction:column;align-items:stretch;padding:0;line-height:inherit;font-weight:inherit}
+.galleryDay .tile>.recordCaption {padding:7px 8px 9px}
+.galleryDay .recordCaption b,.galleryDay .recordCaption small {overflow-wrap:anywhere}
+.recordsTitle.selecting {position:sticky;top:0;z-index:1;background:var(--canvas)}
+.pdfGrid figcaption b,.pdfGrid figcaption small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfGrid figcaption time {display:block;font-size:.65rem;color:#465568}
+.pdfGrid img {height:0}
+.sheetSite {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:360px) {
+  .selectionDock {gap:6px;padding-inline:10px}
+  .selectionDock .action {padding-inline:10px}
+}

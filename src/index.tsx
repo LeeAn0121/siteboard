@@ -107,21 +107,24 @@ function Photo({ post, hero = false, decorative = false }: { post: Post; hero?: 
     />
   );
 }
-function RecordCard({ post, tile = false, detail, compact = false }: { post: Post; tile?: boolean; detail?: string; compact?: boolean }) {
-  const locationTitle = post.caption === post.site && !!post.location;
-  const displayTitle = locationTitle ? post.location : post.caption;
+function recordTitle(post: Post) {
+  return post.caption === post.site && post.location ? post.location : post.caption;
+}
+function RecordCaption({ post, detail }: { post: Post; detail?: string }) {
+  const title = recordTitle(post);
+  const context = [post.location !== title && post.location, detail].filter(Boolean).join(" · ");
+  const time = post.date.split(/[ T]/)[1];
+  return <span className="recordCaption">
+    <b>{title}</b>
+    {context && <small>{context}</small>}
+    {time && <small className="datePart">{time}</small>}
+  </span>;
+}
+function RecordCard({ post, detail }: { post: Post; detail?: string }) {
   return (
-    <Action
-      action="detail"
-      args={{ id: post.id }}
-      className={tile ? "tile" : "item"}
-    >
+    <Action action="detail" args={{id:post.id}} className="item">
       <Photo post={post} decorative />
-      <span>
-        <b>{displayTitle}</b>
-        <small>{[!locationTitle && post.location, compact ? post.date.split(/[ T]/)[1] : post.date].filter(Boolean).join(" · ")}</small>
-        {detail && <small>{detail}</small>}
-      </span>
+      <RecordCaption post={post} detail={detail} />
     </Action>
   );
 }
@@ -255,7 +258,7 @@ function Notebook({ data }: { data: Data }) {
         </div>
         {featured && <Action action="detail" args={{id:featured.id}} className="siteCover">
           <Photo post={featured} hero />
-          <span><b>{featured.caption}</b><small>{recordDay(featured)}{featured.location ? ` · ${featured.location}` : ""}</small></span>
+          <span><b>{recordTitle(featured)}</b><small><time className="datePart">{recordDay(featured)}</time>{featured.location && featured.location !== recordTitle(featured) ? ` · ${featured.location}` : ""}</small></span>
         </Action>}
       </section>
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
@@ -264,7 +267,7 @@ function Notebook({ data }: { data: Data }) {
           <h2 id="work-log-heading">최근 기록 <small>{posts.length}건</small></h2>
           <a href={recordsHref} className="link">기록 보기</a>
         </div>
-        {posts.filter(post => post.id !== featured?.id).slice(0, 4).map(post => <RecordCard key={post.id} post={post} compact />)}
+        {posts.filter(post => post.id !== featured?.id).slice(0, 4).map(post => <RecordCard key={post.id} post={post} />)}
       </section> : <section className="emptyStart">
         <Icon name="camera" /><h2>{site ? "이 현장의 첫 기록을 남겨보세요" : "첫 현장을 등록하세요"}</h2>
         <p>현장 이름과 작업 내용을 사진과 함께 저장하세요.</p>
@@ -354,7 +357,7 @@ function Records({
     const activeSite = scope || (found.some(post => post.site === data.site) ? data.site : found[0]?.site) || "";
   return (
     <>
-      <div className="recordsTitle row">
+      <div className={selecting ? "recordsTitle row selecting" : "recordsTitle row"}>
         <h1>기록</h1>
         {exactExport && (selecting || found.length > 0) && <button type="button" aria-pressed={selecting} onClick={() => {
           setSelecting(!selecting);
@@ -387,15 +390,15 @@ function Records({
       </div>
       {groupBy(found, recordDay).map(([day, items]) => <section className="galleryDay" key={day}>
         <h2>{day} <small>{items.length}장</small></h2>
-        <div className="grid photoResults">{items.map(post => selecting
-          ? <button type="button" key={post.id} className="tile selectTile" aria-pressed={selectedIds.includes(post.id)}
-              disabled={selectedIds.length >= 200 && !selectedIds.includes(post.id)} onClick={() => toggle(post.id)}>
-              <Photo post={post} decorative />
-              <span className="photoCheck">{selectedIds.includes(post.id) && <Icon name="check" />}</span>
-              <b>{post.caption}</b><small>{[!scope && post.site, post.location].filter(Boolean).join(" · ")}</small>
-            </button>
-          : <RecordCard key={post.id} post={post} tile detail={scope ? undefined : post.site} />)}
-        </div>
+        <div className="grid photoResults">{items.map(post => {
+          const content = <><Photo post={post} decorative /><RecordCaption post={post} detail={scope ? undefined : post.site} /></>;
+          return selecting
+            ? <button type="button" key={post.id} className="tile selectTile" aria-pressed={selectedIds.includes(post.id)}
+                disabled={selectedIds.length >= 200 && !selectedIds.includes(post.id)} onClick={() => toggle(post.id)}>
+                {content}<span className="photoCheck" aria-hidden="true">{selectedIds.includes(post.id) && <Icon name="check" />}</span>
+              </button>
+            : <Action key={post.id} action="detail" args={{id:post.id}} className="tile">{content}</Action>;
+        })}</div>
       </section>)}
       {!found.length && <Empty>{data.posts.length ? "검색 조건에 맞는 기록이 없습니다." : "등록한 기록이 여기에 표시됩니다."}</Empty>}
       {selecting && <div className="dock selectionDock">
@@ -411,7 +414,9 @@ function Records({
           <h3>공사 사진대지</h3>
           <span className="sheetSite">{new Set(selected.map(post => post.site)).size === 1 ? selected[0].site : "선택한 현장 기록"}</span>
           <div className={perPage === 4 ? "pdfGrid four" : "pdfGrid"}>{selected.slice(0, perPage).map(post => (
-            <figure key={post.id}><Photo post={post} decorative /><figcaption><b>{post.caption}</b><small>{post.site} · {recordDay(post)}</small></figcaption></figure>
+            <figure key={post.id}><Photo post={post} decorative /><figcaption>
+              <b>{recordTitle(post)}</b><small>{post.site}</small><time className="datePart">{recordDay(post)}</time>
+            </figcaption></figure>
           ))}</div>
         </section>
         <small className="pdfNote">첫 페이지 배치 미리보기 · 사진 기준 {Math.ceil(selected.length / perPage)}쪽</small>

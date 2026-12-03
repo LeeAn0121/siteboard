@@ -377,7 +377,6 @@ html[data-appearance="dark"] :is(.composerHeader,.composer) {
 .composerField .MuiOutlinedInput-root {background:var(--surface);border-radius:10px}
 .composerField .MuiOutlinedInput-input {font:inherit}
 .composerField .MuiOutlinedInput-notchedOutline {border-color:var(--compose-input);border-radius:10px}
-.composerField .MuiInputLabel-root {background:var(--compose-surface);padding-inline:3px}
 .composerField .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {border-color:var(--compose-primary)}
 .composer .composerFooter {
   background:var(--surface);
@@ -388,16 +387,12 @@ html[data-appearance="dark"] :is(.composerHeader,.composer) {
 .composerFooter button {min-width:0;padding-inline:8px;border-radius:10px}
 .composerFooter [data-name="btnCamera"],.composerFooter [data-name="btnSaveKeepPhoto"] {background:var(--compose-primary);border-color:var(--compose-primary);color:var(--compose-on-primary)}
 .composerFooter [data-name="btnGallery"],.composerFooter.canSave [data-name="btnCamera"] {background:var(--surface);border-color:var(--compose-primary);color:var(--compose-primary)}
-.composer:has(.composerField :focus) {padding-bottom:24px}
-.composer:has(.composerField :focus) .composerFooter {position:static}
 .composerPhoto,.composerPhotoEmpty {border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .composerPhotoImage .media {aspect-ratio:4/3;object-fit:contain;background:var(--soft)}
 .composerPhoto figcaption {text-align:center;padding:9px 8px}
 .composerPhotoEmpty {min-height:116px;display:grid;place-content:center;justify-items:center;gap:4px;padding:12px;text-align:center}
 .composerPhotoEmpty svg {color:var(--compose-primary)}
 .composerPhotoEmpty span,.composerPhotoStatus {font-size:.875rem;color:var(--muted)}
-.composerPhotoStatus:has(+ *) {min-width:0}
-.composerSrOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 
 .privacyFormSwitch {appearance:none;width:48px;height:28px;min-height:28px;border:0;border-radius:20px;background:var(--muted);padding:3px;flex:none;cursor:pointer}
@@ -407,11 +402,8 @@ html[data-appearance="dark"] :is(.composerHeader,.composer) {
 
 header #back {width:44px;min-height:44px;padding:0;flex:none;display:grid;place-items:center}
 header:not(.composerHeader) {border-bottom:1px solid var(--line)}
-.composer:has(.composerField :focus) {padding-bottom:160px}
-.composer:has(.composerField :focus) .composerFooter {position:fixed}
 [data-keyboard] .composer:has(.composerField :focus) {padding-bottom:16px}
-[data-keyboard] .composer:has(.composerField :focus) .composerFooter {position:static}
-.composerField .MuiOutlinedInput-root {min-height:50px}
+[data-keyboard] .composerField .MuiOutlinedInput-root {min-height:50px}
 .composerField .MuiFormHelperText-root {font-size:.875rem;line-height:1.35}
 .recordDetail {max-width:640px;margin:auto;padding-bottom:84px}
 .recordDetail [data-name=ivDetailImage] {border-radius:14px;overflow:hidden}
@@ -445,7 +437,6 @@ button:active:not(:disabled) {filter:brightness(.94)}
 .composerHeader {background:var(--header-surface);color:var(--header-ink)}
 .composer,.composerHeader {--compose-primary:var(--brand);--compose-on-primary:var(--on-brand)}
 html[data-appearance=dark] :is(.composerHeader,.composer) {--compose-primary:var(--brand);--compose-on-primary:var(--on-brand)}
-.composer .composerField {padding-top:7px}
 .composerField .MuiOutlinedInput-root,.composerField .MuiOutlinedInput-notchedOutline {border-radius:12px}
 .composerPhoto,.composerPhotoEmpty,.detailMetadata,.templateCard,.fieldSettingCard {box-shadow:var(--surface-shadow)}
 .composerPhotoEmpty {background:var(--surface);border-style:dashed}
@@ -455,7 +446,7 @@ html[data-appearance=dark] :is(.composerHeader,.composer) {--compose-primary:var
 dialog {width:min(calc(100% - 32px),460px);border:1px solid var(--line);border-radius:18px;padding:16px}
 dialog::backdrop {background:#13182d85}
 
-.detailMetadata {margin:0 0 12px;padding:14px 16px}
+.detailMetadata {margin:12px 0;padding:14px 16px}
 .detailDates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:8px;margin:6px 0 0}
 .detailDates>div {background:var(--canvas);border-radius:9px;padding:8px 10px}
 .detailDates dt {font-size:.8rem;color:var(--muted)}
@@ -469,7 +460,6 @@ dialog::backdrop {background:#13182d85}
 .detailOptions summary::-webkit-details-marker {display:none}
 .detailOptions[open] summary svg {transform:rotate(180deg)}
 .detailOptions .recordTools {margin-top:0;padding:5px 0}
-.composerField .MuiInputLabel-root {font-size:.95rem}
 .composerField .MuiOutlinedInput-root.Mui-focused {box-shadow:0 0 0 3px var(--soft)}
 .composerField .MuiFormHelperText-root {margin-inline:3px}
 .composerHeading [data-name=btnApplyTemplate] {color:var(--brand);background:var(--soft);min-height:44px;border-radius:11px}
@@ -482,3 +472,14 @@ dialog::backdrop {background:#13182d85}
 .composerPhoto,.detailMetadata {box-shadow:none}
 .composerPhotoEmpty {min-height:108px}
 .recordDetail [data-name=ivDetailImage] {border-radius:12px}
+
+.composerField {display:grid;gap:4px;min-width:0}
+.composerField>label {font-size:.875rem;line-height:1.35;color:var(--muted)}
+.composerField:focus-within>label {color:var(--brand)}
+.composerField .MuiInputBase-root {min-width:0}
+.composerField .MuiInputBase-input {padding-inline:12px}
+.composerHeading h2 span {flex:none}
+.detailDates dd {overflow-wrap:normal}
+#zoom[open] {display:grid;gap:8px;max-height:calc(100dvh - 32px)}
+#zoom img {display:block;width:100%;max-height:calc(100dvh - 120px);object-fit:contain}
+#zoom button {justify-self:end}

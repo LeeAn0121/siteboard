@@ -178,13 +178,14 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
   }, [value]);
 
   const list = node.suggestions?.length ? `sites-${node.key}` : undefined;
+  const fieldId = `field-${node.key}`;
   return <div className="composerField">
-    <TextField fullWidth size="small" variant="outlined" id={`field-${node.key}`}
-      label={label} inputRef={input} defaultValue={value} multiline={node.lines}
+    <label htmlFor={fieldId}>{label}</label>
+    <TextField fullWidth size="small" variant="outlined" id={fieldId} inputRef={input} defaultValue={value} multiline={node.lines}
       minRows={node.lines ? 2 : undefined} disabled={!node.enabled}
       error={Boolean(node.error)} helperText={node.error || undefined}
       placeholder={label.includes("위치") ? "예: 101동 3층 동측" : node.hint}
-      slotProps={{ inputLabel: { shrink: true }, htmlInput: { list, inputMode: node.numeric ? "numeric" : undefined } }}
+      slotProps={{ htmlInput: { list, inputMode: node.numeric ? "numeric" : undefined } }}
       onInput={event => send(node, "input", (event.target as HTMLInputElement).value)} />
     {list && <datalist id={list}>{node.suggestions?.map(option => <option key={option} value={option} />)}</datalist>}
   </div>;
@@ -481,6 +482,8 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   };
   const saving = nodes.some((node) => node.name === "layoutLoading");
   const photo = control("ivPhotoPreview");
+  const photoStatus = nodes.find(node => node.name === "tvPhotoState")?.text;
+  const defaultPhotoStatus = photoStatus === "사진을 찍거나 기기에서 불러오세요";
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
   return (
     <>
@@ -502,7 +505,7 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
           <Icon name="camera" />
           <span>촬영하거나 앨범에서 선택하세요.</span>
         </div>}
-        <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>
+        {!defaultPhotoStatus && <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>}
       </section>
       <div className={save?.enabled ? "composerFooter canSave" : "composerFooter"}>
         {saving && <div role="status">{control("layoutLoading")}</div>}
