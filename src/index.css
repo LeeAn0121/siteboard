@@ -149,3 +149,36 @@ main {padding-top:.5rem}
 [data-screen=settings] .settingsGroup .item {min-height:56px}
 [data-keyboard] .tabs,[data-keyboard] .dock {visibility:hidden}
 [data-keyboard] main {padding-bottom:24px}
+
+header {min-height:64px;padding-inline:18px}
+.brandWordmark {display:flex;align-items:center;gap:9px}
+.brandWordmark > span,.rowIcon {display:grid;place-items:center;background:var(--soft);color:var(--brand);width:36px;height:36px;border-radius:11px}
+main {padding-inline:16px}
+main>h1,.briefTitle h1 {font-weight:780;letter-spacing:-.055em}
+.siteWorkspace,.projectOverview {background:linear-gradient(145deg,var(--header-surface),var(--header-highlight));color:var(--header-ink);border-radius:22px;padding:16px;margin:4px 0 14px;box-shadow:var(--surface-shadow)}
+.siteWorkspace .siteIntro {padding:0}
+.siteWorkspace .siteSelect {flex:1;min-width:0}
+.siteWorkspace .siteButton,.siteWorkspace .siteIntro>.link {color:inherit}
+.siteWorkspace .siteIntro>.link {flex:none;font-size:.875rem;padding:0 8px;border-radius:10px;background:#ffffff16}
+.siteWorkspace .siteButton b {font-size:clamp(1.45rem,5vw,1.95rem)}
+.siteWorkspace h1,.projectOverview h1 {margin:0}
+.siteWorkspace .siteTotal,.projectOverview p {color:#eaebff;font-size:.875rem;margin:3px 0 12px}
+.siteWorkspace .siteActions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));margin:12px 0 0;gap:8px}
+.siteWorkspace .siteActions .action,.projectOverview .action {color:white;border-color:#ffffff47;background:#ffffff15;border-radius:11px;padding-inline:8px;line-height:1.3}
+.siteWorkspace .siteActions .action:active,.projectOverview .action:active {background:#ffffff28}
+.siteWorkspace :focus-visible,.projectOverview :focus-visible {outline-color:white}
+.siteWorkspace dialog :focus-visible {outline-color:var(--brand)}
+.workLog,.recordDay,.settingsGroup>.list,.list:has(>.siteEntry),.appearanceOptions {border:1px solid var(--subtle-border);box-shadow:var(--surface-shadow)}
+.workLogHeading {border-bottom:1px solid var(--line)}
+.workLogHeading h2 small {color:var(--brand)}
+.list:has(>.siteEntry) {padding-block:4px}
+.settingsGroup h2 {font-size:1rem;font-weight:750;color:var(--ink)}
+.settingsGroup .item>.rowIcon {flex:0 0 36px}
+.settingsGroup>.list {padding-block:3px}
+.tabs {box-shadow:0 -4px 16px #11143809}
+.tabs button {font-weight:650}
+.dock .action {border-radius:14px}
+[data-screen=privacy]>.privacySwitch {background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+.appearanceOptions {border-radius:16px;background:var(--surface);padding:4px 14px}
+.appearanceOptions .themeOption:last-child {border-bottom:0}
+@media(min-width:700px){main {padding-inline:22px}}

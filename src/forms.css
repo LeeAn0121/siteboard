@@ -436,3 +436,21 @@ header:not(.composerHeader) {border-bottom:1px solid var(--line)}
 .fieldSettingActions {display:flex;flex-wrap:wrap;gap:8px}
 .fieldSettingActions button {min-width:44px;min-height:44px;padding-inline:8px}
 .fieldSettingActions [data-name="btnRename"] {margin-left:auto}
+
+header:not(.composerHeader) {min-height:60px;background:var(--surface)}
+header h1 {font-weight:750;letter-spacing:-.04em}
+main:not(.composer) {padding-inline:16px}
+button,select,input:not([type=checkbox]),textarea {border-radius:12px}
+button:active:not(:disabled) {filter:brightness(.94)}
+.composerHeader {background:var(--header-surface);color:var(--header-ink)}
+.composer,.composerHeader {--compose-primary:var(--brand);--compose-on-primary:var(--on-brand)}
+html[data-appearance=dark] :is(.composerHeader,.composer) {--compose-primary:var(--brand);--compose-on-primary:var(--on-brand)}
+.composer .composerField {padding-top:7px}
+.composerField .MuiOutlinedInput-root,.composerField .MuiOutlinedInput-notchedOutline {border-radius:12px}
+.composerPhoto,.composerPhotoEmpty,.detailMetadata,.templateCard,.fieldSettingCard {box-shadow:var(--surface-shadow)}
+.composerPhotoEmpty {background:var(--surface);border-style:dashed}
+.recordDetail [data-name=ivDetailImage] {border-radius:18px}
+.recordBar button,.composerFooter button {min-height:50px;border-radius:13px}
+.fieldSettingCard {border-radius:16px}
+dialog {width:min(calc(100% - 32px),460px);border:1px solid var(--line);border-radius:18px;padding:16px}
+dialog::backdrop {background:#13182d85}

@@ -74,15 +74,18 @@ function Row({
   action,
   args,
   web,
+  icon,
 }: {
   label: string;
   sub?: string;
+  icon?: React.ComponentProps<typeof Icon>["name"];
   action: string;
   args?: Args;
   web?: boolean;
 }) {
   return (
     <Action action={action} args={args} web={web} className="item">
+      {icon && <span className="rowIcon"><Icon name={icon} /></span>}
       <span>
         <b>{label}</b>
         {sub && <small>{sub}</small>}
@@ -246,15 +249,18 @@ function Notebook({ data }: { data: Data }) {
   const recordsHref = `#records?site=${encodeURIComponent(site)}`;
   return (
     <>
-      <section className="siteIntro" aria-label="현장 브리핑">
-        {names.length ? <SitePicker data={data} site={site} /> : <h1>현장 기록</h1>}
-        <a className="link" href="#sites">전체 현장</a>
-      </section>
-      {site && <section className="siteActions" aria-label="선택한 현장 작업">
+      <section className="siteWorkspace" aria-label="현장 브리핑">
+        <div className="siteIntro">
+          {names.length ? <SitePicker data={data} site={site} /> : <h1>현장 기록</h1>}
+          <a className="link" href="#sites">전체 현장</a>
+        </div>
+        {site && <p className="siteTotal">사진 기록 <strong>{posts.length}건</strong></p>}
+        {site && <div className="siteActions" aria-label="선택한 현장 작업">
         <Action action="site" web={(data.webFeatures ?? 0) >= 2} args={{site}}><Icon name="settings" />현장 관리</Action>
         {posts.length > 0 && (data.webFeatures ?? 0) >= 2 &&
           <Action action="projectPdf" args={{ site }}><Icon name="records" />사진대지 PDF 만들기</Action>}
-      </section>}
+        </div>}
+      </section>
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
       {posts.length > 0 && <a className="homeSearch" href={`#records?site=${encodeURIComponent(site)}`}><Icon name="search" />이 현장의 작업 내용·위치 검색</a>}
       {recent.length ? <section className="workLog" aria-labelledby="work-log-heading">
@@ -345,7 +351,7 @@ function Records({
         onChange={value => update("q",value)}
         fieldRef={fieldRef}
       />
-      <div className="searchFilters"><label>검색 범위<select value={scope} onChange={e=>update("site",e.target.value)}>
+      <div className="searchFilters" aria-label="검색 조건"><label>검색 범위<select value={scope} onChange={e=>update("site",e.target.value)}>
         <option value="">전체 현장</option>{siteNames(data).map(name=><option key={name}>{name}</option>)}</select></label>
         <label>기간<select value={period} onChange={e=>update("period",e.target.value)}>
           <option value="">전체 기간</option><option value="today">오늘</option><option value="week">최근 7일</option><option value="custom">기간 선택</option></select></label>
@@ -415,6 +421,11 @@ function Settings({ data }: { data: Data }) {
     title,
     options: options.filter(([label, , detail]) => contains([title, label, detail].join(" "), query)),
   })).filter(({ options }) => options.length > 0);
+  const settingIcons: Partial<Record<string, React.ComponentProps<typeof Icon>["name"]>> = {
+    fields: "records", templates: "records", watermark: "gallery", cloud: "sites", backup: "sites",
+    trash: "delete", dataTools: "settings", appearance: "gallery", notifications: "settings",
+    privacy: "camera", csv: "records", info: "home",
+  };
   return (
     <>
       <h1>설정</h1>
@@ -424,7 +435,7 @@ function Settings({ data }: { data: Data }) {
           <h2>{title}</h2>
           <div className="list">
             {options.map(([label, action, sub]) => (
-              <Row key={action} label={label} action={action} sub={sub} web={web} />
+              <Row key={action} label={label} action={action} sub={sub} web={web} icon={settingIcons[action]} />
             ))}
           </div>
         </section>
@@ -443,15 +454,13 @@ function Project({ data, site }: { data: Data; site: string }) {
   const [hour, setHour] = useState(meta.reminderHour);
   return (
     <>
-      <h1>{site || "현장 기록"}</h1>
-      <p>
-        {posts.length}건의 기록 · {meta.status}
-      </p>
-      {!!posts.length && (
-        <Action className="action primary" action="projectPdf" args={{ site }}>
-          사진대지 PDF 만들기
-        </Action>
-      )}
+      <section className="projectOverview">
+        <h1>{site || "현장 기록"}</h1>
+        <p>{posts.length}건의 기록 · {meta.status}</p>
+        {!!posts.length && <Action className="action" action="projectPdf" args={{ site }}>
+          <Icon name="records" />사진대지 PDF 만들기
+        </Action>}
+      </section>
       {(data.webFeatures ?? 0) >= 4 && <div className="siteTools"><Action action="renameSite" args={{site}}>현장 이름 수정</Action>
         <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action></div>}
       <details className="picker">
@@ -714,9 +723,7 @@ function Workspace() {
   return (
     <>
       <header>
-        <strong>
-          사이트보드
-        </strong>
+        <strong className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</strong>
         <button
           id="search" aria-label="기록 검색"
           className="link"

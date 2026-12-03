@@ -4,7 +4,7 @@
   --muted: #556171;
   --brand: #414cad;
   --on-brand: #ffffff;
-  --canvas: #f4f6f8;
+  --canvas: #f2f4fa;
   --surface: #ffffff;
   --soft: #eceeff;
   --line: #dbe1e8;
@@ -16,8 +16,8 @@
   --muted: #b0bccb;
   --brand: #b9c2ff;
   --on-brand: #1c2457;
-  --canvas: #101318;
-  --surface: #1c222b;
+  --canvas: #131622;
+  --surface: #1e2231;
   --soft: #2a3158;
   --line: #384250;
   --danger: #ffadb4;
@@ -29,8 +29,8 @@
     --muted: #b0bccb;
     --brand: #b9c2ff;
     --on-brand: #1c2457;
-    --canvas: #101318;
-    --surface: #1c222b;
+    --canvas: #131622;
+    --surface: #1e2231;
     --soft: #2a3158;
     --line: #384250;
     --danger: #ffadb4;
@@ -38,3 +38,13 @@
 }
 
 :root {--system-font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:20px;--button-radius:14px}
+
+
+:root {
+  --header-ink:#ffffff;
+  --header-surface:#25295a;
+  --header-highlight:#3f4aa0;
+  --subtle-border:color-mix(in srgb,var(--line) 82%,transparent);
+  --surface-shadow:0 10px 26px #2227570d;
+}
+:root[data-appearance="dark"] {--header-surface:#303872;--header-highlight:#454d9c;--surface-shadow:none}
