@@ -182,3 +182,14 @@ main>h1,.briefTitle h1 {font-weight:780;letter-spacing:-.055em}
 .appearanceOptions {border-radius:16px;background:var(--surface);padding:4px 14px}
 .appearanceOptions .themeOption:last-child {border-bottom:0}
 @media(min-width:700px){main {padding-inline:22px}}
+
+.projectSettings {background:var(--surface);border:1px solid var(--line);border-radius:16px;padding-inline:14px}
+.projectSettings summary {display:flex;align-items:center;gap:9px}
+.projectSettings summary::-webkit-details-marker {display:none}
+.projectSettings summary svg:last-child {margin-left:auto}
+.projectSettings[open] summary svg:last-child {transform:rotate(180deg)}
+.projectSettings .siteTools {margin-top:6px}
+.projectSettings .dangerAction {display:inline-flex;color:var(--danger);border-color:var(--line)}
+.viewSwitch {padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.viewSwitch button {border:0;min-height:44px;padding-block:6px;background:transparent}
+.activeFilters button {max-width:100%;word-break:normal}

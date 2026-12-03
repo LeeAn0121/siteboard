@@ -454,3 +454,22 @@ html[data-appearance=dark] :is(.composerHeader,.composer) {--compose-primary:var
 .fieldSettingCard {border-radius:16px}
 dialog {width:min(calc(100% - 32px),460px);border:1px solid var(--line);border-radius:18px;padding:16px}
 dialog::backdrop {background:#13182d85}
+
+.detailMetadata {margin:0 0 12px;padding:14px 16px}
+.detailDates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:8px;margin:6px 0 0}
+.detailDates>div {background:var(--canvas);border-radius:9px;padding:8px 10px}
+.detailDates dt {font-size:.8rem;color:var(--muted)}
+.detailDates dd {margin:4px 0 0;font-size:.875rem;font-variant-numeric:tabular-nums;font-weight:650}
+.recordDetail [data-name=ivDetailImage] {position:relative;border:1px solid var(--line)}
+.detailZoom {position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:4px;background:#1a1e34e6;color:white;border-radius:8px;padding:5px 8px;font-size:.875rem}
+.detailField:empty {display:none}
+.detailField>.group {padding:12px 14px;margin-top:9px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.detailOptions {margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface)}
+.detailOptions summary {min-height:46px;display:flex;justify-content:space-between;align-items:center;font-weight:650;cursor:pointer}
+.detailOptions summary::-webkit-details-marker {display:none}
+.detailOptions[open] summary svg {transform:rotate(180deg)}
+.detailOptions .recordTools {margin-top:0;padding:5px 0}
+.composerField .MuiInputLabel-root {font-size:.95rem}
+.composerField .MuiOutlinedInput-root.Mui-focused {box-shadow:0 0 0 3px var(--soft)}
+.composerField .MuiFormHelperText-root {margin-inline:3px}
+.composerHeading [data-name=btnApplyTemplate] {color:var(--brand);background:var(--soft);min-height:44px;border-radius:11px}

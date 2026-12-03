@@ -461,10 +461,12 @@ function Project({ data, site }: { data: Data; site: string }) {
           <Icon name="records" />사진대지 PDF 만들기
         </Action>}
       </section>
-      {(data.webFeatures ?? 0) >= 4 && <div className="siteTools"><Action action="renameSite" args={{site}}>현장 이름 수정</Action>
-        <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action></div>}
-      <details className="picker">
-        <summary>현장 설정</summary>
+      <details className="picker projectSettings">
+        <summary><Icon name="settings" />현장 설정<Icon name="down" /></summary>
+        {(data.webFeatures ?? 0) >= 4 && <div className="siteTools">
+          <Action action="renameSite" args={{site}}><Icon name="edit" />현장 이름 수정</Action>
+          <Action action="trashSite" args={{site}} className="action dangerAction"><Icon name="delete" />현장 삭제</Action>
+        </div>}
         <Action
           action="projectOption"
           args={{ site, field: "favorite", value: !meta.favorite }}

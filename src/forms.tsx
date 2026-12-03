@@ -401,6 +401,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
             onClick={() => renderer.zoom(n.src!)}
           >
             <img src={n.src} alt={caption} className="media" />
+            <span className="detailZoom"><Icon name="search" /> 확대</span>
           </button>
         );
       return (
@@ -441,17 +442,35 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
   }
 }
 function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
-  const control = (node: Node) => <Control key={node.key} node={node} renderer={renderer} />;
-  const tools = ["btnOpenOriginal", "btnDelete"];
-  const actions = ["btnEdit", "btnShare"];
-  const metadata = nodes.filter(node => ![...tools, ...actions, "ivDetailImage"].includes(node.name)
-    && !(node.name === "tvDetailLocation" && /^(GPS 위치 미입력|GPS 오류|GPS 신호 없음|주소 변환 실패|위치 조작 감지됨)$/.test(node.text?.trim() || "")));
-  const photo = nodes.find(node => node.name === "ivDetailImage");
+  const byName = new Map(nodes.map(node => [node.name, node]));
+  const control = (name: string) => {
+    const node = byName.get(name);
+    return node && <Control node={node} renderer={renderer} />;
+  };
+  const location = byName.get("tvDetailLocation")?.text?.trim();
+  const showLocation = location && !/^(GPS 위치 미입력|GPS 오류|GPS 신호 없음|주소 변환 실패|위치 조작 감지됨)$/.test(location);
+  const dates = byName.get("tvDetailDate")?.text?.split("\n").filter(Boolean) ?? [];
   return <article className="recordDetail">
-    {photo && control(photo)}
-    {metadata.length > 0 && <section className="detailMetadata" aria-label="기록 정보">{metadata.map(control)}</section>}
-    <div className="recordTools">{nodes.filter(node => tools.includes(node.name)).map(control)}</div>
-    <footer className="recordBar">{actions.map(name => nodes.find(node => node.name === name)).filter((n): n is Node => !!n).map(control)}</footer>
+    <section className="detailMetadata" aria-label="기록 정보">
+      {control("tvDetailTitle")}
+      {dates.length > 0 && <dl className="detailDates">
+        {dates.map((row, index) => {
+          const delimiter = row.indexOf(" · ");
+          return <div key={index}>
+            <dt>{delimiter < 0 ? "등록일" : row.slice(0, delimiter)}</dt>
+            <dd>{delimiter < 0 ? row : row.slice(delimiter + 3)}</dd>
+          </div>;
+        })}
+      </dl>}
+      {showLocation && control("tvDetailLocation")}
+    </section>
+    {control("ivDetailImage")}
+    {["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"].map(name => <div className="detailField" key={name}>{control(name)}</div>)}
+    {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) && <details className="detailOptions">
+      <summary>원본 및 기록 관리 <Icon name="down" /></summary>
+      <div className="recordTools">{control("btnOpenOriginal")}{control("btnDelete")}</div>
+    </details>}
+    <footer className="recordBar">{control("btnEdit")}{control("btnShare")}</footer>
   </article>;
 }
 
@@ -573,12 +592,12 @@ function FormPage() {
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>
-      <dialog id="zoom" ref={zoom}>
+      <dialog id="zoom" aria-label="사진 확대" ref={zoom}>
         <img src={photo || undefined} alt="확대한 현장 사진" />
         <button onClick={() => zoom.current?.close()}>닫기</button>
       </dialog>
-      <dialog ref={confirmation}>
-        <h2>이 기록을 삭제할까요?</h2>
+      <dialog aria-labelledby="delete-record-title" ref={confirmation}>
+        <h2 id="delete-record-title">이 기록을 삭제할까요?</h2>
         <p>원본 사진은 갤러리에 남습니다.</p>
         <button onClick={() => confirmation.current?.close()}>취소</button>
         <button
