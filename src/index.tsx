@@ -1,3 +1,4 @@
+import { readSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ type Post = {
   description?: string;
   memo?: string;
   fields?: string[];
+  csvDetails?: [string, string][];
 };
 type Schedule = { id: number; site: string; note: string; date: string };
 type ProjectMeta = {
@@ -276,7 +278,7 @@ function Notebook({ data }: { data: Data }) {
     </>
   );
 }
-function Sites({ data }: { data: Data }) {
+function Sites({ data, openSite }: { data: Data; openSite?: (site: string) => void }) {
   const [query, setQuery] = useState("");
   const records = new Map(groupBy(data.posts, p => p.site));
   const groups = siteNames(data).map(name => [name, records.get(name) ?? []] as const);
@@ -284,12 +286,16 @@ function Sites({ data }: { data: Data }) {
   return (
     <>
       <div className="briefTitle"><h1>내 현장 <small>{groups.length}곳</small></h1>
-      {(data.webFeatures ?? 0) >= 4 && <Action className="action primary" action="registerSite">현장 등록</Action>}</div>
+      {!pagesPreview && (data.webFeatures ?? 0) >= 4 && <Action className="action primary" action="registerSite">현장 등록</Action>}</div>
       {groups.length ? (
         <>
           <Search label="현장 이름 찾기" value={query} onChange={setQuery} />
           <div className="list">
-            {found.map(([site, items]) => (
+            {found.map(([site, items]) => openSite ? (
+              <button key={site} className="siteEntry csvSite" onClick={() => openSite(site)}>
+                <Icon name="sites" /><span><b>{site}</b><small>기록 {items.length}건</small></span><Icon name="right" />
+              </button>
+            ) : (
               <Action key={site} action="site" args={{site}} web={(data.webFeatures ?? 0) >= 2} className="siteEntry">
                 {items[0] ? <Photo post={items[0]} /> : <Icon name="sites" />}
                 <span><b>{site}</b><small>{[`사진 ${items.length}장`, items[0] && recordDay(items[0])].filter(Boolean).join(" · ")}</small></span>
@@ -301,7 +307,7 @@ function Sites({ data }: { data: Data }) {
         </>
       ) : (
         <Empty>등록한 현장이 여기에 표시됩니다.</Empty>
-      )}{(data.webFeatures ?? 0) < 4 && <div className="siteTools"><Action action="manageSites">현장 관리</Action></div>}
+      )}{!pagesPreview && (data.webFeatures ?? 0) < 4 && <div className="siteTools"><Action action="manageSites">현장 관리</Action></div>}
 
     </>
   );
@@ -321,8 +327,10 @@ function Records({
   update,
   data,
   fieldRef,
+  csv = false,
 }: {
   data: Data;
+  csv?: boolean;
   params: URLSearchParams;
   update: (key: string, value: string) => void;
   fieldRef: React.Ref<HTMLInputElement>;
@@ -336,7 +344,7 @@ function Records({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [perPage, setPerPage] = useState(2);
   const pdfDialog = useRef<HTMLDialogElement>(null);
-  const exactExport = (data.webFeatures ?? 0) >= 6;
+  const exactExport = !csv && (data.webFeatures ?? 0) >= 6;
   const selected = data.posts.filter(post => selectedIds.includes(post.id));
   const resetFilter = (key: string, value: string) => {
     setSelectedIds([]);
@@ -385,19 +393,19 @@ function Records({
       </div>}
       <div className="row resultsHeader">
         <small className="count" role="status">{(query.trim() || scope || period) ? "검색 결과" : "전체 기록"} {found.length}건</small>
-        {!exactExport && activeSite && data.posts.some(post => post.site === activeSite) &&
+        {!csv && !exactExport && activeSite && data.posts.some(post => post.site === activeSite) &&
           <Action action="projectPdf" args={{site:activeSite}} className="link">사진대지 PDF · {activeSite}</Action>}
       </div>
       {groupBy(found, recordDay).map(([day, items]) => <section className="galleryDay" key={day}>
-        <h2>{day} <small>{items.length}장</small></h2>
-        <div className="grid photoResults">{items.map(post => {
-          const content = <><Photo post={post} decorative /><RecordCaption post={post} detail={scope ? undefined : post.site} /></>;
+        <h2>{day} <small>{items.length}{csv ? "건" : "장"}</small></h2>
+        <div className={csv ? "csvRecords" : "grid photoResults"}>{items.map(post => {
+          const content = <>{!csv && <Photo post={post} decorative />}<RecordCaption post={post} detail={scope ? undefined : post.site} /></>;
           return selecting
             ? <button type="button" key={post.id} className="tile selectTile" aria-pressed={selectedIds.includes(post.id)}
                 disabled={selectedIds.length >= 200 && !selectedIds.includes(post.id)} onClick={() => toggle(post.id)}>
                 {content}<span className="photoCheck" aria-hidden="true">{selectedIds.includes(post.id) && <Icon name="check" />}</span>
               </button>
-            : <Action key={post.id} action="detail" args={{id:post.id}} className="tile">{content}</Action>;
+            : <Action key={post.id} action="detail" args={{id:post.id}} className={csv ? "item" : "tile"}>{content}{csv && <Icon name="right" />}</Action>;
         })}</div>
       </section>)}
       {!found.length && <Empty>{data.posts.length ? "검색 조건에 맞는 기록이 없습니다." : "등록한 기록이 여기에 표시됩니다."}</Empty>}
@@ -627,6 +635,10 @@ function Workspace() {
   useKeyboardVisibility();
   const [hash, setHash] = useState(location.hash);
   const [data, setData] = useState<Data | undefined>(pagesPreview ? previewData : undefined);
+  const [csvFile, setCsvFile] = useState<ReturnType<typeof readSiteboardCsv>>();
+  const [csvError, setCsvError] = useState("");
+  const [csvRecords, setCsvRecords] = useState<Post[]>();
+  const [csvFilters, setCsvFilters] = useState(new URLSearchParams());
   const [appMessage, setAppMessage] = useState(false);
   const [error, setError] = useState(false);
   const sequence = useRef(0),
@@ -638,10 +650,15 @@ function Workspace() {
     subpages.includes(name)
       ? name
       : pagesPreview && name === "preview-record" ? name : "home";
-  const searchParams = new URLSearchParams(params);
+  const searchParams = csvRecords ? csvFilters : new URLSearchParams(params);
+  const displayedData = data && csvRecords ? {...data, posts: csvRecords, meta: [], site: ""} : data;
   const site = searchParams.get("site") ?? "";
   const updateFilters = (key: string, value: string) => {
     if (value) searchParams.set(key,value); else searchParams.delete(key);
+    if (csvRecords) {
+      setCsvFilters(new URLSearchParams(searchParams));
+      return;
+    }
     history.replaceState(null,"", "#records?" + searchParams.toString());
     setHash(location.hash);
   };
@@ -659,6 +676,25 @@ function Workspace() {
   const go = (to: string) => {
     location.hash = to;
   };
+  function showCsv(file: ReturnType<typeof readSiteboardCsv>, siteColumn: number) {
+    const {columns, rows, dateColumn} = file;
+    const descriptionColumn = columns.indexOf("작업 내용");
+    const locationColumn = columns.indexOf("상세 위치 기록");
+    const posts = rows.map((values, index) => {
+      const site = values[siteColumn].trim() || "현장 미지정";
+      return {
+        id:index + 1, site, caption:values[descriptionColumn] || site,
+        location:values[locationColumn] || "", date:values[dateColumn],
+        fields:values,
+        csvDetails:columns.map((column, index): [string, string] => [column, values[index]]).filter(([, value]) => value.trim()),
+      };
+    });
+    posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
+    setCsvFile(undefined);
+    setCsvRecords(posts);
+    setCsvFilters(new URLSearchParams());
+    go("records");
+  }
   async function reload() {
     const request = ++sequence.current;
     try {
@@ -701,20 +737,29 @@ function Workspace() {
     }
   }, [route, ready]);
   let content: ReactNode;
-  if (data)
+  if (displayedData && data)
     switch (route) {
       case "preview-record": {
-        const post = previewData.posts.find(p => p.id === Number(new URLSearchParams(params).get("id"))) || previewData.posts[0];
-        content = <><button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("home")}><Icon name="back" /> 돌아가기</button><h1>기록 상세</h1><Photo post={post} hero />
-          <h2>{post.site}</h2><dl className="recordFacts">{[["기록 일자",post.date],["작업 내용",post.caption],["위치",post.location]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>;
+        const post = displayedData.posts.find(p => p.id === Number(new URLSearchParams(params).get("id")));
+        const details = post?.csvDetails ?? (post ? [["등록일",post.date],["작업 내용",post.caption],["위치",post.location]] : []);
+        content = <>
+          <button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("records")}><Icon name="back" /> 돌아가기</button>
+          <h1>기록 상세</h1>
+          {post ? <>{!csvRecords && <Photo post={post} hero />}
+            <h2>{post.site}</h2><dl className="recordFacts">{details.map(([label,value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          </> : <Empty>기록을 찾을 수 없습니다.</Empty>}
+        </>;
         break;
       }
       case "sites":
-        content = <Sites data={data} />;
+        content = <Sites data={displayedData} openSite={csvRecords ? (site) => {
+          setCsvFilters(new URLSearchParams({site}));
+          go("records");
+        } : undefined} />;
         break;
       case "records":
         content = (
-          <Records params={searchParams} update={updateFilters} data={data}
+          <Records key={csvRecords ? "csv" : "workspace"} params={searchParams} update={updateFilters} data={displayedData} csv={!!csvRecords}
             fieldRef={searchRef}
           />
         );
@@ -750,7 +795,7 @@ function Workspace() {
         content = <Privacy data={data} />;
         break;
       default:
-        content = <Notebook data={data} />;
+        content = csvRecords ? <Sites data={displayedData} openSite={site => { setCsvFilters(new URLSearchParams({site})); go("records"); }} /> : <Notebook data={data} />;
     }
   return (
     <>
@@ -787,6 +832,42 @@ function Workspace() {
           } else setAppMessage(true);
         }
       }}>
+        {pagesPreview && <section className="csvToolbar" aria-label="브라우저에서 기록 보기">
+          <div className="csvActions">
+            <a className="link" href="#sites">전체 현장</a>
+            <a className="link" href="#records" onClick={() => setCsvFilters(new URLSearchParams())}>전체 기록</a>
+            <label className="action csvFile">기록 CSV 열기
+              <input type="file" accept=".csv,text/csv" onChange={async event => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
+                if (!file) return;
+                setCsvError("");
+                setCsvFile(undefined);
+                try {
+                  const parsed = readSiteboardCsv(await file.text());
+                  const sites = parsed.siteColumns.flatMap((column, index) =>
+                    ["현장명", "현장 이름", "공사명"].includes(column) ? [index + 1] : []);
+                  if (sites.length === 1) showCsv(parsed, sites[0]);
+                  else setCsvFile(parsed);
+                } catch (error) {
+                  setCsvError(error instanceof Error ? error.message : "CSV 파일을 열 수 없습니다.");
+                } finally {
+                  input.value = "";
+                }
+              }} />
+            </label>
+          </div>
+          {csvError && <p role="alert">{csvError}</p>}
+          {csvFile && <label className="csvColumns">현장 이름으로 사용할 열
+            <select defaultValue="" onChange={event => showCsv(csvFile, Number(event.target.value))}>
+              <option value="" disabled>열 선택</option>
+              {csvFile.siteColumns.map((column, index) => <option value={index + 1} key={index}>{column || `열 ${index + 2}`}</option>)}
+            </select>
+          </label>}
+          {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · 현재 탭에서 보기</small>
+            <button className="link" onClick={() => { setCsvRecords(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
+          </div> : <small>앱에서 내보낸 기록 CSV를 선택하면 이 브라우저에서 전체 기록을 볼 수 있습니다.</small>}
+        </section>}
         {subpages.includes(route) && (
           <button
             className="link"
@@ -796,7 +877,7 @@ function Workspace() {
           </button>
         )}
         {content}
-        {pagesPreview && <small className="previewNote">예시 데이터로 보는 웹 미리보기</small>}
+        {pagesPreview && !csvRecords && <small className="previewNote">예시 데이터로 보는 웹 미리보기</small>}
         {pagesPreview && appMessage && <aside className="previewToast" role="status">
           Android 앱에서 사용할 수 있습니다.<button onClick={() => setAppMessage(false)}>닫기</button></aside>}
       </main>

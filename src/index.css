@@ -264,3 +264,14 @@ main[data-screen] {padding-top:8px}
   .selectionDock {gap:6px;padding-inline:10px}
   .selectionDock .action {padding-inline:10px}
 }
+
+.csvToolbar {margin-block:4px 16px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--panel-radius);background:var(--surface)}
+.csvActions {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.csvFile {position:relative;cursor:pointer}
+.csvFile input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.csvFile:focus-within {outline:2px solid var(--brand);outline-offset:2px}
+.csvStatus {flex-wrap:wrap;gap:0 8px}
+.csvColumns {display:grid;gap:4px;margin-block:8px}
+.csvSite {width:100%;text-align:start}
+.csvRecords {padding-bottom:12px}
+.recordFacts dd {white-space:pre-wrap}
