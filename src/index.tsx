@@ -1,3 +1,4 @@
+import { DriveImport } from "./DriveImport";
 import { readSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
@@ -16,6 +17,8 @@ type Post = {
   memo?: string;
   fields?: string[];
   csvDetails?: [string, string][];
+  loadPhoto?: (signal: AbortSignal) => Promise<Blob>;
+  fromDrive?: boolean;
 };
 type Schedule = { id: number; site: string; note: string; date: string };
 type ProjectMeta = {
@@ -96,9 +99,40 @@ function Row({
     </Action>
   );
 }
+function DrivePhoto({ post, hero, decorative }: { post: Post; hero: boolean; decorative: boolean }) {
+  const area = useRef<HTMLSpanElement>(null);
+  const load = post.loadPhoto;
+  const [loaded, setLoaded] = useState<{load: typeof load; src: string}>();
+  const src = loaded?.load === load ? loaded?.src : undefined;
+  useEffect(() => {
+    const element = area.current;
+    if (!element || !load) return;
+    const abort = new AbortController();
+    let objectUrl: string | undefined;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      void load(abort.signal).then(blob => {
+        if (abort.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        setLoaded({load, src:objectUrl});
+      }).catch(() => {});
+    }, {rootMargin: "160px"});
+    observer.observe(element);
+    return () => {
+      abort.abort();
+      observer.disconnect();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [load]);
+  return src ? <img className={hero ? "hero" : undefined} src={src} alt={decorative ? "" : post.caption}
+    onError={() => setLoaded(undefined)} /> : <span ref={area} className={hero ? "photoFallback hero" : "photoFallback"}
+      aria-hidden={decorative || undefined}><Icon name="gallery" /></span>;
+}
 function Photo({ post, hero = false, decorative = false }: { post: Post; hero?: boolean; decorative?: boolean }) {
   const [unavailable, setUnavailable] = useState<number>();
-  if (unavailable === post.id) return <span className={hero ? "photoFallback hero" : "photoFallback"} role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${post.caption} · 사진 없음`}><Icon name="gallery" /></span>;
+  if (post.loadPhoto) return <DrivePhoto key={post.id} post={post} hero={hero} decorative={decorative} />;
+  if (unavailable === post.id || post.fromDrive) return <span className={hero ? "photoFallback hero" : "photoFallback"} role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${post.caption} · 사진 없음`}><Icon name="gallery" /></span>;
   return (
     <img
       className={hero ? "hero" : undefined}
@@ -328,9 +362,11 @@ function Records({
   data,
   fieldRef,
   csv = false,
+  readOnly = false,
 }: {
   data: Data;
   csv?: boolean;
+  readOnly?: boolean;
   params: URLSearchParams;
   update: (key: string, value: string) => void;
   fieldRef: React.Ref<HTMLInputElement>;
@@ -344,7 +380,7 @@ function Records({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [perPage, setPerPage] = useState(2);
   const pdfDialog = useRef<HTMLDialogElement>(null);
-  const exactExport = !csv && (data.webFeatures ?? 0) >= 6;
+  const exactExport = !readOnly && (data.webFeatures ?? 0) >= 6;
   const selected = data.posts.filter(post => selectedIds.includes(post.id));
   const resetFilter = (key: string, value: string) => {
     setSelectedIds([]);
@@ -393,7 +429,7 @@ function Records({
       </div>}
       <div className="row resultsHeader">
         <small className="count" role="status">{(query.trim() || scope || period) ? "검색 결과" : "전체 기록"} {found.length}건</small>
-        {!csv && !exactExport && activeSite && data.posts.some(post => post.site === activeSite) &&
+        {!readOnly && !exactExport && activeSite && data.posts.some(post => post.site === activeSite) &&
           <Action action="projectPdf" args={{site:activeSite}} className="link">사진대지 PDF · {activeSite}</Action>}
       </div>
       {groupBy(found, recordDay).map(([day, items]) => <section className="galleryDay" key={day}>
@@ -638,6 +674,8 @@ function Workspace() {
   const [csvFile, setCsvFile] = useState<ReturnType<typeof readSiteboardCsv>>();
   const [csvError, setCsvError] = useState("");
   const [csvRecords, setCsvRecords] = useState<Post[]>();
+  const [driveBackup, setDriveBackup] = useState<string>();
+  const [driveBusy, setDriveBusy] = useState(false);
   const [csvFilters, setCsvFilters] = useState(new URLSearchParams());
   const [appMessage, setAppMessage] = useState(false);
   const [error, setError] = useState(false);
@@ -691,6 +729,7 @@ function Workspace() {
     });
     posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
     setCsvFile(undefined);
+    setDriveBackup(undefined);
     setCsvRecords(posts);
     setCsvFilters(new URLSearchParams());
     go("records");
@@ -745,7 +784,7 @@ function Workspace() {
         content = <>
           <button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("records")}><Icon name="back" /> 돌아가기</button>
           <h1>기록 상세</h1>
-          {post ? <>{!csvRecords && <Photo post={post} hero />}
+          {post ? <>{(!csvRecords || driveBackup) && <Photo post={post} hero />}
             <h2>{post.site}</h2><dl className="recordFacts">{details.map(([label,value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           </> : <Empty>기록을 찾을 수 없습니다.</Empty>}
         </>;
@@ -759,7 +798,7 @@ function Workspace() {
         break;
       case "records":
         content = (
-          <Records key={csvRecords ? "csv" : "workspace"} params={searchParams} update={updateFilters} data={displayedData} csv={!!csvRecords}
+          <Records key={csvRecords ? "csv" : "workspace"} params={searchParams} update={updateFilters} data={displayedData} readOnly={!!csvRecords} csv={!!csvRecords && !driveBackup}
             fieldRef={searchRef}
           />
         );
@@ -836,8 +875,20 @@ function Workspace() {
           <div className="csvActions">
             <a className="link" href="#sites">전체 현장</a>
             <a className="link" href="#records" onClick={() => setCsvFilters(new URLSearchParams())}>전체 기록</a>
+            <DriveImport onBusy={setDriveBusy} onOpen={({backup, records}) => {
+              const posts = records.map(post => ({ ...post, fromDrive:true }));
+              posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
+              setCsvError("");
+              setCsvFile(undefined);
+              setCsvRecords(posts);
+              setDriveBackup(backup.createdTime
+                ? new Date(backup.createdTime).toLocaleString("ko-KR")
+                : backup.name);
+              setCsvFilters(new URLSearchParams());
+              go("records");
+            }} />
             <label className="action csvFile">기록 CSV 열기
-              <input type="file" accept=".csv,text/csv" onChange={async event => {
+              <input type="file" disabled={driveBusy} accept=".csv,text/csv" onChange={async event => {
                 const input = event.currentTarget;
                 const file = input.files?.[0];
                 if (!file) return;
@@ -864,9 +915,9 @@ function Workspace() {
               {csvFile.siteColumns.map((column, index) => <option value={index + 1} key={index}>{column || `열 ${index + 2}`}</option>)}
             </select>
           </label>}
-          {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · 현재 탭에서 보기</small>
-            <button className="link" onClick={() => { setCsvRecords(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
-          </div> : <small>앱에서 내보낸 기록 CSV를 선택하면 이 브라우저에서 전체 기록을 볼 수 있습니다.</small>}
+          {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · {driveBackup ? `Drive 백업 ${driveBackup}` : "현재 탭에서 보기"}</small>
+            <button className="link" onClick={() => { setCsvRecords(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
+          </div> : <small>앱과 같은 Google 계정으로 연결하거나 기록 CSV를 열어보세요.</small>}
         </section>}
         {subpages.includes(route) && (
           <button
