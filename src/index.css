@@ -275,5 +275,6 @@ main[data-screen] {padding-top:8px}
 .csvSite {width:100%;text-align:start}
 .csvRecords {padding-bottom:12px}
 .recordFacts dd {white-space:pre-wrap}
-.driveMessage {flex-basis:100%}
+.settingsGroup>.driveSettings {padding:12px 16px}
+.driveSettings>small {margin-top:8px}
 .csvActions .primary:disabled {opacity:.7;cursor:wait}

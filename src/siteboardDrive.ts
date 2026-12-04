@@ -7,7 +7,8 @@ type Identity = {
     client_id: string;
     scope: string;
     include_granted_scopes: boolean;
-    callback: (result: {access_token?: string; scope?: string; error?: string}) => void;
+    login_hint?: string;
+    callback: (result: {access_token?: string; scope?: string; expires_in?: string | number; error?: string}) => void;
     error_callback: (error: {type: string}) => void;
   }): TokenClient;
 };
@@ -27,26 +28,71 @@ export async function loadIdentity() {
   });
 }
 
-export function authorizeDrive(id: string) {
-  return new Promise<string>((resolve, reject) => {
+const webClientId = "618431340218-qmidkfo7t30333l772s67grjmtfdan5l.apps.googleusercontent.com";
+const accountKey = "siteboard.drive.account";
+type Access = {token: string; expiresAt: number};
+let session: Access | undefined;
+
+export function rememberedDriveAccount() {
+  try { return localStorage.getItem(accountKey) || ""; }
+  catch { return ""; }
+}
+
+export function forgetDriveAccount() {
+  session = undefined;
+  try { localStorage.removeItem(accountKey); } catch {}
+}
+
+export function activeDriveAccess() {
+  return session && session.expiresAt > Date.now() + 30_000 ? session : undefined;
+}
+
+export function authorizeDrive(account: string) {
+  return new Promise<Access>((resolve, reject) => {
     const sdk = identity();
     if (!sdk) { reject(new Error("Google 로그인을 준비하는 중입니다.")); return; }
     sdk.initTokenClient({
-      client_id:id, scope, include_granted_scopes:false,
+      client_id:webClientId, scope, include_granted_scopes:false, login_hint:account || undefined,
       callback: result => {
-        if (result.access_token && result.scope?.split(" ").includes(scope)) resolve(result.access_token);
+        if (result.access_token && result.scope?.split(" ").includes(scope)) {
+          const seconds = Number(result.expires_in);
+          resolve({token:result.access_token, expiresAt:Date.now() + (seconds > 0 ? seconds : 3600) * 1000});
+        }
         else reject(new Error("Google Drive 접근에 동의해야 백업을 읽을 수 있습니다."));
       },
       error_callback: error => reject(new Error(error.type === "popup_closed"
         ? "Google 로그인 창을 닫았습니다." : "Google 로그인 창을 열지 못했습니다. 팝업 차단 설정을 확인해 주세요.")),
-    }).requestAccessToken({prompt:"select_account"});
+    }).requestAccessToken({prompt:account ? "" : "select_account"});
   });
 }
+
+export async function rememberDriveAccess(access: Access) {
+  session = access;
+  // Keep only the account hint across restarts. The bearer token belongs to this page.
+  try {
+    const response = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", {
+      headers:{Authorization:`Bearer ${access.token}`}, cache:"no-store",
+    });
+    if (!response.ok) return "";
+    const {user} = await response.json() as {user?: {emailAddress?: string}};
+    const account = user?.emailAddress || "";
+    if (account) {
+      try { localStorage.setItem(accountKey, account); } catch {}
+    }
+    return account;
+  } catch {
+    return "";
+  }
+}
+
 
 async function requestDrive(token: string, path: string, params: Record<string, string>, signal?: AbortSignal) {
   const url = driveEndpoint + path + "?" + new URLSearchParams(params);
   const response = await fetch(url, {headers:{Authorization:`Bearer ${token}`}, cache:"no-store", signal});
-  if (response.status === 401) throw new Error("Google 연결이 만료되었습니다. 다시 로그인해 주세요.");
+  if (response.status === 401) {
+    if (session?.token === token) session = undefined;
+    throw new Error("Google 연결이 만료되었습니다. 백업 다시 불러오기를 눌러 주세요.");
+  }
   if (response.status === 403) throw new Error("백업에 접근할 수 없습니다. 앱과 같은 Google 계정 및 Cloud 프로젝트인지 확인해 주세요.");
   if (!response.ok) throw new Error("Google Drive 백업을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.");
   return response;

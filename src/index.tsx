@@ -45,7 +45,7 @@ const routes = {
   records: "기록",
   settings: "설정",
 };
-const subpages = ["sites", "site", "appearance", "privacy", "trash", "recordForm"];
+const subpages = ["sites", "site", "appearance", "privacy", "trash", "recordForm", "drive"];
 function href(action: string, args: Args = {}, web = false) {
   const params = new URLSearchParams(
     Object.entries(args).map(([k, v]) => [k, String(v)]),
@@ -478,7 +478,7 @@ function Settings({ data }: { data: Data }) {
       title: "데이터 관리",
       options: [
         ...((data.webFeatures ?? 0) >= 3 ? ([["사진 휴지통", "trash", "삭제한 사진 기록 복구"]] satisfies Option[]) : []),
-        ["Google Drive 백업", "cloud", "Google 계정 연결 · 백업 · 복원"],
+        ["Google Drive 백업", pagesPreview ? "drive" : "cloud", pagesPreview ? "계정 연결 · 백업 기록 보기" : "Google 계정 연결 · 백업 · 복원"],
         ["설정 백업 및 복원", "backup"],
 
         ["기록 CSV 내보내기", "csv"],
@@ -501,7 +501,7 @@ function Settings({ data }: { data: Data }) {
     options: options.filter(([label, , detail]) => contains([title, label, detail].join(" "), query)),
   })).filter(({ options }) => options.length > 0);
   const settingIcons: Partial<Record<string, React.ComponentProps<typeof Icon>["name"]>> = {
-    recordForm: "records", manageRecords: "records", cloud: "sites", backup: "sites",
+    recordForm: "records", manageRecords: "records", cloud: "sites", drive: "sites", backup: "sites",
     trash: "delete", appearance: "gallery", notifications: "settings",
     privacy: "camera", csv: "records", info: "home",
   };
@@ -675,7 +675,6 @@ function Workspace() {
   const [csvError, setCsvError] = useState("");
   const [csvRecords, setCsvRecords] = useState<Post[]>();
   const [driveBackup, setDriveBackup] = useState<string>();
-  const [driveBusy, setDriveBusy] = useState(false);
   const [csvFilters, setCsvFilters] = useState(new URLSearchParams());
   const [appMessage, setAppMessage] = useState(false);
   const [error, setError] = useState(false);
@@ -708,6 +707,7 @@ function Workspace() {
     appearance: "settings",
     privacy: "settings",
     recordForm: "settings",
+    drive: "settings",
 
   };
   const activeTab = parentTab[route] ?? route;
@@ -810,6 +810,25 @@ function Workspace() {
           <Row label="워터마크" action="watermark" sub="사진에 표시할 위치와 스타일" icon="gallery" />
         </div></>;
         break;
+      case "drive":
+        content = pagesPreview ? <><h1>Google Drive 백업</h1>
+          <DriveImport onOpen={({backup, records}) => {
+            const posts = records.map(post => ({ ...post, fromDrive:true }));
+            posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
+            setCsvError("");
+            setCsvFile(undefined);
+            setCsvRecords(posts);
+            setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
+            setCsvFilters(new URLSearchParams());
+            go("records");
+          }} onForget={() => {
+            if (!driveBackup) return;
+            setDriveBackup(undefined);
+            setCsvRecords(undefined);
+            setCsvFilters(new URLSearchParams());
+          }} />
+        </> : <Settings data={data} />;
+        break;
       case "settings":
         content = <Settings data={data} />;
         break;
@@ -871,24 +890,12 @@ function Workspace() {
           } else setAppMessage(true);
         }
       }}>
-        {pagesPreview && <section className="csvToolbar" aria-label="브라우저에서 기록 보기">
+        {pagesPreview && activeTab !== "settings" && <section className="csvToolbar" aria-label="브라우저에서 기록 보기">
           <div className="csvActions">
             <a className="link" href="#sites">전체 현장</a>
             <a className="link" href="#records" onClick={() => setCsvFilters(new URLSearchParams())}>전체 기록</a>
-            <DriveImport onBusy={setDriveBusy} onOpen={({backup, records}) => {
-              const posts = records.map(post => ({ ...post, fromDrive:true }));
-              posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
-              setCsvError("");
-              setCsvFile(undefined);
-              setCsvRecords(posts);
-              setDriveBackup(backup.createdTime
-                ? new Date(backup.createdTime).toLocaleString("ko-KR")
-                : backup.name);
-              setCsvFilters(new URLSearchParams());
-              go("records");
-            }} />
             <label className="action csvFile">기록 CSV 열기
-              <input type="file" disabled={driveBusy} accept=".csv,text/csv" onChange={async event => {
+              <input type="file" accept=".csv,text/csv" onChange={async event => {
                 const input = event.currentTarget;
                 const file = input.files?.[0];
                 if (!file) return;
@@ -917,7 +924,7 @@ function Workspace() {
           </label>}
           {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · {driveBackup ? `Drive 백업 ${driveBackup}` : "현재 탭에서 보기"}</small>
             <button className="link" onClick={() => { setCsvRecords(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
-          </div> : <small>앱과 같은 Google 계정으로 연결하거나 기록 CSV를 열어보세요.</small>}
+          </div> : <small>기록 CSV를 열거나 설정에서 Google Drive 백업을 연결하세요.</small>}
         </section>}
         {subpages.includes(route) && (
           <button

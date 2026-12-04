@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { authorizeDrive, latestDriveBackup, loadIdentity } from "./siteboardDrive";
+import {
+  activeDriveAccess, authorizeDrive, forgetDriveAccount, latestDriveBackup,
+  loadIdentity, rememberDriveAccess, rememberedDriveAccount,
+} from "./siteboardDrive";
 
-const webClientId = "618431340218-qmidkfo7t30333l772s67grjmtfdan5l.apps.googleusercontent.com";
 export type DriveImportResult = Awaited<ReturnType<typeof latestDriveBackup>>;
 
-export function DriveImport({ onOpen, onBusy }: {
+export function DriveImport({ onOpen, onForget }: {
   onOpen: (result: DriveImportResult) => void;
-  onBusy: (busy: boolean) => void;
+  onForget: () => void;
 }) {
+  const [account, setAccount] = useState(rememberedDriveAccount);
   const [ready, setReady] = useState(false);
   const [preparing, setPreparing] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -19,30 +22,46 @@ export function DriveImport({ onOpen, onBusy }: {
       .finally(() => { if (mounted) setPreparing(false); });
     return () => { mounted = false; };
   }, []);
+
   async function open() {
     setMessage("");
     setLoading(true);
-    onBusy(true);
     try {
-      if (!ready) {
-        await loadIdentity();
-        setReady(true);
-        setMessage("Google Drive 연결을 눌러 계정을 선택하세요.");
-      } else {
-        const token = await authorizeDrive(webClientId);
-        onOpen(await latestDriveBackup(token));
+      let access = activeDriveAccess();
+      if (!access) {
+        if (!ready) {
+          await loadIdentity();
+          setReady(true);
+          setMessage("Google Drive 버튼을 눌러 계속하세요.");
+          return;
+        }
+        access = await authorizeDrive(account);
+        const confirmed = await rememberDriveAccess(access);
+        if (confirmed) setAccount(confirmed);
       }
+      onOpen(await latestDriveBackup(access.token));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Google Drive에 연결하지 못했습니다.");
     } finally {
       setLoading(false);
-      onBusy(false);
     }
   }
-  return <>
-    <button type="button" className="action primary" disabled={loading || preparing} onClick={open}>
-      {preparing ? "Google 로그인 준비 중…" : loading ? "Google Drive 연결 중…" : "Google Drive 연결"}
-    </button>
-    {message && <small className="driveMessage" role="status">{message}</small>}
-  </>;
+
+  return <section className="settingsGroup">
+    <div className="list driveSettings">
+      <p>{account ? `${account} · 기억된 계정` : "사이트보드 앱에서 백업한 Google 계정으로 연결하세요."}</p>
+      <div className="csvActions">
+        <button type="button" className="action primary" disabled={loading || (preparing && !activeDriveAccess())} onClick={open}>
+          {loading ? "백업을 불러오는 중…" : account || activeDriveAccess() ? "백업 다시 불러오기" : "Google Drive 연결"}
+        </button>
+        {(account || activeDriveAccess()) && <button type="button" className="action" disabled={loading} onClick={() => {
+          forgetDriveAccount();
+          setAccount("");
+          setMessage("");
+          onForget();
+        }}>연결 해제</button>}
+      </div>
+      {message && <small role="status">{message}</small>}
+    </div>
+  </section>;
 }
