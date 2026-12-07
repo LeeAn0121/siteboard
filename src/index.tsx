@@ -514,46 +514,55 @@ function Records({
     </>
   );
 }
+const settingsTitles: Partial<Record<string, string>> = {
+  recordForm: "기록 양식", drive: "Google Drive 백업", trash: "사진 휴지통",
+  appearance: "화면 모드", privacy: "촬영 및 개인정보",
+};
+const formOptions = [
+  ["입력 항목", "fields", "기록에 입력할 항목과 표시 순서", "records"],
+  ["템플릿", "templates", "자주 쓰는 작업 내용을 저장하고 불러오기", "edit"],
+  ["워터마크", "watermark", "사진에 표시할 위치와 스타일", "gallery"],
+] as const;
+
 function Settings({ data }: { data: Data }) {
   const [query, setQuery] = useState("");
   const web = (data.webFeatures ?? 0) >= 2;
   type Option = [label: string, action: string, description?: string];
+  const formRows: Option[] = formOptions.filter(([,action]) => action !== "templates" || web)
+    .map(([label,action,sub]) => [label,action,sub]);
   const groups: { title: string; options: Option[] }[] = [
-    {
-      title: "데이터 관리",
-      options: [
-        ...((data.webFeatures ?? 0) >= 3 ? ([["사진 휴지통", "trash", "삭제한 사진 기록 복구"]] satisfies Option[]) : []),
-        ["Google Drive 백업", pagesPreview ? "drive" : "cloud", pagesPreview ? "계정 연결 · 백업 기록 보기" : "Google 계정 연결 · 백업 · 복원"],
-        ["설정 백업 및 복원", "backup"],
-
-        ["기록 CSV 내보내기", pagesPreview ? "webCsv" : "csv"],
-        ["일괄 기록 관리", "manageRecords"],
-      ],
-    },
-    {
-      title: "기록",
-      options: [["기록 양식", "recordForm", "입력 항목 · 템플릿 · 워터마크"]],
-    },
-    { title: "앱 환경", options: [
-      ...(web ? ([["화면 모드", "appearance", appearanceOptions[data.mode]?.label], ["알림 설정", "notifications"]] satisfies Option[]) : []),
-      ["촬영 및 개인정보", "privacy"],
+    { title: "기록", options: query.trim() ? formRows : [
+      ["기록 양식", "recordForm", "입력 항목 · 템플릿 · 워터마크"],
     ] },
-    { title: "지원", options: [["앱 정보", "info"]] },
+    { title: "앱 환경", options: [
+      ...(web ? ([["화면 모드", "appearance", appearanceOptions[data.mode]?.label]] satisfies Option[]) : []),
+      ["촬영 및 개인정보", "privacy", "촬영 위치와 개인정보 보호"],
+      ...(web ? ([["알림 설정", "notifications", "기록 알림과 점검 알림"]] satisfies Option[]) : []),
+    ] },
+    { title: "데이터 관리", options: [
+      ["Google Drive 백업", pagesPreview ? "drive" : "cloud", pagesPreview ? "계정 연결 · 백업 기록 보기" : "Google 계정 연결 · 백업 · 복원"],
+      ["설정 백업 및 복원", "backup", "입력 항목과 앱 설정을 저장하거나 복원"],
+      ["기록 CSV 내보내기", pagesPreview ? "webCsv" : "csv", "기록을 CSV 파일로 저장"],
+      ["일괄 기록 관리", "manageRecords", "여러 기록을 한 번에 관리"],
+      ...((data.webFeatures ?? 0) >= 3 ? ([["사진 휴지통", "trash", "삭제한 사진 기록 복구"]] satisfies Option[]) : []),
+    ] },
+    { title: "지원", options: [["앱 정보", "info", "설치 버전과 권한 확인"]] },
   ];
-  const settingsOrder = ["기록", "앱 환경", "데이터 관리", "지원"];
-  const visible = groups.sort((a, b) => settingsOrder.indexOf(a.title) - settingsOrder.indexOf(b.title)).map(({ title, options }) => ({
+  const visible = groups.map(({ title, options }) => ({
     title,
-    options: options.filter(([label, , detail]) => contains([title, label, detail].join(" "), query)),
+    options: options.filter(([label, , detail]) => contains([title, label, detail, title === "기록" && "기록 양식"].filter(Boolean).join(" "), query)),
   })).filter(({ options }) => options.length > 0);
   const settingIcons: Partial<Record<string, React.ComponentProps<typeof Icon>["name"]>> = {
+    fields: "records", templates: "edit", watermark: "gallery",
     recordForm: "records", manageRecords: "records", cloud: "sites", drive: "sites", backup: "sites",
     trash: "delete", appearance: "gallery", notifications: "settings",
     privacy: "camera", csv: "records", webCsv: "records", info: "home",
   };
   return (
     <>
-      <h1>설정</h1>
-      <Search label="설정 찾기" value={query} onChange={setQuery} />
+      <div className="settingsIntro">
+        <h1>설정</h1><Search label="설정 항목 검색" value={query} onChange={setQuery} />
+      </div>
       {visible.map(({ title, options }) => (
         <section key={title} className="settingsGroup">
           <h2>{title}</h2>
@@ -639,7 +648,6 @@ function Appearance({ mode, onPreviewChange }: {
 }) {
   return (
     <>
-      <h1>화면 모드</h1>
       <div className="appearanceOptions">
         {(Object.entries(appearanceOptions) as [AppearanceKey, {label: string; description: string}][]).map(([key, option]) => (
           <a
@@ -650,7 +658,7 @@ function Appearance({ mode, onPreviewChange }: {
             onClick={onPreviewChange ? (event) => { event.preventDefault(); onPreviewChange(key); } : undefined}
           >
             <span><b>{option.label}</b><small>{option.description}</small></span>
-            {mode === key && <strong>사용 중</strong>}
+            {mode === key && <strong><Icon name="check" /> 사용 중</strong>}
           </a>
         ))}
       </div>
@@ -660,7 +668,7 @@ function Appearance({ mode, onPreviewChange }: {
 function Privacy({ data }: { data: Data }) {
   return (
     <>
-      <h1>촬영 및 개인정보</h1>
+      <section className="list settingOptions" aria-label="촬영 설정">
       {[
         [
           "gps_enabled",
@@ -690,6 +698,7 @@ function Privacy({ data }: { data: Data }) {
           </a>
         );
       })}
+      </section>
     </>
   );
 }
@@ -759,6 +768,7 @@ function Workspace() {
 
   };
   const activeTab = parentTab[route] ?? route;
+  const settingsTitle = settingsTitles[route];
   const go = (to: string) => {
     location.hash = to;
   };
@@ -853,15 +863,13 @@ function Workspace() {
         );
         break;
       case "recordForm":
-        content = <><h1>기록 양식</h1><div className="list formatOptions">
-          <Row label="입력 항목" action="fields" sub="기록에 입력할 항목과 표시 순서" icon="records" />
-          {(data.webFeatures ?? 0) >= 2 && <Row label="템플릿" action="templates" sub="자주 쓰는 작업 내용을 저장하고 불러오기" icon="edit" />}
-          <Row label="워터마크" action="watermark" sub="사진에 표시할 위치와 스타일" icon="gallery" />
-        </div></>;
+        content = <div className="list settingOptions">
+          {formOptions.filter(([,action]) => action !== "templates" || (data.webFeatures ?? 0) >= 2).map(([label,action,sub,icon]) =>
+            <Row key={action} label={label} action={action} sub={sub} icon={icon} />)}
+        </div>;
         break;
       case "drive":
-        content = pagesPreview ? <><h1>Google Drive 백업</h1>
-          <DriveImport onOpen={({backup, records}) => {
+        content = pagesPreview ? <DriveImport onOpen={({backup, records}) => {
             const posts = records.map(post => ({ ...post, fromDrive:true }));
             posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
             setCsvError("");
@@ -876,8 +884,7 @@ function Workspace() {
             setDriveBackup(undefined);
             setCsvRecords(undefined);
             setCsvFilters(new URLSearchParams());
-          }} />
-        </> : <Settings data={data} />;
+          }} /> : <Settings data={data} />;
         break;
       case "settings":
         content = <Settings data={data} />;
@@ -886,13 +893,13 @@ function Workspace() {
         content = <Project data={data} site={site} key={site} />;
         break;
       case "trash":
-        content = <><h1>사진 휴지통</h1>{(data.webFeatures ?? 0) < 3 ? <Empty>휴지통을 지원하는 앱 버전에서 사용할 수 있습니다.</Empty> :
+        content = <>{(data.webFeatures ?? 0) < 3 ? <Empty>휴지통을 지원하는 앱 버전에서 사용할 수 있습니다.</Empty> :
           !data.trash?.length ? <Empty>휴지통이 비어 있습니다.</Empty> : <>
-            <p>사진을 복구하면 원래 현장의 기록에 다시 표시됩니다.</p>
-            {data.trash.map(post => <div key={post.id} className="restoreRow">
+            <p className="settingsNote">사진을 복구하면 원래 현장의 기록에 다시 표시됩니다.</p>
+            <div className="settingOptions trashList">{data.trash.map(post => <div key={post.id} className="restoreRow">
               <span><b>{post.caption}</b><small>{post.site} · {post.date}</small></span>
               <Action action="restoreRecord" args={{id: post.id}}>복구</Action>
-            </div>)}</>}</>;
+            </div>)}</div></>}</>;
         break;
       case "appearance":
         content = <Appearance mode={data.mode} onPreviewChange={pagesPreview ? (mode) => {
@@ -907,9 +914,9 @@ function Workspace() {
     }
   return (
     <>
-      <header>
+      {!settingsTitle && <header>
         <strong className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</strong>
-      </header>
+      </header>}
       {(!data || error) && (
         <p id="status" role="status">
           {error ? (
@@ -919,7 +926,7 @@ function Workspace() {
           )}
         </p>
       )}
-      <main data-screen={route} onClickCapture={event => {
+      <main data-screen={route} className={activeTab === "settings" ? "settingsPage" : undefined} onClickCapture={event => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>("a");
         if (route === "records" && link) history.replaceState({recordY:window.scrollY, recordLink:link.getAttribute("href")},"",location.href);
@@ -976,7 +983,11 @@ function Workspace() {
             <button className="link" onClick={() => { setCsvRecords(undefined); setCsvColumns(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
           </div> : <small>기록 CSV를 열거나 설정에서 Google Drive 백업을 연결하세요.</small>}
         </section>}
-        {subpages.includes(route) && (
+        {settingsTitle && <div className="settingsBar">
+          <button type="button" aria-label="설정으로 돌아가기" onClick={() => go("settings")}><Icon name="back" /></button>
+          <h1>{settingsTitle}</h1>
+        </div>}
+        {!settingsTitle && subpages.includes(route) && (
           <button
             className="link"
             onClick={() => go(parentTab[route] || "home")}

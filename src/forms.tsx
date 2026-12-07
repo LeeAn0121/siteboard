@@ -14,7 +14,7 @@ const titles: Record<string, string> = {
   AppearanceSettings: "화면 테마",
   CloudBackup: "Google Drive 백업",
   SettingsBackup: "설정 백업 및 복원",
-  FieldSettings: "현장 입력 항목",
+  FieldSettings: "입력 항목",
   WatermarkMenu: "워터마크",
   WatermarkSettings: "워터마크 편집",
   CapturePrivacySettings: "촬영 및 개인정보",
@@ -28,6 +28,20 @@ const titles: Record<string, string> = {
   TemplateManager: "기록 템플릿",
   ProjectWidgetConfig: "위젯 설정",
   BatchEdit: "기록 일괄 수정",
+};
+const settingsScreens = new Set([
+  "AppearanceSettings","CloudBackup","SettingsBackup","FieldSettings","WatermarkMenu","WatermarkSettings",
+  "CapturePrivacySettings","AppInfo","PermissionInfo","DataManagement","NotificationSettings","TemplateManager",
+]);
+const watermarkSections: Record<string, string> = {
+  PREVIEW:"미리보기", THEME:"스타일", POSITION:"표시 위치", "FINE TUNE":"여백과 크기", "FONT & COLOR":"글꼴과 색상",
+};
+const settingsLabels: Record<string, string> = {
+  sbMarginX:"가로 여백", sbMarginY:"세로 여백", sbFontSize:"글씨 크기",
+  sbRed:"빨간색", sbGreen:"초록색", sbBlue:"파란색", etHexColor:"글자 색상 HEX", spinnerFont:"글꼴 선택",
+  switchBgBox:"반투명 배경 박스", switchDeleteOriginal:"워터마크 후 원본 삭제",
+  switchDailyReminder:"매일 리마인더", switchSaveSuccess:"기록 완료 알림",
+  switchPdfComplete:"PDF 생성 알림", switchMissedDay:"기록이 없는 날 알림", switchInspectionReminder:"점검 알림",
 };
 const labels: Record<string, string> = {
   btnBack: "뒤로",
@@ -115,6 +129,7 @@ const slots: Record<string, string[]> = {
     "btnEdit",
     "btnDelete",
   ],
+  FieldSettings: ["layoutFieldHeader", "btnAddField", "rvFields"],
   CloudBackup: [
     "layoutSignedOut",
     "layoutSignedIn",
@@ -200,8 +215,9 @@ type Renderer = {
 function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
   if (n.name === "btnBack" || (n.kind === "text" && n.text === renderer.title))
     return null;
+  const setting = settingsScreens.has(renderer.screen);
   const name = n.name,
-    caption = n.label || labels[name] || n.text || "";
+    caption = n.label || labels[name] || n.text || settingsLabels[name] || "";
   const attrs = {
     "data-key": n.key,
     "data-name": name || undefined,
@@ -263,6 +279,9 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           {...attrs}
           className={classes(
             "group",
+            setting && n.children?.some(child => child.kind === "text" &&
+              ((renderer.screen === "WatermarkSettings" && !!watermarkSections[child.text || ""]) ||
+                child.text === "백업 포함 항목")) && "settingPanel",
             n.horizontal && "horizontal",
             n.click && "clickRow",
             isTemplateCard && "templateCard",
@@ -319,18 +338,21 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       );
     }
     case "text": {
-      if (!n.text || /^[A-Z][A-Z &·]{3,}$/.test(n.text)) return null;
-      const text =
+      const translated = renderer.screen === "WatermarkSettings" ? watermarkSections[n.text || ""] : undefined;
+      if (!n.text || (renderer.screen === "FieldSettings" && n.text === "입력 항목 설정") ||
+          (renderer.screen === "WatermarkSettings" && n.text === "워터마크 상세 설정") ||
+          (!translated && (n.text === "PRO" && setting || /^[A-Z][A-Z &·]{3,}$/.test(n.text)))) return null;
+      const text = translated || (
         renderer.screen === "FieldSettings"
           ? n.text.replace(
               "드래그로 순서를 바꾸세요",
               "위로·아래로 순서를 바꾸세요",
             )
-          : n.text;
+          : n.text);
       const size = n.size ?? 16;
-      const Tag = size >= 21 ? "h2" : size >= 17 ? "h3" : "p";
+      const Tag = translated || size >= 21 ? "h2" : size >= 17 ? "h3" : "p";
       return (
-        <Tag {...attrs} className={classes(size < 15 && "small")}>
+        <Tag {...attrs} className={classes(!translated && size < 15 && "small")}>
           {text}
         </Tag>
       );
@@ -357,23 +379,21 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           ))}
         </select>
       );
-    case "check":
+    case "check": {
       if (!n.interactive && !caption)
         return n.value ? <span {...attrs}>선택됨</span> : null;
-      return (
-        <label {...attrs} className={classes("check")}>
-          <input
-            type="checkbox"
-            role={renderer.screen === "CapturePrivacySettings" ? "switch" : undefined}
-            className={renderer.screen === "CapturePrivacySettings" ? "privacyFormSwitch" : undefined}
-            checked={Boolean(n.value)}
-            disabled={!n.enabled}
-            aria-label={caption || "사용 여부"}
-            onChange={tap}
-          />
-          {n.text}
-        </label>
-      );
+      const radio = renderer.screen === "WatermarkSettings" && /^rb(Top|Bottom|Left|Right)$/.test(name);
+      const toggle = setting && /^switch/.test(name);
+      return <label {...attrs} className={classes("check", radio && "positionChoice")}>
+        <input type={radio ? "radio" : "checkbox"}
+          name={radio ? (/Top|Bottom/.test(name) ? "vertical" : "horizontal") : undefined}
+          role={toggle ? "switch" : undefined}
+          className={toggle ? "privacyFormSwitch" : undefined}
+          checked={Boolean(n.value)} disabled={!n.enabled}
+          aria-label={caption || "사용 여부"} onChange={tap} />
+        {n.text}
+      </label>;
+    }
     case "range":
       return (
         <input
@@ -423,7 +443,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           disabled={!n.enabled}
           className={classes(
             n.kind === "imageButton" && "iconBtn",
-            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule/.test(
+            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule|btnSaveSettings|btnExportCsv/.test(
               name,
             ) && "primary",
             ((renderer.screen === "TemplateManager" && n.text === "템플릿 만들기") ||
@@ -536,6 +556,7 @@ function FormPage() {
   if (!bridge) return <main><h1>사이트보드</h1><p>이 화면은 사이트보드 Android 앱에서 열 수 있습니다.</p><a href="./">웹 화면 미리보기</a></main>;
 
   const screen = model?.screen ?? "";
+  const settingsScreen = settingsScreens.has(screen);
   const byName = new Map<string, Node>();
   if (model) indexNodes(model.root, byName);
   const title =
@@ -560,7 +581,7 @@ function FormPage() {
   };
   return (
     <>
-      <header className={screen === "Sub" ? "composerHeader" : undefined}>
+      <header className={screen === "Sub" ? "composerHeader" : settingsScreen ? "settingsFormBar" : undefined}>
         <button
           type="button"
           id="back"
@@ -573,7 +594,7 @@ function FormPage() {
         {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
-      <main data-screen={screen} aria-busy={!model} className={screen === "Sub" ? "composer" : undefined}>
+      <main data-screen={screen} aria-busy={!model} className={screen === "Sub" ? "composer" : settingsScreen ? "settingsForm" : undefined}>
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}

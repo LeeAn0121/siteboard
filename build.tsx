@@ -14,7 +14,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-31" />
+        <meta name="siteboard-release" content="web-32" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -49,7 +49,7 @@ async function buildPage(name: Page) {
     readFile(`src/${name}.css`, "utf8"),
     name === "forms" ? loadComposerFonts() : "",
   ]);
-  const styles = await transform(`${appearance}\n${css}`, { loader: "css", minifyWhitespace: true, target: "chrome105" });
+  const styles = await transform(`${appearance}\n${css}`, { loader: "css", minify: true, target: "chrome105" });
   const markup = renderToStaticMarkup(
     <Document page={name} styles={styles.code} script={fontScript + script.text.replace(/<\/script/gi, "<\\/script")} />,
   );

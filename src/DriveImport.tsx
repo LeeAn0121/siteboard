@@ -48,6 +48,7 @@ export function DriveImport({ onOpen, onForget }: {
   }
 
   return <section className="settingsGroup">
+    <h2>계정 연결 상태</h2>
     <div className="list driveSettings">
       <p>{account ? `${account} · 기억된 계정` : "사이트보드 앱에서 백업한 Google 계정으로 연결하세요."}</p>
       <div className="csvActions">
