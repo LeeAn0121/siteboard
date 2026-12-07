@@ -33,3 +33,17 @@ export function readSiteboardCsv(text: string) {
   const fieldEnd = gpsColumn >= 0 ? gpsColumn : dateColumn;
   return { columns, rows, dateColumn, siteColumns: columns.slice(1, fieldEnd) };
 }
+
+export function downloadSiteboardCsv(columns: string[], rows: string[][], site: string) {
+  const contents = [columns, ...rows].map(row => row.map(value => '"' + value.replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", contents, "\r\n"], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  const name = site.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 48);
+  const stamp = new Date().toISOString().replace(/[^0-9]/g, "").slice(0,17);
+  link.href = url;
+  link.download = `Siteboard_Data_${name ? name + "_" : ""}${stamp}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

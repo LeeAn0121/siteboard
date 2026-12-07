@@ -1,5 +1,5 @@
 import { DriveImport } from "./DriveImport";
-import { readSiteboardCsv } from "./siteboardCsv";
+import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
@@ -19,6 +19,8 @@ type Post = {
   csvDetails?: [string, string][];
   loadPhoto?: (signal: AbortSignal) => Promise<Blob>;
   fromDrive?: boolean;
+  exportFields?: Record<string, string>;
+  csvRow?: string[];
 };
 type Schedule = { id: number; site: string; note: string; date: string };
 type ProjectMeta = {
@@ -37,6 +39,7 @@ type Data = {
   systemDark?: boolean;
   webFeatures?: number;
   meta?: ProjectMeta[];
+  csvColumns?: string[];
   privacy?: Record<string, boolean>;
 };
 type Args = Record<string, string | number | boolean>;
@@ -356,6 +359,46 @@ function recordDay(post: Post) {
   return post.date.split(/[ T]/)[0].replace(/[./]/g, "-");
 }
 
+function BrowserCsvExport({ data, currentSite }: { data: Data; currentSite: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [site, setSite] = useState("");
+  const records = site ? data.posts.filter(post => post.site === site) : data.posts;
+  const sites = [...new Set(data.posts.map(post => post.site))];
+  function download() {
+    if (!records.length) return;
+    if (data.csvColumns) {
+      downloadSiteboardCsv(data.csvColumns, records.map(post => post.csvRow!), site);
+    } else {
+      const extra = [...new Set(records.flatMap(post => Object.keys(post.exportFields ?? {})))];
+      downloadSiteboardCsv(
+        ["ID", "현장명", "작업 내용", "상세 위치 기록", "메모", ...extra, "위치(GPS)", "등록일", "마지막 수정일", "원본파일명"],
+        records.map(post => [String(post.id), post.site, post.description ?? post.caption, post.location, post.memo ?? "",
+          ...extra.map(field => post.exportFields?.[field] ?? ""), "", post.date,
+          post.csvDetails?.find(([name]) => name === "마지막 수정일")?.[1] ?? "",
+          post.csvDetails?.find(([name]) => name === "원본파일명")?.[1] ?? ""]),
+        site,
+      );
+    }
+    dialog.current?.close();
+  }
+  return <>
+    <button type="button" className="link" disabled={!data.posts.length} onClick={() => {
+      setSite(sites.includes(currentSite) ? currentSite : "");
+      dialog.current?.showModal();
+    }}>CSV 내보내기</button>
+    <dialog ref={dialog} className="siteDialog csvExportDialog" aria-labelledby="csv-export-title">
+      <div className="row"><h2 id="csv-export-title">기록 CSV 내보내기</h2><button className="link" onClick={() => dialog.current?.close()}>닫기</button></div>
+      <label className="csvColumns">내보낼 현장
+        <select value={site} onChange={event => setSite(event.target.value)}>
+          <option value="">전체 현장</option>{sites.map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <p role="status">{records.length}건 · 선택한 범위의 전체 기록</p>
+      <button type="button" className="action primary registerSite" onClick={download} disabled={!records.length}>CSV 다운로드</button>
+    </dialog>
+  </>;
+}
+
 function Records({
   params,
   update,
@@ -429,8 +472,10 @@ function Records({
       </div>}
       <div className="row resultsHeader">
         <small className="count" role="status">{(query.trim() || scope || period) ? "검색 결과" : "전체 기록"} {found.length}건</small>
-        {!readOnly && !exactExport && activeSite && data.posts.some(post => post.site === activeSite) &&
+        {!pagesPreview && !readOnly && (!exactExport || scope) && activeSite && data.posts.some(post => post.site === activeSite) &&
           <Action action="projectPdf" args={{site:activeSite}} className="link">사진대지 PDF · {activeSite}</Action>}
+        {pagesPreview ? <BrowserCsvExport data={data} currentSite={scope} />
+          : (data.webFeatures ?? 0) >= 7 && data.posts.length > 0 && <Action action="csv" args={{site:scope}} className="link">CSV 내보내기</Action>}
       </div>
       {groupBy(found, recordDay).map(([day, items]) => <section className="galleryDay" key={day}>
         <h2>{day} <small>{items.length}{csv ? "건" : "장"}</small></h2>
@@ -481,7 +526,7 @@ function Settings({ data }: { data: Data }) {
         ["Google Drive 백업", pagesPreview ? "drive" : "cloud", pagesPreview ? "계정 연결 · 백업 기록 보기" : "Google 계정 연결 · 백업 · 복원"],
         ["설정 백업 및 복원", "backup"],
 
-        ["기록 CSV 내보내기", "csv"],
+        ["기록 CSV 내보내기", pagesPreview ? "webCsv" : "csv"],
         ["일괄 기록 관리", "manageRecords"],
       ],
     },
@@ -503,7 +548,7 @@ function Settings({ data }: { data: Data }) {
   const settingIcons: Partial<Record<string, React.ComponentProps<typeof Icon>["name"]>> = {
     recordForm: "records", manageRecords: "records", cloud: "sites", drive: "sites", backup: "sites",
     trash: "delete", appearance: "gallery", notifications: "settings",
-    privacy: "camera", csv: "records", info: "home",
+    privacy: "camera", csv: "records", webCsv: "records", info: "home",
   };
   return (
     <>
@@ -514,7 +559,9 @@ function Settings({ data }: { data: Data }) {
           <h2>{title}</h2>
           <div className="list">
             {options.map(([label, action, sub]) => (
-              <Row key={action} label={label} action={action} sub={sub} web={web || action === "recordForm"} icon={settingIcons[action]} />
+              action === "webCsv" ? <a key={action} className="item" href="#records">
+                <span className="rowIcon"><Icon name="records" /></span><span><b>{label}</b><small>전체 현장 또는 현장별로 다운로드</small></span><Icon name="right" />
+              </a> : <Row key={action} label={label} action={action} sub={sub} web={web || action === "recordForm"} icon={settingIcons[action]} />
             ))}
           </div>
         </section>
@@ -674,6 +721,7 @@ function Workspace() {
   const [csvFile, setCsvFile] = useState<ReturnType<typeof readSiteboardCsv>>();
   const [csvError, setCsvError] = useState("");
   const [csvRecords, setCsvRecords] = useState<Post[]>();
+  const [csvColumns, setCsvColumns] = useState<string[]>();
   const [driveBackup, setDriveBackup] = useState<string>();
   const [csvFilters, setCsvFilters] = useState(new URLSearchParams());
   const [appMessage, setAppMessage] = useState(false);
@@ -688,7 +736,7 @@ function Workspace() {
       ? name
       : pagesPreview && name === "preview-record" ? name : "home";
   const searchParams = csvRecords ? csvFilters : new URLSearchParams(params);
-  const displayedData = data && csvRecords ? {...data, posts: csvRecords, meta: [], site: ""} : data;
+  const displayedData = data && csvRecords ? {...data, posts: csvRecords, meta: [], site: "", csvColumns} : data;
   const site = searchParams.get("site") ?? "";
   const updateFilters = (key: string, value: string) => {
     if (value) searchParams.set(key,value); else searchParams.delete(key);
@@ -723,13 +771,14 @@ function Workspace() {
       return {
         id:index + 1, site, caption:values[descriptionColumn] || site,
         location:values[locationColumn] || "", date:values[dateColumn],
-        fields:values,
+        fields:values, csvRow:values,
         csvDetails:columns.map((column, index): [string, string] => [column, values[index]]).filter(([, value]) => value.trim()),
       };
     });
     posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
     setCsvFile(undefined);
     setDriveBackup(undefined);
+    setCsvColumns(columns);
     setCsvRecords(posts);
     setCsvFilters(new URLSearchParams());
     go("records");
@@ -817,6 +866,7 @@ function Workspace() {
             posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
             setCsvError("");
             setCsvFile(undefined);
+            setCsvColumns(undefined);
             setCsvRecords(posts);
             setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
             setCsvFilters(new URLSearchParams());
@@ -923,7 +973,7 @@ function Workspace() {
             </select>
           </label>}
           {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · {driveBackup ? `Drive 백업 ${driveBackup}` : "현재 탭에서 보기"}</small>
-            <button className="link" onClick={() => { setCsvRecords(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
+            <button className="link" onClick={() => { setCsvRecords(undefined); setCsvColumns(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
           </div> : <small>기록 CSV를 열거나 설정에서 Google Drive 백업을 연결하세요.</small>}
         </section>}
         {subpages.includes(route) && (

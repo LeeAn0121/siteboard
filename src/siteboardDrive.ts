@@ -141,11 +141,12 @@ export function readDriveRecords(value: unknown, token: string) {
       .filter((entry): entry is [string, string] => typeof entry[1] === "string") : [];
     const details: [string, string][] = [
       ["등록일",row.date],["마지막 수정일",text("updatedAt")],["작업 내용",description],
-      ["위치",location],["메모",text("memo")], ...custom.map(([label,val]): [string,string] =>
+      ["위치",location],["메모",text("memo")],["원본파일명",text("originalFileName")], ...custom.map(([label,val]): [string,string] =>
         [label.startsWith("custom_") ? "추가 입력" : label,val]),
     ];
     return {
-      id:index + 1, site, caption:description || site, description, location, date:row.date,
+      id:index + 1, site, caption:description || site, description, location, date:row.date, memo:text("memo"),
+      exportFields:Object.fromEntries(custom),
       fields:custom.map(([, val]) => val),
       csvDetails:details.filter(([, val]) => val.trim()),
       loadPhoto:driveId ? async (signal: AbortSignal) => {
