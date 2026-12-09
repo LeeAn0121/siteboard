@@ -453,6 +453,9 @@ function Records({
       </div>
       {!pagesPreview && !selecting && (data.webFeatures ?? 0) >= 8 && <div className="recordImport">
         <Action action="importPhoto" args={{site:scope || data.site}}><Icon name="gallery" />갤러리에서 불러오기</Action>
+        {(data.webFeatures ?? 0) >= 9 && <Action action="importSiteboardAlbum" args={{site:scope}}>
+          <Icon name="records" />앨범 자동 등록
+        </Action>}
       </div>}
       <Search
         label="현장명, 작업 내용, 위치 검색"

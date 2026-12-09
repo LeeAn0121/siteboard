@@ -314,6 +314,6 @@ main[data-screen] {padding-top:8px}
 .driveSettings .csvActions button {flex:1 1 140px}
 @media(min-width:700px){.settingsPage{--settings-gutter:22px}}
 
-.recordImport {margin:0 0 12px}
-.recordImport .action {width:100%;justify-content:flex-start;padding-inline:14px}
+.recordImport {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.recordImport .action {flex:1 1 155px;justify-content:flex-start;padding-inline:14px}
 .recordImport svg {color:var(--brand)}
