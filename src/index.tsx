@@ -451,6 +451,9 @@ function Records({
           setSelectedIds([]);
         }}>{selecting ? "선택 취소" : "사진 선택"}</button>}
       </div>
+      {!pagesPreview && !selecting && (data.webFeatures ?? 0) >= 8 && <div className="recordImport">
+        <Action action="importPhoto" args={{site:scope || data.site}}><Icon name="gallery" />갤러리에서 불러오기</Action>
+      </div>}
       <Search
         label="현장명, 작업 내용, 위치 검색"
         value={query}
