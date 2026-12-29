@@ -37,7 +37,7 @@
   }
 }
 
-:root {--system-font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:12px;--button-radius:10px}
+:root {--system-font:"Siteboard UI",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:12px;--button-radius:10px}
 
 
 :root {

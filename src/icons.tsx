@@ -1,30 +1,26 @@
-import Search from "@mui/icons-material/Search";
-import ExpandLess from "@mui/icons-material/ExpandLess";
-import ExpandMore from "@mui/icons-material/ExpandMore";
-import ChevronRight from "@mui/icons-material/ChevronRight";
-import ArrowBack from "@mui/icons-material/ArrowBack";
-import HomeOutlined from "@mui/icons-material/HomeOutlined";
-import FolderOutlined from "@mui/icons-material/FolderOutlined";
-import ArticleOutlined from "@mui/icons-material/ArticleOutlined";
-import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
-import PhotoCameraOutlined from "@mui/icons-material/PhotoCameraOutlined";
-import PhotoLibraryOutlined from "@mui/icons-material/PhotoLibraryOutlined";
-import Check from "@mui/icons-material/Check";
-import Close from "@mui/icons-material/Close";
-import EditOutlined from "@mui/icons-material/EditOutlined";
-import DeleteOutline from "@mui/icons-material/DeleteOutlined";
-import ShareOutlined from "@mui/icons-material/ShareOutlined";
-import MoreHoriz from "@mui/icons-material/MoreHoriz";
+import {
+  IconAdjustmentsHorizontal, IconArrowLeft, IconBell, IconBuildingSkyscraper,
+  IconCamera, IconCheck, IconChevronDown, IconChevronRight, IconChevronUp,
+  IconClipboardText, IconCloud, IconCloudUpload, IconDots,
+  IconFileSpreadsheet, IconForms, IconHome, IconInfoCircle, IconLayoutDashboard,
+  IconMoonStars, IconPencil, IconPhotoEdit, IconPhotoPlus, IconPhotoScan,
+  IconLibraryPhoto, IconSearch, IconSettings, IconShare, IconShieldCheck,
+  IconTemplate, IconTrash, IconX,
+} from "@tabler/icons-react";
 
 const icons = {
-  search: Search, up: ExpandLess, down: ExpandMore, right: ChevronRight, back: ArrowBack,
-  home: HomeOutlined, sites: FolderOutlined, records: ArticleOutlined, settings: SettingsOutlined,
-  camera: PhotoCameraOutlined, gallery: PhotoLibraryOutlined,
-  check: Check, close: Close, edit: EditOutlined, delete: DeleteOutline,
-  share: ShareOutlined, more: MoreHoriz,
+  search: IconSearch, up: IconChevronUp, down: IconChevronDown, right: IconChevronRight,
+  back: IconArrowLeft, home: IconHome, sites: IconBuildingSkyscraper, records: IconClipboardText,
+  settings: IconSettings, camera: IconCamera, gallery: IconLibraryPhoto, check: IconCheck,
+  close: IconX, edit: IconPencil, delete: IconTrash, share: IconShare, more: IconDots,
+  fields: IconAdjustmentsHorizontal, templates: IconTemplate, watermark: IconPhotoEdit,
+  recordForm: IconForms, manageRecords: IconLayoutDashboard, cloud: IconCloud,
+  backup: IconCloudUpload, appearance: IconMoonStars, notifications: IconBell,
+  privacy: IconShieldCheck, csv: IconFileSpreadsheet, info: IconInfoCircle,
+  importPhoto: IconPhotoPlus, albumScan: IconPhotoScan,
 };
 
 export function Icon({ name }: { name: keyof typeof icons }) {
-  const MaterialIcon = icons[name];
-  return <MaterialIcon aria-hidden="true" fontSize="small" />;
+  const Glyph = icons[name];
+  return <Glyph aria-hidden="true" size={21} stroke={1.85} />;
 }

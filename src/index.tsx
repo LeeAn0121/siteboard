@@ -452,9 +452,9 @@ function Records({
         }}>{selecting ? "선택 취소" : "사진 선택"}</button>}
       </div>
       {!pagesPreview && !selecting && (data.webFeatures ?? 0) >= 8 && <div className="recordImport">
-        <Action action="importPhoto" args={{site:scope || data.site}}><Icon name="gallery" />갤러리에서 불러오기</Action>
+        <Action action="importPhoto" args={{site:scope || data.site}}><Icon name="importPhoto" />갤러리에서 불러오기</Action>
         {(data.webFeatures ?? 0) >= 9 && <Action action="importSiteboardAlbum" args={{site:scope}}>
-          <Icon name="records" />앨범 자동 등록
+          <Icon name="albumScan" />앨범 자동 등록
         </Action>}
       </div>}
       <Search
@@ -525,9 +525,9 @@ const settingsTitles: Partial<Record<string, string>> = {
   appearance: "화면 모드", privacy: "촬영 및 개인정보",
 };
 const formOptions = [
-  ["입력 항목", "fields", "기록에 입력할 항목과 표시 순서", "records"],
-  ["템플릿", "templates", "자주 쓰는 작업 내용을 저장하고 불러오기", "edit"],
-  ["워터마크", "watermark", "사진에 표시할 위치와 스타일", "gallery"],
+  ["입력 항목", "fields", "기록에 입력할 항목과 표시 순서", "fields"],
+  ["템플릿", "templates", "자주 쓰는 작업 내용을 저장하고 불러오기", "templates"],
+  ["워터마크", "watermark", "사진에 표시할 위치와 스타일", "watermark"],
 ] as const;
 
 function Settings({ data }: { data: Data }) {
@@ -559,10 +559,10 @@ function Settings({ data }: { data: Data }) {
     options: options.filter(([label, , detail]) => contains([title, label, detail, title === "기록" && "기록 양식"].filter(Boolean).join(" "), query)),
   })).filter(({ options }) => options.length > 0);
   const settingIcons: Partial<Record<string, React.ComponentProps<typeof Icon>["name"]>> = {
-    fields: "records", templates: "edit", watermark: "gallery",
-    recordForm: "records", manageRecords: "records", cloud: "sites", drive: "sites", backup: "sites",
-    trash: "delete", appearance: "gallery", notifications: "settings",
-    privacy: "camera", csv: "records", webCsv: "records", info: "home",
+    fields: "fields", templates: "templates", watermark: "watermark",
+    recordForm: "recordForm", manageRecords: "manageRecords", cloud: "cloud", drive: "cloud", backup: "backup",
+    trash: "delete", appearance: "appearance", notifications: "notifications",
+    privacy: "privacy", csv: "csv", webCsv: "csv", info: "info",
   };
   return (
     <>

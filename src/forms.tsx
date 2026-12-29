@@ -1,6 +1,7 @@
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
-import TextField from "@mui/material/TextField";
+import InputBase from "@mui/material/InputBase";
+import Button from "@mui/material/Button";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, type AppearanceKey } from "./appearance";
@@ -27,7 +28,7 @@ const titles: Record<string, string> = {
   NotificationSettings: "알림 설정",
   TemplateManager: "기록 템플릿",
   ProjectWidgetConfig: "위젯 설정",
-  BatchEdit: "기록 일괄 수정",
+  BatchEdit: "사진 일괄 등록",
 };
 const settingsScreens = new Set([
   "AppearanceSettings","CloudBackup","SettingsBackup","FieldSettings","WatermarkMenu","WatermarkSettings",
@@ -194,14 +195,17 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
 
   const list = node.suggestions?.length ? `sites-${node.key}` : undefined;
   const fieldId = `field-${node.key}`;
+  const required = label.endsWith(" · 필수");
+  const fieldName = label.replace(/ · (필수|선택)$/, "");
   return <div className="composerField">
-    <label htmlFor={fieldId}>{label}</label>
-    <TextField fullWidth size="small" variant="outlined" id={fieldId} inputRef={input} defaultValue={value} multiline={node.lines}
+    <label htmlFor={fieldId}>{fieldName}{required && <strong>필수</strong>}</label>
+    <InputBase fullWidth required={required} id={fieldId} inputRef={input} defaultValue={value} multiline={node.lines}
       minRows={node.lines ? 2 : undefined} disabled={!node.enabled}
-      error={Boolean(node.error)} helperText={node.error || undefined}
-      placeholder={label.includes("위치") ? "예: 101동 3층 동측" : node.hint}
-      slotProps={{ htmlInput: { list, inputMode: node.numeric ? "numeric" : undefined } }}
+      error={Boolean(node.error)} aria-describedby={node.error ? fieldId + "-error" : undefined}
+      placeholder={label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint}
+      inputProps={{ list, inputMode: node.numeric ? "numeric" : undefined }}
       onInput={event => send(node, "input", (event.target as HTMLInputElement).value)} />
+    {node.error && <span role="alert" id={fieldId + "-error"}>{node.error}</span>}
     {list && <datalist id={list}>{node.suggestions?.map(option => <option key={option} value={option} />)}</datalist>}
   </div>;
 }
@@ -243,6 +247,19 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
     btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
   } as const;
   const actionIcon = actions[name as keyof typeof actions];
+  if (renderer.screen === "Sub" || renderer.screen === "BatchEdit") {
+    const labels = {
+      btnCamera: [n.text || "사진 촬영", "camera"],
+      btnGallery: ["앨범", "gallery"],
+      btnApplyTemplate: ["템플릿", "templates"],
+      btnSaveKeepPhoto: ["기록 저장", "check"],
+      btnApplyAll: ["모든 사진에 적용", "check"],
+      btnDetailSettings: ["상세 설정", "settings"],
+    } as const;
+    const action = labels[name as keyof typeof labels];
+    if (action) return <Button {...attrs} type="button" disabled={!n.enabled} onClick={tap}
+      startIcon={<Icon name={action[1]} />}>{action[0]}</Button>;
+  }
   switch (n.kind) {
     case "group": {
       const [label, input] = n.children ?? [];
@@ -401,7 +418,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           type="range"
           max={n.max}
           value={String(n.value ?? 0)}
-          aria-label={caption || "값 조정"}
+          aria-label={name === "seekbarOpacity" ? "배경 불투명도" : caption || "값 조정"}
           disabled={!n.enabled}
           onChange={(e) => send(n, "range", e.currentTarget.value)}
         />
@@ -457,7 +474,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           }
         >
           {actionIcon && <Icon name={actionIcon} />}
-          {renderer.screen === "Sub" && name === "btnGallery" ? "앨범" : n.text || caption || "선택"}
+          {n.text || caption || "선택"}
         </button>
       );
   }
@@ -503,30 +520,27 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   const saving = nodes.some((node) => node.name === "layoutLoading");
   const photo = control("ivPhotoPreview");
   const photoStatus = nodes.find(node => node.name === "tvPhotoState")?.text;
-  const defaultPhotoStatus = photoStatus === "사진을 찍거나 기기에서 불러오세요";
+  const defaultPhotoStatus = !photoStatus || photoStatus === "사진을 찍거나 기기에서 불러오세요";
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
   return (
     <>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading"><span aria-hidden="true">1</span>기록 정보</h2>
+          <h2 id="fields-heading"><Icon name="edit" />기록 정보</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
         {control("btnExtraFields")}
         {control("layoutExtraFields")}
       </section>
-      <section className="composerPanel" aria-labelledby="photo-heading">
-        <div className="composerHeading"><h2 id="photo-heading"><span aria-hidden="true">2</span>현장 사진</h2></div>
+      {(photo || !defaultPhotoStatus) && <section className="composerPanel" aria-labelledby="photo-heading">
+        <div className="composerHeading"><h2 id="photo-heading"><Icon name="gallery" />현장 사진</h2></div>
         {photo ? <figure className="composerPhoto">
           <div className="composerPhotoImage">{photo}</div>
           <figcaption>{nativeWatermarkPreview ? "워터마크 미리보기" : "선택한 사진 · 워터마크는 저장할 때 적용됩니다."}</figcaption>
-        </figure> : <div className="composerPhotoEmpty">
-          <Icon name="camera" />
-          <span>촬영하거나 앨범에서 선택하세요.</span>
-        </div>}
+        </figure> : null}
         {!defaultPhotoStatus && <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>}
-      </section>
+      </section>}
       <div className={save?.enabled ? "composerFooter canSave" : "composerFooter"}>
         {saving && <div role="status">{control("layoutLoading")}</div>}
         <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
@@ -534,6 +548,55 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
       </div>
     </>
   );
+}
+
+const positions = ["왼쪽 위", "가운데 위", "오른쪽 위", "왼쪽 중앙", "중앙", "오른쪽 중앙", "왼쪽 아래", "가운데 아래", "오른쪽 아래"];
+
+function BatchComposer({ nodes, renderer }: { nodes: Map<string, Node>; renderer: Renderer }) {
+  const [anchor, chooseAnchor] = useState<string>();
+  const [theme, chooseTheme] = useState<string>();
+  const control = (name: string) => {
+    const node = nodes.get(name);
+    return node && <Control key={node.key} node={node} renderer={renderer} />;
+  };
+  const photos = nodes.get("layoutThumbnails")?.children ?? [];
+  return <>
+    <section className="composerPanel">
+      <div className="composerHeading"><h2><Icon name="gallery" />선택한 사진</h2>{control("tvPhotoCount")}</div>
+      <div className="batchPhotos">{photos.map((photo, index) => photo.src &&
+        <button key={photo.key} type="button" aria-label={`사진 ${index + 1} 확대`} onClick={() => renderer.zoom(photo.src!)}>
+          <img src={photo.src} alt="" />
+        </button>)}</div>
+    </section>
+    <section className="composerPanel">
+      <div className="composerHeading"><h2><Icon name="edit" />공통 기록 정보</h2></div>
+      {control("batchFields")}
+    </section>
+    <section className="composerPanel batchBoard">
+      <div className="composerHeading"><h2><Icon name="settings" />워터마크</h2>{control("btnDetailSettings")}</div>
+      <div className="batchStyles">{[0,1,2,3].map(index => {
+        const option = nodes.get("layoutTheme" + index);
+        return option && <button type="button" key={option.key} disabled={!option.enabled}
+          aria-pressed={theme ? theme === option.name : option.selected}
+          onClick={() => { chooseTheme(option.name); send(option, "tap"); }}>
+          {control("ivThemePreview" + index)}{nodes.get("tvThemeLabel" + index)?.text}
+        </button>;
+      })}</div>
+      <h3>표시 위치</h3>
+      <div className="batchAnchors">{positions.map((label, index) => {
+        const option = nodes.get("anchor" + index);
+        return option && <button key={option.key} type="button" disabled={!option.enabled}
+          aria-pressed={anchor ? anchor === option.name : option.selected}
+          onClick={() => { chooseAnchor(option.name); send(option, "tap"); }}>{label}</button>;
+      })}</div>
+      <div className="composerHeading"><h3>배경 불투명도</h3>{control("tvOpacityValue")}</div>
+      {control("seekbarOpacity")}
+    </section>
+    <div className="composerFooter">
+      {nodes.has("layoutLoading") && <div role="status">{control("layoutLoading")}</div>}
+      {control("btnApplyAll")}
+    </div>
+  </>;
 }
 
 function FormPage() {
@@ -557,6 +620,7 @@ function FormPage() {
 
   const screen = model?.screen ?? "";
   const settingsScreen = settingsScreens.has(screen);
+  const writing = screen === "Sub" || screen === "BatchEdit";
   const byName = new Map<string, Node>();
   if (model) indexNodes(model.root, byName);
   const title =
@@ -581,7 +645,7 @@ function FormPage() {
   };
   return (
     <>
-      <header className={screen === "Sub" ? "composerHeader" : settingsScreen ? "settingsFormBar" : undefined}>
+      <header className={writing ? "composerHeader" : settingsScreen ? "settingsFormBar" : undefined}>
         <button
           type="button"
           id="back"
@@ -594,8 +658,8 @@ function FormPage() {
         {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
-      <main data-screen={screen} aria-busy={!model} className={screen === "Sub" ? "composer" : settingsScreen ? "settingsForm" : undefined}>
-        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
+      <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>

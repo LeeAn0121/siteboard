@@ -14,7 +14,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-34" />
+        <meta name="siteboard-release" content="web-35" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -47,7 +47,7 @@ async function buildPage(name: Page) {
   const [appearance, css, fontScript] = await Promise.all([
     readFile("src/appearance.css", "utf8"),
     readFile(`src/${name}.css`, "utf8"),
-    name === "forms" ? loadComposerFonts() : "",
+    loadFont(),
   ]);
   const styles = await transform(`${appearance}\n${css}`, { loader: "css", minify: true, target: "chrome105" });
   const markup = renderToStaticMarkup(
@@ -63,23 +63,20 @@ async function buildPage(name: Page) {
 }
 
 
-async function loadComposerFonts() {
-  const faces = [
-    ["Siteboard Inter", "src/fonts/SiteboardLatin.woff2", "U+0020-007E"],
-    ["Siteboard Korean", "src/fonts/SiteboardKorean.woff2", "U+1100-11FF,U+3130-318F,U+AC00-D7AF"],
-  ];
-  const packed = await Promise.all(faces.map(async ([name, path, range]) => [name, (await readFile(path)).toString("base64"), range]));
-  const notices = await Promise.all(["src/fonts/Pretendard-OFL.txt", "src/fonts/Inter-OFL.txt"].map(path => readFile(path, "utf8")));
-  return `/* ${notices.join("\n").replace(/[ \t]+$/gm, "").replace(/\*\//g, "* /")} */
-
-(() => { if (!document.fonts || !window.FontFace) return;
-for (const [name, data, unicodeRange] of ${JSON.stringify(packed)}) {
-  const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
-  new FontFace(name, bytes, {weight:name === "Siteboard Korean" ? "400" : "100 900", unicodeRange}).load()
-    .then(face => document.fonts.add(face)).catch(() => {});
-}})();`;
+// Offline WebViews receive the Pretendard subset and its license in each HTML file.
+async function loadFont() {
+  const [font, license, iconLicense] = await Promise.all([
+    readFile("src/fonts/SiteboardUI.woff2"),
+    readFile("src/fonts/Pretendard-OFL.txt", "utf8"),
+    readFile("node_modules/@tabler/icons-react/LICENSE", "utf8"),
+  ]);
+  return `/* ${[license, iconLicense].join("\n").replace(/\*\//g, "* /")} */
+if (window.FontFace) {
+  const bytes = Uint8Array.from(atob("${font.toString('base64')}"), c => c.charCodeAt(0));
+  document.fonts.add(new FontFace("Siteboard UI", bytes, { display: "swap" }));
 }
-
+`;
+}
 
 Promise.all(pages.map(buildPage)).catch((error: unknown) => {
   console.error(error);
