@@ -518,10 +518,8 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
         return byName.has(name) && <div className="detailField" key={name}><Icon name={icons[name]} />{control(name)}</div>;
       })}
     </section>
-    {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) && <details className="detailOptions">
-      <summary>원본 및 기록 관리 <Icon name="down" /></summary>
-      <div className="recordTools">{control("btnOpenOriginal")}{control("btnDelete")}</div>
-    </details>}
+    {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) &&
+      <div className="recordTools">{control("btnOpenOriginal")}{control("btnDelete")}</div>}
     <footer className="recordBar">{control("btnEdit")}{control("btnShare")}</footer>
   </article>;
 }

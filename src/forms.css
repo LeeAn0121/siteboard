@@ -427,11 +427,7 @@ dialog::backdrop {background:#13182d85}
 .detailZoom {position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:4px;background:#1a1e34e6;color:white;border-radius:8px;padding:5px 8px;font-size:.875rem}
 .detailField:empty {display:none}
 .detailField>.group {padding:12px 14px;margin-top:9px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
-.detailOptions {margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface)}
-.detailOptions summary {min-height:46px;display:flex;justify-content:space-between;align-items:center;font-weight:650;cursor:pointer}
-.detailOptions summary::-webkit-details-marker {display:none}
 .detailOptions[open] summary svg {transform:rotate(180deg)}
-.detailOptions .recordTools {margin-top:0;padding:5px 0}
 .composerHeading [data-name=btnApplyTemplate] {color:var(--brand);background:var(--soft);min-height:44px;border-radius:11px}
 
 .composerHeader {background:var(--canvas);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -595,7 +591,6 @@ dialog h2 {font-size:1.22rem}
 .detailField+.detailField {border-top:1px solid var(--line)}
 .detailBody .detailField>.group {margin:0;border:0;padding:0;gap:4px;flex:1}
 .detailBody .detailField :is(h2,h3) {font-size:.93rem;color:var(--muted)}
-.detailOptions summary {min-height:50px;color:var(--muted);font-size:.93rem}
 .recordDetail .recordBar {border:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -5px 24px #1238470c}
 .recordDetail .recordBar [data-name=btnShare] {background:var(--soft);color:var(--brand);border:0}
 
@@ -652,3 +647,8 @@ main[data-screen=InspectionSchedule] [data-name=layoutInspectionItems]>.group {b
 .emptyCollection svg {color:var(--brand);background:var(--soft);width:56px;height:56px;padding:13px;border-radius:18px}
 .settingsForm [data-name=layoutSignedOut] {padding:26px 20px;gap:16px}
 .settingsForm [data-name=layoutSignedOut] p {color:var(--muted);line-height:1.55}
+.recordDetail .recordTools {display:flex;gap:10px;margin-block:14px 8px}
+.recordDetail .recordTools button {flex:1 1 120px;min-height:48px}
+.recordDetail .recordTools .danger {color:var(--danger)}
+.recordDetail .recordTools svg {flex:none}
+main :is(button,input,textarea,select,[role=button]) {scroll-margin-block:76px 158px}

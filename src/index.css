@@ -49,7 +49,6 @@ small {display:block;color:var(--muted);font-size:13px}
 .siteTools .action,.captureRow .action {flex:1}
 .count {padding:8px 0}.settingsGroup {margin-block:20px}.settingsGroup h2,.dayHeading {font-size:14px;color:var(--muted);margin:16px 0 4px}
 .settingsGroup .item {padding-block:13px}
-.themeOption[aria-current] {border-bottom-color:var(--brand)}
 .card,.picker,.empty,.emptyStart {padding:16px 0;border-block:1px solid var(--line);margin:12px 0}
 .empty {color:var(--muted)}.emptyStart {padding:44px 12px;text-align:center}.emptyStart svg {width:38px;height:38px;color:var(--brand)}
 .emptyStart h2 {margin-top:12px}.emptyStart p {max-width:32ch;margin:8px auto}
@@ -141,7 +140,6 @@ main {padding-top:.5rem}
 .tabs [aria-current=page] .tabIcon {background:var(--soft)}
 .tabs .tabIcon svg {padding:0;margin:0;width:21px;height:21px}
 .dock {background:var(--surface);border-top:1px solid var(--line)}
-.privacySwitch {min-height:64px;gap:16px}
 [data-screen=settings] .settingsGroup .item {min-height:56px}
 [data-keyboard] .tabs,[data-keyboard] .dock {visibility:hidden}
 [data-keyboard] main {padding-bottom:24px}
@@ -164,7 +162,6 @@ main>h1,.briefTitle h1 {font-weight:780;letter-spacing:-.055em}
 .tabs {box-shadow:0 -4px 16px #11143809}
 .tabs button {font-weight:650}
 .dock .action {border-radius:14px}
-[data-screen=privacy]>.privacySwitch {background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px}
 .appearanceOptions {border-radius:16px;background:var(--surface);padding:4px 14px}
 .appearanceOptions .themeOption:last-child {border-bottom:0}
 @media(min-width:700px){main {padding-inline:22px}}
@@ -282,12 +279,6 @@ main[data-screen] {padding-top:8px}
 }
 .settingsBar h1 {margin:0;font-size:1.25rem}
 .settingsBar button {display:grid;place-items:center;padding:0;width:44px;flex:none;border:0;background:transparent}
-.settingsPage .themeOption {min-height:64px;padding:12px 0}
-.settingsPage .themeOption[aria-current] {color:var(--brand);border-bottom-color:var(--line)}
-.settingsPage .themeOption strong {display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.settingsPage .themeOption strong svg {width:17px;height:17px}
-.settingsPage .settingOptions .privacySwitch {margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-inline:2px}
-.settingsPage .settingOptions .privacySwitch:last-child {border-bottom:0}
 .settingsPage .trashList {margin-top:12px}
 .settingsPage .settingsGroup>.driveSettings {padding:12px}
 .settingsPage:has(>.settingsBar) {padding-top:0}
@@ -296,9 +287,6 @@ main[data-screen] {padding-top:8px}
 .driveSettings .csvActions button {flex:1 1 140px}
 @media(min-width:700px){.settingsPage{--settings-gutter:22px}}
 
-.recordImport {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.recordImport .action {flex:1 1 155px;justify-content:flex-start;padding-inline:14px}
-.recordImport svg {color:var(--brand)}
 
 /* Workspace */
 .workspaceBar {min-height:64px;padding:10px 18px;gap:8px}
@@ -365,8 +353,6 @@ main[data-screen=home] {padding-top:0}
 .recordsTitle,.settingsIntro,.briefTitle {padding:6px 2px;margin:0 0 10px}
 .recordsTitle button {background:var(--brand);color:var(--on-brand);border-radius:14px}
 .recordsTitle button[aria-pressed=true] {background:var(--soft)}
-.recordImport {gap:9px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}
-.recordImport .action {padding:10px 6px;font-size:.88rem;min-height:48px;border:0;border-radius:14px;justify-content:center;line-height:1.25}
 .recordSearch {padding:13px;background:var(--surface);border-radius:20px;box-shadow:var(--surface-shadow)}
 .recordSearch .searchShell {background:var(--canvas);border-color:transparent;margin:0 0 10px}
 .searchShell:focus-within {box-shadow:0 0 0 3px var(--soft);outline:2px solid var(--brand)}
@@ -414,16 +400,12 @@ main[data-screen=home] {padding-top:0}
   border:0;background:var(--surface);padding:3px 15px;border-radius:20px;box-shadow:var(--surface-shadow)
 }
 .settingsPage .item {gap:13px;min-height:74px;padding-block:12px}
-.settingsPage .item>.rowIcon,.modeIcon {display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:14px;background:var(--soft);color:var(--brand)}
+.settingsPage .item>.rowIcon {display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:14px;background:var(--soft);color:var(--brand)}
 .settingsGroup[data-group="앱 환경"] .rowIcon {background:var(--tool-soft);color:var(--tool-ink)}
 .settingsGroup[data-group="데이터 관리"] .rowIcon {background:var(--data-soft);color:var(--data-ink)}
 .settingsPage .item>svg {width:18px}
 .settingsPage .settingsBar {background:var(--canvas);border:0;padding:10px 16px;margin-bottom:4px}
 .settingsBar button {background:var(--surface);border-radius:50%}
-.settingsPage .themeOption {gap:12px;min-height:84px}
-.themeOption>span:nth-child(2) {flex:1}
-.themeOption[aria-current] .modeIcon {color:var(--on-brand);background:var(--brand)}
-.settingsPage .settingOptions .privacySwitch {min-height:78px;gap:14px}
 .settingsPage .driveSettings {padding:18px}
 .csvToolbar,.csvStatus {border:0;gap:10px}
 .emptyStart {border:0;padding:36px 20px}
@@ -469,4 +451,65 @@ main[data-screen=preview-record] .recordFacts>div:first-child {border:0}
 .pdfDialog .registerSite {min-height:52px}
 @media(max-width:520px) {
   .siteDialog[open] {width:100%;max-width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+
+/* One picker for switching sites and opening management. */
+.siteChoice {display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+.siteChoice .item {flex:1;min-width:0;min-height:64px;padding:10px;border:0}
+.siteChoice .siteEdit {display:flex;align-items:center;gap:5px;flex:none;padding:8px;min-height:48px;color:var(--brand);font-size:.9rem;font-weight:650}
+.siteEdit svg {width:18px}
+.siteChoice:last-child {border-bottom:0}
+.siteButton,.manageSite,.siteDialog .link,.resultsHeader .link {min-height:48px}
+.siteDialog .link {min-width:48px;justify-content:center}
+
+/* Record actions and export */
+.recordTools,.formShortcuts,.modeChoices {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;
+  padding:6px;border-radius:18px;background:var(--surface);box-shadow:var(--surface-shadow)
+}
+.recordTools {margin-bottom:12px}
+.recordTools>a,.recordTools>button.link,.formShortcuts a,.modeChoices a {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;min-height:70px;border:0;padding:7px 2px;gap:6px;
+  color:var(--ink);background:transparent;text-align:center;line-height:1.35;
+  font-size:.86rem;font-weight:650;letter-spacing:-.03em;border-radius:13px
+}
+.recordTools>a svg,.recordTools>button svg,.formShortcuts svg {color:var(--brand);width:24px;height:24px}
+.recordTools>a:active,.formShortcuts a:active,.modeChoices a[aria-current=true] {background:var(--soft);color:var(--brand)}
+.recordTools>a:first-child svg {color:var(--tool-ink)}
+.recordTools>a[href="#trash"] svg {color:var(--muted)}
+.selectionDock {display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 16px}
+.selectionDock [role=status] {font-size:.92rem;font-weight:650}
+.selectionDock .previewPdf {font-weight:650;color:var(--brand);padding:10px;background:var(--soft);border:0;border-radius:13px;min-height:48px}
+.selectionDock .previewPdf:disabled {color:var(--muted);background:var(--canvas)}
+.selectionDock .createPdf {padding-inline:8px;gap:5px;line-height:1.25}
+.pdfDialog .createPdf {width:100%;margin-top:12px}
+@media(max-width:390px) {
+  .selectionDock {gap:7px;padding-inline:10px}
+  .selectionDock .createPdf svg {display:none}
+  .selectionDock button,.selectionDock .action {font-size:.94rem}
+  .recordTools:has(>:nth-child(4)) {grid-auto-flow:row;grid-template-columns:1fr 1fr}
+  .recordTools:has(>:nth-child(4))>a {flex-direction:row;min-height:48px}
+  .recordTools:has(>:nth-child(4)) svg {width:20px;height:20px}
+}
+.settingsPage .settingsGroup {margin-bottom:16px}
+.settingsPage .formShortcuts {gap:8px;background:transparent;box-shadow:none;padding:0}
+.formShortcuts a {font-size:.95rem;background:var(--surface);border-radius:16px;box-shadow:var(--surface-shadow);min-height:80px}
+.formShortcuts a:nth-child(2) svg {color:var(--tool-ink)}
+.formShortcuts a:nth-child(3) svg {color:var(--data-ink)}
+.modeChoices a {min-height:56px;color:var(--muted)}
+.modeChoices a[aria-current=true] {background:var(--brand);color:var(--on-brand)}
+.privacyOptions .item.privacySwitch {gap:12px;min-height:72px;border-bottom:1px solid var(--line)}
+.privacyOptions .privacySwitch .switchTrack {flex:0 0 48px;min-width:48px}
+.settingsPage>.item {background:var(--surface);border-radius:18px;padding:12px 16px;border:0}
+.settingsPage .settingsGroup .item,.settingsPage>.item {min-height:62px}
+.tabs button:focus-visible {outline-offset:-4px}
+main :is(button,a,input,select,summary) {scroll-margin-block:72px 156px}
+.dayActions {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.dayActions h2 {margin:0;flex-wrap:wrap}
+.dayActions button {flex:none;min-height:44px;padding-inline:9px}
+.selectionDock:focus-within {z-index:3}
+@media (max-width:340px) {
+  .selectionDock .previewPdf {padding-inline:6px}
+  .modeChoices a,.formShortcuts a {font-size:.86rem}
 }
