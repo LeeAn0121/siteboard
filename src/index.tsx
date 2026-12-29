@@ -1,3 +1,5 @@
+import { Button, Paper, TextInput, Switch, Badge, UnstyledButton } from "@mantine/core";
+import { UiProvider } from "./UiProvider";
 import { DriveImport } from "./DriveImport";
 import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
@@ -70,10 +72,13 @@ function Action({
   className?: string;
   children: ReactNode;
 }) {
+  if (className.includes("primary")) {
+    return <Button component="a" className={className} href={href(action, args, web)}>{children}</Button>;
+  }
   return (
-    <a className={className} href={href(action, args, web)}>
+    <UnstyledButton component="a" className={className} href={href(action, args, web)}>
       {children}
-    </a>
+    </UnstyledButton>
   );
 }
 function Row({
@@ -179,22 +184,24 @@ function Search({
   onChange: (v: string) => void;
   fieldRef?: React.Ref<HTMLInputElement>;
 }) {
-  return (
-    <div className="searchShell">
-      <Icon name="search" />
-      <input
-      ref={fieldRef}
-      className="search"
-      type="search"
-      enterKeyHint="search"
-      placeholder={label}
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value)}
-      />
-      {value && <button type="button" aria-label="검색어 지우기" onClick={() => onChange("")}><Icon name="close" /></button>}
-    </div>
-  );
+  return <TextInput
+    className="workspaceSearch"
+    ref={fieldRef}
+    type="search"
+    enterKeyHint="search"
+    size="md"
+    radius="md"
+    placeholder={label}
+    aria-label={label}
+    value={value}
+    leftSection={<Icon name="search" />}
+    rightSectionWidth={48}
+    rightSection={value ? <button type="button" aria-label="검색어 지우기" onClick={() => {
+      onChange("");
+      if (fieldRef && typeof fieldRef !== "function") fieldRef.current?.focus();
+    }}><Icon name="close" /></button> : null}
+    onChange={event => onChange(event.currentTarget.value)}
+  />;
 }
 const contains = (text: string, query: string) =>
   text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
@@ -305,7 +312,7 @@ function Notebook({ data }: { data: Data }) {
         </div>
         {featured && <Action action="detail" args={{id:featured.id}} className="siteCover">
           <Photo post={featured} hero decorative />
-          <time className="coverDate"><Icon name="date" />{recordDay(featured)}</time>
+          <Badge component="time" className="coverDate" leftSection={<Icon name="date" />}>{recordDay(featured)}</Badge>
           <span className="coverText">
             <b>{recordTitle(featured)}</b>
             {featured.location && featured.location !== recordTitle(featured) &&
@@ -313,7 +320,7 @@ function Notebook({ data }: { data: Data }) {
           </span>
           <i aria-hidden="true"><Icon name="open" /></i>
         </Action>}
-        {site && <div className="siteActions">
+        {site && <Paper className="siteActions">
           {pagesPreview
             ? <a href={recordsHref}><Icon name="records" />현장 기록</a>
             : <Action action={(data.webFeatures ?? 0) >= 4 ? "registerSite" : "manageSites"} className="newSite"><Icon name="add" />현장 등록</Action>}
@@ -321,7 +328,7 @@ function Notebook({ data }: { data: Data }) {
           {(!pagesPreview && (data.webFeatures ?? 0) >= 8) ?
             <Action action="importPhoto" args={{site}} className="importShortcut"><Icon name="importPhoto" />사진 불러오기</Action> :
             <a href="#settings"><Icon name="templates" />기록 양식</a>}
-        </div>}
+        </Paper>}
       </section>
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
       {!pagesPreview && posts.length === 1 && <a className="siteRecordsLink" href={recordsHref}>
@@ -477,11 +484,11 @@ function Records({
     <>
       <div className={selecting ? "recordsTitle row selecting" : "recordsTitle row"}>
         <h1>{selecting ? "사진대지" : "기록"}</h1>
-        {exactExport && (selecting || found.length > 0) && <button type="button" aria-pressed={selecting} onClick={() => {
+        {exactExport && (selecting || found.length > 0) && <Button type="button" aria-pressed={selecting} leftSection={<Icon name={selecting ? "close" : "pdf"} />} onClick={() => {
           if (selecting && params.has("select")) update("select", "");
           setSelecting(!selecting);
           setSelectedIds([]);
-        }}><Icon name={selecting ? "close" : "pdf"} />{selecting ? "선택 취소" : "사진대지"}</button>}
+        }}>{selecting ? "선택 취소" : "사진대지"}</Button>}
       </div>
       {!selecting && <nav className="recordTools" aria-label="기록 관리">
         {!pagesPreview && (data.webFeatures ?? 0) >= 8 && !siteNames(data).length &&
@@ -494,7 +501,7 @@ function Records({
           : (data.webFeatures ?? 0) >= 7 && data.posts.length > 0 &&
             <Action action="csv" args={{site:scope}}><Icon name="csv" />CSV 내보내기</Action>}
       </nav>}
-      <section className="recordSearch" aria-label="기록 검색">
+      <Paper component="section" className="recordSearch" aria-label="기록 검색">
         <Search
           label="현장명, 작업 내용, 위치 검색"
           value={query}
@@ -508,7 +515,7 @@ function Records({
           {period === "custom" && <><label>시작일<input type="date" value={from} max={until} onChange={e=>resetFilter("from",e.target.value)} /></label>
             <label>종료일<input type="date" value={until} min={from} onChange={e=>resetFilter("until",e.target.value)} /></label></>}
         </div>
-      </section>
+      </Paper>
       {(scope || period) && <div className="activeFilters" aria-label="적용한 검색 조건">
         {scope && <button onClick={() => resetFilter("site", "")} aria-label={scope + " 필터 해제"}>{scope} <Icon name="close" /></button>}
         {period && <button onClick={() => resetFilter("period", "")} aria-label="기간 필터 해제">
@@ -578,7 +585,7 @@ const formOptions = [
   ["워터마크", "watermark", "사진에 표시할 위치와 스타일", "watermark"],
 ] as const;
 
-function Settings({ data }: { data: Data }) {
+function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, enabled: boolean) => void }) {
   const [query, setQuery] = useState("");
   const web = (data.webFeatures ?? 0) >= 2;
   const matches = (terms: string) => contains(terms, query);
@@ -596,25 +603,25 @@ function Settings({ data }: { data: Data }) {
     </div>
     {!!forms.length && <section className="settingsGroup">
       <h2>기록 양식</h2>
-      <div className="formShortcuts" role="group" aria-label="기록 양식">
+      <Paper className="formShortcuts" role="group" aria-label="기록 양식">
         {forms.map(([label,action,sub,icon]) =>
           <a key={action} href={href(action)} title={sub}><Icon name={icon} />{label}</a>)}
-      </div>
+      </Paper>
     </section>}
     {showMode && <section className="settingsGroup">
       <h2>화면 모드</h2>
-      <div className="modeChoices" role="group" aria-label="화면 모드">
+      <Paper className="modeChoices" role="group" aria-label="화면 모드">
         {Object.entries(appearanceOptions).map(([mode, option]) =>
           <a key={mode} href={href("saveTheme", { mode })} aria-current={data.mode === mode || undefined}>
             <Icon name={mode === "inspection" ? "light" : mode === "journal" ? "appearance" : "device"} />
             {option.label}
           </a>)}
-      </div>
+      </Paper>
     </section>}
     {(showPrivacy || showAlerts) && <section className="settingsGroup" data-group="앱 환경">
       <h2>촬영 및 알림</h2>
       <div className="list">
-        {showPrivacy && (web ? <Privacy data={data} /> : <Row label="촬영 및 개인정보" action="privacy" icon="privacy" />)}
+        {showPrivacy && (web ? <Privacy data={data} onChange={onPrivacy} /> : <Row label="촬영 및 개인정보" action="privacy" icon="privacy" />)}
         {showAlerts && <Row label="알림 설정" action="notifications" icon="notifications" />}
       </div>
     </section>}
@@ -696,7 +703,7 @@ function Project({ data, site }: { data: Data; site: string }) {
     </>
   );
 }
-function Privacy({ data }: { data: Data }) {
+function Privacy({ data, onChange }: { data: Data; onChange: (field: string, enabled: boolean) => void }) {
   return (
     <div className="privacyOptions" role="group" aria-label="촬영 설정">
       {[
@@ -713,25 +720,9 @@ function Privacy({ data }: { data: Data }) {
       ].map(([field, label, detail]) => {
         const enabled = Boolean(data.privacy?.[field]);
         return (
-          <a
-            key={field}
-            className="item privacySwitch"
-            role="switch"
-            onKeyDown={event => {
-              if (event.key === " ") {
-                event.preventDefault();
-                event.currentTarget.click();
-              }
-            }}
-            aria-checked={enabled}
-            href={href("setPrivacy", { field, value: !enabled })}
-          >
-            <span>
-              <b>{label}</b>
-              <small>{detail}</small>
-            </span>
-            <span className="switchTrack" aria-hidden="true" />
-          </a>
+          <Switch key={field} role="switch" className="privacySwitch" label={label} description={detail}
+            size="md" labelPosition="left" checked={enabled}
+            onChange={event => onChange(field, event.currentTarget.checked)} />
         );
       })}
     </div>
@@ -867,6 +858,13 @@ function Workspace() {
         .find(link => link.getAttribute("href") === history.state.recordLink)?.focus({ preventScroll: true });
     }
   }, [route, ready]);
+  function setPrivacy(field: string, value: boolean) {
+    if (pagesPreview) {
+      setData(current => current && ({ ...current, privacy: { ...current.privacy, [field]: value } }));
+    } else {
+      location.assign(href("setPrivacy", {field, value}));
+    }
+  }
   let content: ReactNode;
   if (displayedData && data)
     switch (route) {
@@ -912,10 +910,10 @@ function Workspace() {
             setDriveBackup(undefined);
             setCsvRecords(undefined);
             setCsvFilters(new URLSearchParams());
-          }} /> : <Settings data={data} />;
+          }} /> : <Settings data={data} onPrivacy={setPrivacy} />;
         break;
       case "settings":
-        content = <Settings data={data} />;
+        content = <Settings data={data} onPrivacy={setPrivacy} />;
         break;
       case "site":
         content = <Project data={data} site={site} key={site} />;
@@ -933,7 +931,7 @@ function Workspace() {
         content = csvRecords ? <Sites data={displayedData} openSite={site => { setCsvFilters(new URLSearchParams({site})); go("records"); }} /> : <Notebook data={data} />;
     }
   return (
-    <>
+    <UiProvider mode={data?.mode} systemDark={data?.systemDark}>
       {!settingsTitle && (route === "home" || (pagesPreview && activeTab !== "settings")) && <header className="workspaceBar">
         <a href="#home" className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</a>
         {pagesPreview && activeTab !== "settings" ?
@@ -966,11 +964,6 @@ function Workspace() {
           else if (action === "saveTheme") {
             const mode = new URL(link.href).searchParams.get("mode") as AppearanceKey;
             if (Object.prototype.hasOwnProperty.call(appearanceOptions, mode)) setData(current => current && ({...current, mode}));
-          } else if (action === "setPrivacy") {
-            const args = new URL(link.href).searchParams;
-            const field = args.get("field");
-            const enabled = args.get("value") === "true";
-            if (field) setData(current => current && ({ ...current, privacy: { ...current.privacy, [field]: enabled } }));
           } else setAppMessage(true);
         }
       }}>
@@ -1042,7 +1035,7 @@ function Workspace() {
             ))}
         </nav>
       )}
-    </>
+    </UiProvider>
   );
 }
 

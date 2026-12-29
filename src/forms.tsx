@@ -1,7 +1,7 @@
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
-import InputBase from "@mui/material/InputBase";
-import Button from "@mui/material/Button";
+import { Button, TextInput, Textarea, Paper, Switch } from "@mantine/core";
+import { UiProvider } from "./UiProvider";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, type AppearanceKey } from "./appearance";
@@ -167,9 +167,9 @@ function Field({ node, caption }: { node: Node; caption: string }) {
   return (
     <>
       {node.lines ? (
-        <textarea {...props} ref={input as React.Ref<HTMLTextAreaElement>} />
+        <Textarea autosize minRows={2} {...props} ref={input as React.Ref<HTMLTextAreaElement>} />
       ) : (
-        <input
+        <TextInput
           {...props}
           ref={input as React.Ref<HTMLInputElement>}
           list={node.suggestions?.length ? list : undefined}
@@ -197,15 +197,19 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
   const fieldId = `field-${node.key}`;
   const required = label.endsWith(" · 필수");
   const fieldName = label.replace(/ · (필수|선택)$/, "");
+  const props = {
+    id: fieldId, defaultValue: value, required, disabled: !node.enabled,
+    error: node.error || undefined, size: "md", variant: "filled",
+    placeholder: label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint,
+    onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      send(node, "input", event.currentTarget.value),
+  };
   return <div className="composerField">
     <label htmlFor={fieldId}>{fieldName}{required && <strong>필수</strong>}</label>
-    <InputBase fullWidth required={required} id={fieldId} inputRef={input} defaultValue={value} multiline={node.lines}
-      minRows={node.lines ? 2 : undefined} disabled={!node.enabled}
-      error={Boolean(node.error)} aria-describedby={node.error ? fieldId + "-error" : undefined}
-      placeholder={label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint}
-      inputProps={{ list, inputMode: node.numeric ? "numeric" : undefined }}
-      onInput={event => send(node, "input", (event.target as HTMLInputElement).value)} />
-    {node.error && <span role="alert" id={fieldId + "-error"}>{node.error}</span>}
+    {node.lines
+      ? <Textarea {...props} ref={input as React.Ref<HTMLTextAreaElement>} autosize minRows={2} />
+      : <TextInput {...props} ref={input as React.Ref<HTMLInputElement>} list={list}
+          inputMode={node.numeric ? "numeric" : undefined} />}
     {list && <datalist id={list}>{node.suggestions?.map(option => <option key={option} value={option} />)}</datalist>}
   </div>;
 }
@@ -263,7 +267,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
     } as const;
     const action = labels[name as keyof typeof labels];
     if (action) return <Button {...attrs} type="button" disabled={!n.enabled} onClick={tap}
-      startIcon={<Icon name={action[1]} />}>{action[0]}</Button>;
+      leftSection={<Icon name={action[1]} />}>{action[0]}</Button>;
   }
   switch (n.kind) {
     case "group": {
@@ -280,7 +284,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         return <section className="fieldSettingCard" aria-label={fieldLabel}>
           <div className="fieldSettingHeading">
             <div><b>{fieldLabel}</b><small>{[order ? `${order}번째` : "", status].filter(Boolean).join(" · ")}</small></div>
-            {enabled && <input className="privacyFormSwitch" type="checkbox" role="switch"
+            {enabled && <Switch size="md" role="switch"
               aria-label={`${fieldLabel} 표시`} checked={Boolean(enabled.value)} disabled={!enabled.enabled}
               onChange={() => send(enabled, "tap")} />}
           </div>
@@ -410,11 +414,11 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         return n.value ? <span {...attrs}>선택됨</span> : null;
       const radio = renderer.screen === "WatermarkSettings" && /^rb(Top|Bottom|Left|Right)$/.test(name);
       const toggle = setting && /^switch/.test(name);
+      if (toggle) return <Switch {...attrs} role="switch" className="check" label={n.text} labelPosition="left"
+        aria-label={caption || "사용 여부"} checked={Boolean(n.value)} disabled={!n.enabled} onChange={tap} size="md" />;
       return <label {...attrs} className={classes("check", radio && "positionChoice")}>
         <input type={radio ? "radio" : "checkbox"}
           name={radio ? (/Top|Bottom/.test(name) ? "vertical" : "horizontal") : undefined}
-          role={toggle ? "switch" : undefined}
-          className={toggle ? "privacyFormSwitch" : undefined}
           checked={Boolean(n.value)} disabled={!n.enabled}
           aria-label={caption || "사용 여부"} onChange={tap} />
         {n.text}
@@ -462,8 +466,10 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
     }
     default:
       return (
-        <button
+        <Button
           {...attrs}
+          variant="default"
+          leftSection={actionIcon && <Icon name={actionIcon} />}
           type="button"
           aria-label={n.label || undefined}
           disabled={!n.enabled}
@@ -482,9 +488,8 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
               : tap
           }
         >
-          {actionIcon && <Icon name={actionIcon} />}
           {name === "btnAddField" ? buttonText.replace(/^\+\s*/, "") : buttonText}
-        </button>
+        </Button>
       );
   }
 }
@@ -499,7 +504,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   const dates = byName.get("tvDetailDate")?.text?.split("\n").filter(Boolean) ?? [];
   return <article className="recordDetail">
     {control("ivDetailImage")}
-    <section className="detailMetadata" aria-label="기록 정보">
+    <Paper component="section" className="detailMetadata" aria-label="기록 정보">
       <div className="detailSite"><Icon name="sites" />{control("tvDetailTitle")}</div>
       {dates.length > 0 && <dl className="detailDates">
         {dates.map((row, index) => {
@@ -511,7 +516,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
         })}
       </dl>}
       {showLocation && control("tvDetailLocation")}
-    </section>
+    </Paper>
     <section className="detailBody" aria-label="작업 정보">
       {(["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"] as const).map(name => {
         const icons = { layoutDesc: "records", layoutDetailLocation: "location", layoutMemo: "edit", containerExtraFields: "fields" } as const;
@@ -656,7 +661,7 @@ function FormPage() {
     },
   };
   return (
-    <>
+    <UiProvider mode={model?.theme} systemDark={model?.systemDark}>
       <header className={writing ? "composerHeader" : settingsScreen ? "settingsFormBar" : undefined}>
         <button
           type="button"
@@ -695,7 +700,7 @@ function FormPage() {
           삭제
         </button>
       </dialog>
-    </>
+    </UiProvider>
   );
 }
 createRoot(document.querySelector("#app")!).render(<FormPage />);

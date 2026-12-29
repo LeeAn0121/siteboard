@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { build, transform } from "esbuild";
-import { readFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 
 const pages = ["index", "forms"] as const;
 type Page = (typeof pages)[number];
@@ -14,7 +14,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-37" />
+        <meta name="siteboard-release" content="web-38" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -44,12 +44,15 @@ async function buildPage(name: Page) {
     write: false,
   });
 
-  const [appearance, css, fontScript] = await Promise.all([
+  const components = ["global", "UnstyledButton", "Input", "Button", "Paper", "InlineInput", "Switch"];
+  if (name === "index") components.push("Badge");
+  const [appearance, css, fontScript, componentStyles] = await Promise.all([
     readFile("src/appearance.css", "utf8"),
     readFile(`src/${name}.css`, "utf8"),
     loadFont(),
+    Promise.all(components.map(component => readFile(`node_modules/@mantine/core/styles/${component}.css`, "utf8"))),
   ]);
-  const styles = await transform(`${appearance}\n${css}`, { loader: "css", minify: true, target: "chrome105" });
+  const styles = await transform(`${componentStyles.join("\n")}\n${appearance}\n${css}`, { loader: "css", minify: true, target: "chrome105" });
   const markup = renderToStaticMarkup(
     <Document page={name} styles={styles.code} script={fontScript + script.text.replace(/<\/script/gi, "<\\/script")} />,
   );
@@ -65,12 +68,13 @@ async function buildPage(name: Page) {
 
 // Offline WebViews receive the Pretendard subset and its license in each HTML file.
 async function loadFont() {
-  const [font, license, iconLicense] = await Promise.all([
+  const [font, license, iconLicense, mantineLicense] = await Promise.all([
     readFile("src/fonts/SiteboardUI.woff2"),
     readFile("src/fonts/Pretendard-OFL.txt", "utf8"),
     readFile("node_modules/@tabler/icons-react/LICENSE", "utf8"),
+    readFile("node_modules/@mantine/core/LICENSE", "utf8"),
   ]);
-  return `/* ${[license, iconLicense].join("\n").replace(/\*\//g, "* /")} */
+  return `/* ${[license, iconLicense, mantineLicense].join("\n").replace(/\*\//g, "* /")} */
 if (window.FontFace) {
   const bytes = Uint8Array.from(atob("${font.toString('base64')}"), c => c.charCodeAt(0));
   document.fonts.add(new FontFace("Siteboard UI", bytes, { display: "swap" }));
@@ -78,7 +82,10 @@ if (window.FontFace) {
 `;
 }
 
-Promise.all(pages.map(buildPage)).catch((error: unknown) => {
+Promise.all([
+  ...pages.map(buildPage),
+  copyFile("node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2", "web/PretendardVariable.woff2"),
+]).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });
