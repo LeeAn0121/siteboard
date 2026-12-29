@@ -646,3 +646,41 @@ main:not(.composer) .mantine-Button-label {white-space:normal;overflow-wrap:anyw
 main .mantine-Switch-root .mantine-Switch-input {width:1px;height:1px;min-width:0;min-height:0;padding:0}
 .settingsForm .horizontal>.mantine-Switch-root {flex:none}
 .settingsForm .fieldSettingHeading .mantine-Switch-root {margin-left:auto}
+
+/* Record entry, keyboard navigation and review */
+html {scroll-padding-block:84px 148px}
+.progressSteps {list-style:none;display:flex;align-items:center;gap:8px;padding:0;margin:2px 4px 14px;grid-column:1/-1}
+.progressSteps li {display:flex;flex:1;align-items:center;gap:6px;font-size:.86rem;font-weight:600;color:var(--muted)}
+.progressSteps li:last-child {flex:0 0 auto}
+.progressSteps li:not(:last-child):after {content:"";height:1px;flex:1;background:var(--line)}
+.progressSteps span {font-size:.78rem;display:grid;place-items:center;height:24px;width:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line)}
+.progressSteps [aria-current] {color:var(--brand)}
+.progressSteps [aria-current] span {background:var(--brand);color:var(--on-brand);border-color:transparent}
+.composer .composerField .mantine-Input-input {font-size:1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.composer .composerField .mantine-Input-input:focus {box-shadow:0 0 0 3px var(--soft)}
+.composer .composerField .mantine-Input-input::placeholder {color:var(--muted)}
+.composer .composerField {padding:4px 0}
+.composer .composerPanel {padding-block:14px}
+.composer .composerHeading {margin-bottom:4px}
+.finishTyping {display:none}
+[data-keyboard] .finishTyping {display:block;position:fixed;right:12px;bottom:8px;z-index:5;min-height:44px;background:var(--brand);color:var(--on-brand);border:none;padding:0 16px;border-radius:12px}
+[data-keyboard] main.composer {padding-bottom:76px}
+.recordDetail .detailBody h2 {font-size:1rem;margin:0 0 6px}
+.recordDetail .detailDates dd {overflow-wrap:anywhere}
+.recordDetail .recordTools {flex-wrap:wrap}
+.recordDetail .recordBar button {min-height:50px;border-radius:14px}
+.settingsForm .mantine-Switch-labelWrapper {min-width:0}
+.settingsForm .fieldSettingCard,.settingsForm .templateCard {overflow-wrap:anywhere}
+.settingsForm .templateCard .horizontal,.settingsForm .fieldSettingActions {flex-wrap:wrap}
+.settingsForm .fieldSettingActions button,.settingsForm .templateCard button {min-height:46px;min-width:46px}
+@media(max-width:355px) {
+  .progressSteps {margin-inline:0;gap:5px}
+  .progressSteps li {gap:4px;font-size:.82rem}
+  .progressSteps span {height:21px;width:21px}
+}
+@media(min-width:900px) {
+  main[data-screen=Detail],main.composer:has(.composerPhoto) {max-width:1120px}
+  .composer:has(.composerPhoto),.recordDetail:has([data-name=ivDetailImage]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .recordDetail>[data-name=ivDetailImage] {grid-row:1/4}
+  .recordDetail:has(>[data-name=ivDetailImage]) :is(.detailBody,.recordTools) {grid-column:2}
+}

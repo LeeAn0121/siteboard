@@ -553,3 +553,115 @@ main :is(button,a,input,select,summary) {scroll-margin-block:72px 156px}
 .projectOverview p,.projectOverview .link {color:#eef3ff}
 @media(min-width:650px){.workLog .item {border-radius:16px;border:1px solid var(--line)}}
 @media(max-width:390px){.recordTools:has(>:nth-child(4)) svg {padding:4px;width:19px;height:19px}}
+
+/* Workspace navigation and record reading */
+main:focus {outline:none}
+html {scroll-padding-block:18px 150px}
+.railBrand {display:none}
+.workspaceBar .brandWordmark {min-height:44px}
+.workspaceBar .source {font-size:.8rem;color:var(--brand);font-weight:650;background:var(--soft);border-radius:8px;padding:5px 8px;white-space:nowrap}
+.workspaceBar:has(.source) {display:grid;grid-template-columns:auto 1fr auto}
+.workspaceBar .source {justify-self:start}
+.workspaceBar .dataToggle {padding-inline:4px}
+.siteStats {display:flex;gap:10px;justify-content:space-between;margin:14px 0;padding:0 6px}
+.siteStats div {flex:1}
+.siteStats div+div {border-inline-start:1px solid var(--line);padding-left:12px}
+.siteStats div:last-child {flex:none}
+.siteStats dt {color:var(--muted);font-size:.82rem}
+.siteStats dd {font-weight:680;font-size:1rem;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.detailNav,.detailNav>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.detailNav {margin-bottom:16px}
+.detailNav button {width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;color:var(--brand);background:var(--surface)}
+.detailNav button:disabled {color:var(--muted);opacity:.5}
+.reader>.hero {object-fit:contain;max-height:68vh;aspect-ratio:auto;width:100%;background:var(--surface);border-radius:16px}
+.reader section {min-width:0}
+.reader .recordFacts {border:1px solid var(--line)}
+main[data-web]:not(:has(.dock)) {padding-bottom:96px}
+main[data-web] .siteChoice {display:block}
+main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-height:48px}
+.activeFilters button {min-height:44px}
+.siteSummary .siteCover {min-height:clamp(178px,49vw,306px)}
+.siteSummary .coverText {text-shadow:0 1px 5px #0009}
+.siteSummary .siteActions>a {min-height:68px}
+.siteSummary .siteActions,.siteSummary .siteStats+.siteActions {margin-top:10px}
+.workLogHeading a,.dayActions .link {min-height:44px}
+.galleryDay .dayActions {flex-wrap:wrap}
+@media(max-width:410px) {
+  .workspaceBar:has(.source) {padding-inline:14px;gap:5px}
+  .workspaceBar:has(.source) .brandWordmark {font-size:1rem;gap:5px}
+  .workspaceBar:has(.source) .brandWordmark span {width:30px;height:30px}
+  .dataToggle svg:first-child {display:none}
+  .workspaceBar .source {font-size:.75rem;padding:4px 6px}
+  .workspaceBar .dataToggle {font-size:.83rem;gap:2px}
+  .siteStats div+div {padding-left:9px}
+  .siteStats dd {font-size:.94rem}
+}
+@media(max-width:355px) {
+  .workspaceBar:has(.source) .brandWordmark span {display:none}
+  .siteStats {padding:0;gap:6px}
+  .siteStats div:last-child {flex:1.45}
+  .siteStats dd {font-size:.88rem}
+}
+@media(hover:hover) {
+  :is(.workLog .item,.galleryDay .tile,.siteEntry,.siteActions a,.formShortcuts a,.tabs button):hover {background:var(--soft);color:var(--brand)}
+  .siteCover:hover i {background:var(--brand)}
+}
+@media(min-width:960px) {
+  html {scroll-padding-bottom:100px}
+  #app {--rail:clamp(185px,17vw,250px);padding-inline-start:var(--rail)}
+  #app .tabs {inset:0 auto 0 0;width:var(--rail);height:100dvh;flex-direction:column;gap:6px;padding:24px 16px;background:var(--surface);border:0;border-right:1px solid var(--line);box-shadow:none}
+  .tabs .railBrand {display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;padding:0 10px 26px;letter-spacing:-.05em}
+  .tabs .railBrand svg {margin:0;background:#3956ce;color:white;border-radius:12px;width:38px;height:38px;padding:7px}
+  #app .tabs button {display:flex;align-items:center;justify-content:flex-start;flex:none;min-height:52px;border-radius:12px;padding:0 16px;gap:14px;font-size:1rem}
+  #app .tabs .tabIcon {width:24px}
+  #app .tabs button[aria-current] {background:var(--soft)}
+  #app .workspaceBar,#app main {max-width:1240px;padding-inline:clamp(26px,3vw,52px)}
+  #app .workspaceBar {height:80px;display:flex;justify-content:end}
+  #app .workspaceBar .source {margin-right:auto;padding:7px 12px}
+  #app .brandWordmark {display:none}
+  #app main {padding-bottom:112px}
+  #app main:not([data-web]):not([data-screen=home]) {padding-top:36px}
+  #app main:not(:has(.dock)) {padding-bottom:48px}
+  #app .dock {left:var(--rail);bottom:0;max-width:none;justify-content:center;padding:16px 36px;background:var(--surface);border-top:1px solid var(--line)}
+  #app .dock .action {max-width:320px}
+  main[data-screen=home]:has(.workLog) {display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:0 30px;align-items:start}
+  .siteSummary {grid-column:1}
+  .draftStatus {grid-column:1}
+  main .workLog {grid-column:2;grid-row:1;display:block;margin-top:0}
+  main .workLog .item {margin-bottom:12px;min-height:94px}
+  main .workLogHeading,.siteSummary .siteIntro {min-height:64px;margin:0;padding:0}
+  .siteSummary .siteCover {min-height:clamp(270px,26vw,390px)}
+  .siteStats {margin-block:22px}
+  .siteSummary .siteActions>a {flex-direction:column;gap:6px}
+  .csvToolbar {grid-column:1/-1}
+  .recordSearch {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end;gap:18px}
+  .recordSearch .searchFilters {margin:0}
+  .recordSearch:has(input[type=date]) {align-items:start}
+  .recordSearch .workspaceSearch {margin:0}
+  .galleryDay .photoResults {grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .galleryDay .tile:only-child {max-width:565px}
+  .galleryDay .tile:not(:only-child) :is(img,.photoFallback) {aspect-ratio:4/3}
+  .reader:has(>.hero) {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+  .reader h2 {margin-top:0}
+  .list:has(.siteEntry) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:none}
+  .list .siteEntry {border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px}
+  #app .settingsPage {max-width:900px}
+  .settingsPage .settingsIntro {display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .settingsIntro .workspaceSearch {flex:0 1 360px}
+}
+.siteStats div:last-child {flex:1}
+.recordsTitle .csvDownload {margin-left:auto;color:var(--brand);background:transparent;font-size:.9rem;padding-inline:4px;gap:5px}
+.workspaceSearch input::-webkit-search-cancel-button {display:none}
+@media(max-width:355px){
+ .recordsTitle .csvDownload {font-size:.8rem}
+ .recordsTitle .csvDownload svg {display:none}
+ .recordsTitle {flex-wrap:wrap}
+}
+
+.sheetPager {display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0;color:var(--muted);font-size:.9rem}
+.sheetPager button {height:44px;width:44px;border:0;border-radius:12px;background:var(--soft);color:var(--brand);display:grid;place-items:center}
+.sheetPager button:disabled {opacity:.45}
+@media(max-height:740px) {
+ .pdfDialog .pdfSheet {width:min(100%,36vh);margin:auto}
+ .pdfDialog .pdfSheet h3 {font-size:1rem}
+}

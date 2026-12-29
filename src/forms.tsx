@@ -199,6 +199,14 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
   const fieldName = label.replace(/ · (필수|선택)$/, "");
   const props = {
     id: fieldId, defaultValue: value, required, disabled: !node.enabled,
+    enterKeyHint: node.lines ? "enter" as const : "next" as const,
+    onKeyDown: (event:React.KeyboardEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
+      if(node.lines || event.key!=="Enter" || event.nativeEvent.isComposing) return;
+      event.preventDefault();
+      const fields=Array.from(document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>(".composerField :is(input,textarea):enabled")).filter(el=>el.offsetHeight>0);
+      const next=fields[fields.indexOf(event.currentTarget)+1];
+      if(next) next.focus(); else event.currentTarget.blur();
+    },
     error: node.error || undefined, size: "md", variant: "filled",
     placeholder: label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint,
     onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -505,7 +513,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   return <article className="recordDetail">
     {control("ivDetailImage")}
     <Paper component="section" className="detailMetadata" aria-label="기록 정보">
-      <div className="detailSite"><Icon name="sites" />{control("tvDetailTitle")}</div>
+      <div role="heading" aria-level={2} className="detailSite"><Icon name="sites" />{control("tvDetailTitle")}</div>
       {dates.length > 0 && <dl className="detailDates">
         {dates.map((row, index) => {
           const delimiter = row.indexOf(" · ");
@@ -518,6 +526,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
       {showLocation && control("tvDetailLocation")}
     </Paper>
     <section className="detailBody" aria-label="작업 정보">
+      <h2>작업 정보</h2>
       {(["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"] as const).map(name => {
         const icons = { layoutDesc: "records", layoutDetailLocation: "location", layoutMemo: "edit", containerExtraFields: "fields" } as const;
         return byName.has(name) && <div className="detailField" key={name}><Icon name={icons[name]} />{control(name)}</div>;
@@ -541,6 +550,10 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
   return (
     <>
+      <ol className="progressSteps" aria-label="기록 작성 순서">
+        {["기록 정보","사진 선택","저장"].map((text,i)=>
+          <li key={text} aria-current={i===(save?.enabled?2:photo?1:0)?"step":undefined}><span>{i+1}</span>{text}</li>)}
+      </ol>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
           <h2 id="fields-heading"><Icon name="edit" />기록 정보</h2>
@@ -675,6 +688,9 @@ function FormPage() {
         {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
+      {writing && <button className="finishTyping" type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{
+        if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }}>입력 완료</button>}
       <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
           : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
