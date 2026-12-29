@@ -244,9 +244,14 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
     );
   const actions = {
     btnCamera: "camera", btnGallery: "gallery", btnEdit: "edit", btnDelete: "delete",
+    btnAgree: "check", btnAddField: "add", btnRename: "edit", btnSaveFolder: "check",
+    btnOpenOriginal: "gallery", btnSaveInspection: "check", btnOpenInspectionCalendar: "date",
+    btnSaveSettings: "check", btnUpload: "backup", btnSignIn: "cloud",
+    btnDriveExportSettings: "backup", btnDriveImportSettings: "cloud",
     btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
   } as const;
   const actionIcon = actions[name as keyof typeof actions];
+  const buttonText = n.text || caption || "선택";
   if (renderer.screen === "Sub" || renderer.screen === "BatchEdit") {
     const labels = {
       btnCamera: [n.text || "사진 촬영", "camera"],
@@ -355,10 +360,14 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       );
     }
     case "text": {
+      if (name === "tvTemplateEmpty" || name === "tvNoBackups" || name === "tvInspectionEmpty") {
+        const icon = name === "tvTemplateEmpty" ? "templates" : name === "tvNoBackups" ? "cloud" : "date";
+        return <div {...attrs} className="emptyCollection"><Icon name={icon} /><p>{n.text}</p></div>;
+      }
       const translated = renderer.screen === "WatermarkSettings" ? watermarkSections[n.text || ""] : undefined;
       if (!n.text || (renderer.screen === "FieldSettings" && n.text === "입력 항목 설정") ||
           (renderer.screen === "WatermarkSettings" && n.text === "워터마크 상세 설정") ||
-          (!translated && (n.text === "PRO" && setting || /^[A-Z][A-Z &·]{3,}$/.test(n.text)))) return null;
+          (!translated && (n.text === "PRO" && setting || (!name && renderer.screen !== "Detail" && /^[A-Z][A-Z &·]{3,}$/.test(n.text))))) return null;
       const text = translated || (
         renderer.screen === "FieldSettings"
           ? n.text.replace(
@@ -460,7 +469,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           disabled={!n.enabled}
           className={classes(
             n.kind === "imageButton" && "iconBtn",
-            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule|btnSaveSettings|btnExportCsv/.test(
+            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule|btnSaveSettings|btnExportCsv|btnSaveInspection/.test(
               name,
             ) && "primary",
             ((renderer.screen === "TemplateManager" && n.text === "템플릿 만들기") ||
@@ -474,7 +483,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           }
         >
           {actionIcon && <Icon name={actionIcon} />}
-          {n.text || caption || "선택"}
+          {name === "btnAddField" ? buttonText.replace(/^\+\s*/, "") : buttonText}
         </button>
       );
   }
@@ -491,7 +500,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
   return <article className="recordDetail">
     {control("ivDetailImage")}
     <section className="detailMetadata" aria-label="기록 정보">
-      {control("tvDetailTitle")}
+      <div className="detailSite"><Icon name="sites" />{control("tvDetailTitle")}</div>
       {dates.length > 0 && <dl className="detailDates">
         {dates.map((row, index) => {
           const delimiter = row.indexOf(" · ");
@@ -503,7 +512,12 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
       </dl>}
       {showLocation && control("tvDetailLocation")}
     </section>
-    {["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"].map(name => <div className="detailField" key={name}>{control(name)}</div>)}
+    <section className="detailBody" aria-label="작업 정보">
+      {(["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"] as const).map(name => {
+        const icons = { layoutDesc: "records", layoutDetailLocation: "location", layoutMemo: "edit", containerExtraFields: "fields" } as const;
+        return byName.has(name) && <div className="detailField" key={name}><Icon name={icons[name]} />{control(name)}</div>;
+      })}
+    </section>
     {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) && <details className="detailOptions">
       <summary>원본 및 기록 관리 <Icon name="down" /></summary>
       <div className="recordTools">{control("btnOpenOriginal")}{control("btnDelete")}</div>
@@ -659,7 +673,10 @@ function FormPage() {
           onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
       </header>
       <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
-        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} /> : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} /> : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} /> : nodes.map((node) => (
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
+          : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
+          : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} />
+          : nodes.map((node) => (
           <Control key={node.key} node={node} renderer={renderer} />
         ))}
       </main>

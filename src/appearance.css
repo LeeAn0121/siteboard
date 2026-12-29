@@ -1,25 +1,25 @@
 :root {
   color-scheme: light;
-  --ink: #162139;
-  --muted: #556171;
-  --brand: #2148d2;
+  --ink: #14263d;
+  --muted: #52667b;
+  --brand: #006457;
   --on-brand: #ffffff;
-  --canvas: #f4f5f7;
+  --canvas: #f3f6f7;
   --surface: #ffffff;
-  --soft: #e9eefb;
-  --line: #dbe1e8;
+  --soft: #dcf4ec;
+  --line: #dee7e8;
   --danger: #ad2831;
 }
 :root[data-appearance="dark"] {
   color-scheme: dark;
   --ink: #f3f5f8;
   --muted: #b0bccb;
-  --brand: #afc5ff;
-  --on-brand: #1c2457;
-  --canvas: #131622;
-  --surface: #1e2231;
-  --soft: #2a3158;
-  --line: #384250;
+  --brand: #64e3c3;
+  --on-brand: #063a33;
+  --canvas: #101a22;
+  --surface: #1a2833;
+  --soft: #153d39;
+  --line: #304450;
   --danger: #ffadb4;
 }
 @media (prefers-color-scheme: dark) {
@@ -27,17 +27,17 @@
     color-scheme: dark;
     --ink: #f3f5f8;
     --muted: #b0bccb;
-    --brand: #afc5ff;
-    --on-brand: #1c2457;
-    --canvas: #131622;
-    --surface: #1e2231;
-    --soft: #2a3158;
-    --line: #384250;
+    --brand: #64e3c3;
+    --on-brand: #063a33;
+    --canvas: #101a22;
+    --surface: #1a2833;
+    --soft: #153d39;
+    --line: #304450;
     --danger: #ffadb4;
   }
 }
 
-:root {--system-font:"Siteboard UI",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:12px;--button-radius:10px}
+:root {--system-font:"Siteboard UI",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:20px;--button-radius:14px}
 
 
 :root {
@@ -45,6 +45,22 @@
   --header-surface:#25295a;
   --header-highlight:#3f4aa0;
   --subtle-border:color-mix(in srgb,var(--line) 82%,transparent);
-  --surface-shadow:0 10px 26px #2227570d;
+  --surface-shadow:0 5px 18px #183c430a;
 }
 :root[data-appearance="dark"] {--header-surface:#303872;--header-highlight:#454d9c;--surface-shadow:none}
+
+body {letter-spacing:-.018em}
+button, a, input, select, textarea, summary {touch-action:manipulation}
+button, a, summary {-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled), a:active, summary:active {filter:brightness(.94)}
+svg.tabler-icon {flex:none;vertical-align:middle}
+dialog::backdrop {background:#081b2c80}
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open] {animation:sheet-in .17s ease-out}
+  @keyframes sheet-in {from {opacity:0;transform:translateY(12px)}}
+}
+:root {--tool-ink:#6246ba;--tool-soft:#f1edff;--data-ink:#1a5eb7;--data-soft:#e6f0ff;--pdf-ink:#b14c28}
+:root[data-appearance=dark] {--tool-ink:#cfbbff;--tool-soft:#362e56;--data-ink:#99c5ff;--data-soft:#1a3757;--pdf-ink:#ffb08a}
+@media(prefers-color-scheme:dark){
+  :root[data-appearance=system] {--tool-ink:#cfbbff;--tool-soft:#362e56;--data-ink:#99c5ff;--data-soft:#1a3757;--pdf-ink:#ffb08a}
+}
