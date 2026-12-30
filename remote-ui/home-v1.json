@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "notebook": {
+    "sections": ["photo", "recent"],
+    "recentCount": 2,
+    "action": "사진으로 기록",
+    "accent": "indigo"
+  },
+  "journal": {
+    "columns": 2,
+    "action": "새 사진 기록",
+    "accent": "forest"
+  },
+  "inspection": {
+    "sections": ["due", "upcoming"],
+    "upcomingCount": 3,
+    "action": "사진으로 점검 기록",
+    "accent": "blue"
+  }
+}
