@@ -258,7 +258,7 @@ function Finder({data,value,setValue}:{data:Data;value:string;setValue:(s:string
   const commands=[
     ["현장 관리", "#sites","현장 등록 수정"],
     ["설정","#settings","환경 설정"],
-    ["화면 모드","#settings?panel=display","테마 다크 라이트 시스템 자동"],
+    ["화면 모드",browserMode?"#settings":"#settings?panel=display","테마 다크 라이트 시스템 자동"],
     ["휴지통","#trash","삭제 사진 복구"],
     ["Google Drive",browserMode?"#drive":href("cloud"),"구글 드라이브 백업 복원"],
     ...(!browserMode && version>=2 ? [
@@ -288,6 +288,62 @@ function Finder({data,value,setValue}:{data:Data;value:string;setValue:(s:string
   </div>;
 }
 
+type Shortcut={id:string;label:string;url:string;icon:React.ComponentProps<typeof Icon>["name"]};
+const shortcutKey="siteboard.shortcuts.v1";
+function Shortcuts({data,site,recordsHref,hasPosts}:{data:Data;site:string;recordsHref:string;hasPosts:boolean}){
+  const version=data.webFeatures??0;
+  const menu:Shortcut[]=[];
+  const add=(id:string,label:string,url:string,icon:Shortcut["icon"])=>menu.push({id,label,url,icon});
+  if(!browserMode && site && version>=8)add("photo","사진 등록",href("importPhoto",{site}),"importPhoto");
+  if(hasPosts && !data.csvColumns && version>=6)add("pdf","사진대지",recordsHref+"&select=pdf","pdf");
+  if(!browserMode)add("schedule","점검 일정",href("schedule"),"date");
+  add("drive","Drive",browserMode?"#drive":href("cloud"),"cloud");
+  if(!browserMode && version>=9 && site)add("album","자동 등록",href("importSiteboardAlbum",{site}),"albumScan");
+  if(!browserMode && version>=2){
+    add("template","템플릿",href("templates"),"templates");
+    add("watermark","워터마크",href("watermark"),"watermark");
+    add("fields","입력 항목",href("fields"),"fields");
+  }
+  if(browserMode || version>=3)add("trash","휴지통","#trash","delete");
+  if(site)add("records","현장 기록",recordsHref,"records");
+  if(version>=2)add("mode","화면 모드",browserMode?"#settings":"#settings?panel=display","appearance");
+  const [saved,setSaved]=useState<string[]>(()=>{
+    try{
+      const ids:unknown=JSON.parse(localStorage.getItem(shortcutKey)||"null");
+      return Array.isArray(ids)?Array.from(new Set(ids.filter(id=>typeof id==="string"))).slice(0,3):[];
+    }catch{return []}
+  });
+  const chosen=saved.map(id=>menu.find(item=>item.id===id)).filter((item):item is Shortcut=>!!item);
+  const active=[...chosen,...menu.filter(item=>!chosen.includes(item))].slice(0,3);
+  const [draft,setDraft]=useState<string[]>([]);
+  const [failed,setFailed]=useState(false);
+  const dialog=useRef<HTMLDialogElement>(null);
+  return <>
+    <nav className="siteActions" aria-label="바로가기">
+      {active.map(({id,url,icon,label})=><a key={id} href={url} className={id==="photo"?"importShortcut":id==="schedule"?"scheduleShortcut":undefined}><Icon name={icon}/>{label}</a>)}
+      <button className="customize" aria-haspopup="dialog" onClick={()=>{
+        setDraft(active.map(item=>item.id));setFailed(false);dialog.current?.showModal();dialog.current?.scrollTo(0,0)
+      }}><Icon name="fields"/>편집</button>
+    </nav>
+    <dialog className="siteDialog shortcuts" ref={dialog} aria-labelledby="shortcuts-title">
+      <div className="row"><h2 id="shortcuts-title">홈 바로가기</h2><button className="link" aria-label="닫기" onClick={()=>dialog.current?.close()}><Icon name="close"/></button></div>
+      <p role="status">{draft.length===3?"먼저 바꿀 항목을 눌러 해제하세요.":"선택한 순서대로 표시해요."} {draft.length} / 3개</p>
+      <div className="shortcutGrid">{menu.map(({id,icon,label})=>{
+        const index=draft.indexOf(id);
+        return <button key={id} aria-pressed={index>=0} disabled={index<0 && draft.length===3} onClick={()=>setDraft(index<0?[...draft,id]:draft.filter(v=>v!==id))}>
+          <Icon name={icon}/>{label}{index>=0 && <b>{index+1}</b>}
+        </button>
+      })}</div>
+      {failed && <p role="alert">저장 공간을 사용할 수 없습니다.</p>}
+      <footer><button onClick={()=>setDraft(menu.slice(0,3).map(item=>item.id))}>기본값</button>
+        <button className="action primary" disabled={draft.length!==3} onClick={()=>{
+          try{localStorage.setItem(shortcutKey,JSON.stringify(draft));setSaved(draft);dialog.current?.close()}
+          catch{setFailed(true)}
+        }}>3개 저장</button></footer>
+    </dialog>
+  </>;
+}
+
 function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; finder:ReactNode }) {
   const names = siteNames(data);
   const site = names.includes(data.site) ? data.site : names[0] ?? "";
@@ -295,7 +351,9 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
   const meta = data.meta?.find(item => item.title === site);
   const recordsHref = imported ? "#records?scope=current" : "#records?site=" + encodeURIComponent(site);
   const [featured,...recent] = posts;
-  const [compact,setCompact]=useState(false);
+  const [compact,setCompact]=useState(()=>{
+    try{return localStorage.getItem("siteboard.recent")==="list"}catch{return false}
+  });
   const weekStart = localDay(-6), today = localDay(0);
   const version = data.webFeatures ?? 0;
   const next = !browserMode && data.schedule?.find(entry => entry.site === site);
@@ -304,7 +362,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
     <section className="siteSummary" aria-label="현재 현장">
       <div className="siteOverview">
         <div className="row siteIntro">
-        {featured && !featured.csvRow && <div className="siteThumbnail"><Photo post={featured} decorative/></div>}
+        {featured && !featured.csvRow && <div className="siteThumbnail" aria-hidden="true"><Photo post={featured} hero decorative/></div>}
         <div className="siteLabel">
           <small><Icon name="sites"/> {meta?.favorite ? "즐겨찾는 현장" : "현재 현장"}{meta?.status && " · "+meta.status}</small>
           {site ? <a className="siteButton" href="#sites" aria-label={site+" 현장 전환"}><b>{site}</b><Icon name="down"/></a> : <h1>현장을 등록하세요</h1>}
@@ -324,19 +382,17 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
       </Paper> : <div className="emptyStart"><Icon name="camera"/><h2>{site ? "첫 기록을 남겨보세요" : "아직 현장이 없어요"}</h2>
         <p>{browserMode ? "기록을 불러오거나 다른 현장을 선택하세요." : "현장과 작업 내용을 입력하고 사진을 추가하세요."}</p></div>}
       </div>
-      <nav className="siteActions" aria-label="바로가기">
-        {!featured && site && <a href={recordsHref}><Icon name="records"/>현장 기록</a>}
-        {site && !browserMode && version>=8 && <Action action="importPhoto" args={{site}} className="importShortcut"><Icon name="importPhoto"/>사진 등록</Action>}
-        {featured && !data.csvColumns && version>=6 && <a href={recordsHref+"&select=pdf"}><Icon name="pdf"/>사진대지</a>}
-        {browserMode ? <a href="#drive"><Icon name="cloud"/>Drive</a> : <Action action="schedule" className="scheduleShortcut"><Icon name="date"/>점검 일정</Action>}
-      </nav>
+      <Shortcuts data={data} site={site} recordsHref={recordsHref} hasPosts={!!featured}/>
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">작성 중인 기록이 있어요.</p>}
       {next && <Action className="inspection" action="calendar"><Icon name="date"/><span><small>다음 점검 · {next.date}</small><b>{next.note || site}</b></span><Icon name="right"/></Action>}
     </section>
     {featured && <section className="workLog" aria-labelledby="work-log-heading">
       <div className="row workLogHeading">
         <h2 id="work-log-heading">최근 작업</h2>
-        <button className="link" onClick={()=>setCompact(!compact)}>{compact?"사진 보기":"목록 보기"}</button>
+        <button className="link" onClick={()=>{
+          try{localStorage.setItem("siteboard.recent",compact?"photos":"list")}catch{}
+          setCompact(!compact)
+        }}>{compact?"사진 보기":"목록 보기"}</button>
       </div>
       <div className={compact?"list recentList":"recentGallery"}>
         {[featured,...recent.slice(0,5)].map((post,index) =>
@@ -348,7 +404,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
   </>;
 }
 
-function Sites({ data, openSite,editSite }: { data: Data; editSite?:(site:string)=>void; openSite?: (site: string, records?: boolean) => void }) {
+function Sites({ data, openSite,editSite,compose }: { data: Data; compose?:(site:string)=>void; editSite?:(site:string)=>void; openSite?: (site: string, records?: boolean) => void }) {
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("");
   const [sort,setSort]=useState(()=>{
@@ -381,11 +437,12 @@ function Sites({ data, openSite,editSite }: { data: Data; editSite?:(site:string
         <option value="name">이름순</option><option value="count">기록 많은 순</option>
       </select>
     </div>}
-    <div className="siteCount row"><span role="status">{query || filter ? "검색 결과 "+found.length+"곳" : "현장 선택"}</span>
-      {!browserMode && <Action action="calendar" className="link"><Icon name="date"/>점검 달력</Action>}
+    <div className="siteCount row">
+      <span role="status">{query || filter ? "검색 결과 "+found.length+"곳" : "현장 선택"}</span>
+      {query || filter ? !!found.length && <span className="filterFeedback">
+        <button className="link" onClick={()=>{setFilter("");setQuery("")}}>조건 초기화</button>
+      </span> : !browserMode && <Action action="calendar" className="link"><Icon name="date"/>점검 달력</Action>}
     </div>
-    {!!found.length && (query || filter) && <div className="row filterFeedback"><span role="status">검색 결과 {found.length}곳</span>
-      <button className="link" onClick={()=>{setFilter("");setQuery("")}}>조건 초기화</button></div>}
     <section className="siteCollection" aria-label="현장 목록">
       {found.map(site=>{
         const items=records.get(site)??[];
@@ -404,7 +461,9 @@ function Sites({ data, openSite,editSite }: { data: Data; editSite?:(site:string
           </a>
           {next && <Action action="calendar" className="siteNext"><Icon name="date"/>{next.date} · {next.note||"점검"}</Action>}
           <div className="siteOptions">
-            <a href={url} onClick={openSite ? e=>{e.preventDefault();openSite(site,true)} : undefined}><Icon name="records"/>기록 보기</a>
+            {!!items.length && <a href={url} onClick={openSite ? e=>{e.preventDefault();openSite(site,true)} : undefined}><Icon name="records"/>기록 보기</a>}
+            {!browserMode && site && (data.webFeatures??0)>=4 && <Action action="compose" args={{site}}><Icon name="camera"/>기록 작성</Action>}
+            {compose && <button className="writeSite" onClick={()=>compose(site)}><Icon name="camera"/>기록 작성</button>}
             {editSite && <button className="editSite" onClick={()=>editSite(site)}><Icon name="edit"/>이름 변경</button>}
             {!browserMode && <a href={href("site",{site},(data.webFeatures??0)>=2)}><Icon name="settings"/>현장 관리</a>}
           </div>
@@ -807,7 +866,22 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
   const [query, setQuery] = useState("");
   const web = (data.webFeatures ?? 0) >= 2;
   const panel=new URLSearchParams(location.hash.split("?")[1]).get("panel");
-  const [category,setCategory]=useState(browserMode?"":panel==="camera"?"촬영":panel==="display"?"화면":"");
+  const categories=[
+    ["양식","기록 양식","항목 · 템플릿 · 보드","fields"],
+    ["백업","백업과 복원","Drive · 설정 복원","backup"],
+    ["촬영","촬영과 개인정보",data.privacy?.gps_enabled?"위치 기록 켜짐":"위치 기록 꺼짐","camera"],
+    ["점검","점검과 알림","점검 일정 · 달력 · 알림","calendar"],
+    ["화면","화면 모드",appearanceOptions[data.mode]?.label,"appearance"],
+    ["앱 정보","앱과 권한","버전 · 접근 권한","info"]
+  ] as const;
+  const category=browserMode?"":panel==="camera"?"촬영":panel==="display"?"화면":
+    categories.find(([key])=>key===panel)?.[0]||"";
+  const hub=!browserMode && !panel && !query.trim();
+  const back=()=>{if(history.state?.settingsHub)history.back();else location.hash="settings"};
+  const enter=(value:string)=>{
+    location.hash="settings?panel="+encodeURIComponent(value);
+    history.replaceState({settingsHub:true},"",location.href)
+  };
 
   const matches = (terms: string) => (category+" "+query).trim().split(/\s+/).every(word=>contains(terms,word));
   const forms = browserMode ? [] : formOptions.filter(([label, action, sub]) =>
@@ -821,20 +895,27 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
   const showInfo = !browserMode && matches("앱 정보 설치 버전 권한");
   return <>
     <div className="settingsIntro">
-      <h1>설정</h1>{!browserMode && <Search label="설정 항목 검색" value={query} onChange={value=>{setCategory("");setQuery(value)}} />}
+      {panel && !browserMode ? <div className="panelTitle">
+        <button aria-label="설정으로 돌아가기" onClick={back}><Icon name="back"/></button>
+        <h1>{categories.find(([key])=>key===category)?.[1]||"전체 설정"}</h1>
+      </div> : <h1>설정</h1>}
+      {!browserMode && !panel && <Search label="설정 항목 검색" value={query} onChange={setQuery}/>}
     </div>
-    {!browserMode && <nav className="settingCategories" aria-label="설정 분류">
-      {["","양식","백업","촬영","점검","화면"].map(value=><button key={value} aria-pressed={category===value&&!query} onClick={()=>{setQuery("");setCategory(value)}}>{value||"전체"}</button>)}
-    </nav>}
+    {hub ? <nav className="settingsHub" aria-label="설정 분류">
+      {categories.map(([key,title,description,icon])=><button key={key} onClick={()=>key==="앱 정보"?location.assign(href("info")):enter(key)}>
+        <Icon name={icon}/><b>{title}</b><small>{description}</small>
+      </button>)}
+      <button className="seeAll" onClick={()=>enter("all")}>전체 설정 보기<Icon name="right"/></button>
+    </nav> : <>
     {!!forms.length && <section className="settingsGroup">
-      <h2>기록 양식</h2>
+      {!category && <h2>기록 양식</h2>}
       <Paper className="list" role="group" aria-label="기록 양식">
         {forms.map(([label,action,sub,icon]) =>
           <Row key={action} action={action} label={label} sub={sub} icon={icon}/>)}
       </Paper>
     </section>}
     {(showDrive || showBackup) && <section className="settingsGroup" data-group="데이터 관리">
-      <h2>{browserMode ? "연결 및 저장 공간" : "백업 및 복원"}</h2>
+      {!category && <h2>{browserMode ? "연결 및 저장 공간" : "백업 및 복원"}</h2>}
       <div className="list">
         {showDrive && <Row label="Google Drive" sub={browserMode ? "계정 연결 · 백업 기록 보기" : "계정 연결 · 사진과 기록"}
           action={browserMode ? "drive" : "cloud"} web={browserMode} icon="cloud" />}
@@ -842,14 +923,14 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
       </div>
     </section>}
     {(showPrivacy || showAlerts) && <section className="settingsGroup" data-group="앱 환경">
-      <h2>{showPrivacy && showAlerts ? "촬영 및 알림" : showPrivacy ? "촬영 및 개인정보" : "알림"}</h2>
+      {category!=="촬영" && <h2>{showPrivacy && showAlerts ? "촬영 및 알림" : showPrivacy ? "촬영 및 개인정보" : "알림"}</h2>}
       <div className="list">
         {showPrivacy && (web ? <Privacy data={data} onChange={onPrivacy} /> : <Row label="촬영 및 개인정보" action="privacy" icon="privacy" />)}
         {showAlerts && <Row label="알림 설정" action="notifications" icon="notifications" />}
       </div>
     </section>}
     {showMode && <section className="settingsGroup">
-      <h2>화면 모드</h2>
+      {!category && <h2>화면 모드</h2>}
       <Paper className="modeChoices" role="group" aria-label="화면 모드">
         {Object.entries(appearanceOptions).map(([mode, option]) =>
           <a key={mode} href={href("saveTheme", { mode })} aria-current={data.mode === mode || undefined}>
@@ -857,6 +938,7 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
             {option.label}
           </a>)}
       </Paper>
+      {category && <p role="status">{appearanceOptions[data.mode]?.description}</p>}
     </section>}
     {showSchedules && <section className="settingsGroup"><h2>점검 관리</h2>
       <div className="list"><Row action="schedule" label="점검 일정" icon="date"/><Row action="calendar" label="점검 달력" icon="calendar"/></div>
@@ -864,6 +946,7 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     {showInfo && <section className="settingsGroup"><h2>앱 관리</h2><div className="list"><Row label="앱 정보 및 권한" icon="info" action="info" /></div></section>}
     {!forms.length && !showMode && !showPrivacy && !showAlerts && !showDrive && !showBackup && !showSchedules && !showInfo &&
       <Empty>일치하는 설정이 없습니다.</Empty>}
+    </>}
   </>;
 }
 function Trash({items}:{items:NonNullable<Data["trash"]>}) {
@@ -891,7 +974,11 @@ function Project({ data, site }: { data: Data; site: string }) {
       <section className="projectOverview">
         <h1>{site || "현장 기록"}</h1>
         <p>{posts.length}건의 기록 · {meta.status}</p>
-        {!!posts.length && <a className="link" href={`#records?site=${encodeURIComponent(site)}`}>기록 보기 <Icon name="right" /></a>}
+        <div className="projectLinks">
+          {(data.webFeatures??0)>=4 && <Action action="compose" args={{site}}><Icon name="camera"/>기록 작성</Action>}
+          {!!posts.length && <a href={`#records?site=${encodeURIComponent(site)}`}>기록 보기</a>}
+          {!!posts.length && (data.webFeatures??0)>=6 && <a href={`#records?site=${encodeURIComponent(site)}&select=pdf`}>사진대지</a>}
+        </div>
       </section>
       <details className="picker projectSettings" open>
         <summary><Icon name="settings" />현장 설정<Icon name="down" /></summary>
@@ -1228,7 +1315,7 @@ function Workspace() {
       Array.from(document.querySelectorAll<HTMLAnchorElement>("main a"))
         .find(link => link.getAttribute("href") === history.state.recordLink)?.focus({ preventScroll: true });
     }
-  }, [route, ready]);
+  }, [route, ready,route==="settings"?params:""]);
   function setPrivacy(field: string, value: boolean) {
     if (browserMode) {
       setData(current => current && ({ ...current, privacy: { ...current.privacy, [field]: value } }));
@@ -1270,7 +1357,7 @@ function Workspace() {
         break;
       }
       case "sites":
-        content = <Sites data={displayedData} editSite={local?device?.editSite:undefined} openSite={source ? (site,records) => {
+        content = <Sites data={displayedData} compose={local?device?.open:undefined} editSite={local?device?.editSite:undefined} openSite={source ? (site,records) => {
           chooseSite(site);
           setCsvFilters(new URLSearchParams({site}));
           go(records?"records":"home");
@@ -1460,7 +1547,7 @@ function Workspace() {
               <UnstyledButton
                 aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => {
-                  if (route===key) {if(key==="home")setHomeQuery("");window.scrollTo(0,0);return}
+                  if (route===key) {if(key==="settings" && params)go("settings");if(key==="home")setHomeQuery("");window.scrollTo(0,0);return}
                   if (key==="records" && source && csvFilters.has("select")) updateFilters("select","");
                   go(key);
                 }}

@@ -182,3 +182,12 @@ dialog.photoViewer {background:#0c0d10}
  .deviceDock .action {font-size:.91rem}
  .deviceDock .mantine-Button-section {display:none}
 }
+.welcome .startHero {background:linear-gradient(125deg,#073c34,#087760);border-radius:24px}
+.welcome .startHero .action.primary {color:#075c4d}
+.deviceEditor .editorTop {border-bottom:0}
+.deviceEditor fieldset {gap:12px}
+.deviceEditor fieldset legend {color:var(--brand)}
+.photoInputs label {min-height:64px;gap:7px}
+.siteOptions .writeSite,.siteOptions .editSite {border:0;flex:1;padding:4px 0;font-size:.87rem;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:12px}
+.siteOptions .writeSite {background:var(--brand);color:var(--on-brand);font-weight:650}
+@media(max-width:480px){.siteOptions button svg,.siteOptions:has(button) a svg {display:none}}

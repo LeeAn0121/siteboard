@@ -15,7 +15,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-53" />
+        <meta name="siteboard-release" content="web-54" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -63,7 +63,7 @@ ${native}
   script.onerror=()=>{document.getElementById("app").textContent="화면을 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요."};
   document.body.append(script);
 }`;
-  const components = ["global", "UnstyledButton", "Input", "Button", "Paper", "InlineInput", "Switch"];
+  const components = ["global", "UnstyledButton", ...(name==="forms" ? ["Input"] : []), "Button", "Paper", "InlineInput", "Switch"];
   const [appearance, css, fontScript, componentStyles] = await Promise.all([
     readFile("src/appearance.css", "utf8"),
     readFile(`src/${name}.css`, "utf8"),
@@ -102,7 +102,10 @@ if (window.FontFace) {
 
 async function buildBrowser() {
   const script = await compile("index",true);
-  await writeFile("web/browser.js",script);
+  // Only the browser editor and forms page render Mantine text inputs.
+  const input=await readFile("node_modules/@mantine/core/styles/Input.css","utf8");
+  const css=await transform(input,{loader:"css",minify:true,target:"chrome105"});
+  await writeFile("web/browser.js",`document.head.prepend(Object.assign(document.createElement("style"),{textContent:${JSON.stringify(css.code)}}));\n`+script);
 }
 async function buildWorker() {
   const files=["index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg",...([2,3,4,5].map(n=>"preview-"+n+".jpg"))];

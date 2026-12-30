@@ -876,3 +876,21 @@ main[data-screen=TemplateManager] .templateList .templateCard button.mantine-But
  .settingsForm .snapshot .snapshotActions {grid-area:3/1;justify-content:flex-end}
  .settingsForm .snapshotActions button:first-child {flex:1}
 }
+.batchJump,.albumPager {display:flex;align-items:center;gap:8px}
+.batchJump {padding:4px;border-radius:15px;background:var(--soft);margin:4px 0 12px}
+.batchJump button {flex:1;padding:0;background:none;color:var(--brand);border:none;font-size:.94rem;min-height:44px}
+.batchPhotos button {position:relative}
+.batchPhotos button span {position:absolute;left:6px;top:6px;min-width:24px;border-radius:8px;background:#08251fde;color:white;font-size:.82rem;padding:3px}
+.albumPager button {min-width:46px;min-height:46px;padding:8px 12px}
+.albumPager button:last-child {margin-left:auto}
+.albumPager span {font-weight:650;font-variant-numeric:tabular-nums}
+#zoom:has(.albumPager span) {width:min(96vw,820px)}
+.composer .composerPanel:focus-visible,.settingsForm .fieldSettingCard:focus-visible {outline:2px solid var(--brand);outline-offset:-2px}
+.writePath {background:var(--surface);border-radius:15px;padding:12px}
+.writePath li:not(:last-child)::after {height:2px}
+.writePath span {background:var(--control)}
+.composer .composerPanel .composerField .mantine-Input-input {border:1px solid color-mix(in srgb,var(--muted) 28%,var(--surface));background:var(--surface)}
+.composer .composerPanel .composerField .mantine-Input-input:focus {border-color:var(--brand)}
+.composer .composerPanel .composerField .mantine-Input-input[data-error] {border-color:var(--danger)}
+.settingsForm .fieldSettingCard,.settingsForm .templateCard,.recordDetail .detailMetadata {border:1px solid var(--line);border-radius:20px}
+.recordDetail .detailMetadata .detailSite {color:var(--brand)}

@@ -222,7 +222,6 @@ main:has(.dock) {padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .dock .action {min-height:52px;border-radius:16px}
 .photoFallback {display:grid;place-items:center;background:var(--soft);color:var(--brand)}
 .siteLabel {min-width:0}
-.siteLabel small {font-weight:600;margin-bottom:2px}
 .siteButton {min-height:44px}
 .siteButton b {font-size:clamp(1.65rem,6vw,2.15rem);letter-spacing:-.055em;line-height:1.22}
 .siteButton svg {color:var(--muted)}
@@ -242,7 +241,6 @@ main:has(.dock) {padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .siteActions .importShortcut svg {color:var(--data-ink)}
 .settingsGroup[data-group="데이터 관리"] .rowIcon {color:var(--data-ink);background:var(--data-soft)}
 .siteActions [href*=pdf] svg {color:var(--pdf-ink)}
-.siteActions a:last-child svg {color:var(--tool-ink)}
 .inspection,.siteNext {display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--soft);color:var(--brand)}
 .inspection span {flex:1}
 .inspection small {color:inherit}
@@ -314,7 +312,6 @@ body .recordSearch {border-radius:20px;padding:12px}
 }
 @media(max-width:350px) {
  main {padding-inline:12px}
- .siteActions a {font-size:.79rem}
  .recordsTitle .mantine-Button-section,.selectionDock .createPdf svg {display:none}
  .brandWordmark span {display:none}
 }
@@ -415,10 +412,8 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
  .queryLine .filterToggle svg {display:none}
  .recordsTitle .csvDownload svg {display:none}
  .recordsTitle .csvDownload {padding-inline:2px}
- .siteActions a {font-size:.8rem}
 }
 @media(min-width:680px){
- .siteActions a {font-size:1rem}
  .settingCategories {max-width:540px;width:100%}
 }
 @media(min-width:960px){
@@ -453,8 +448,6 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
 .galleryDay .photoResults {gap:12px}
 .galleryDay .tile .recordCaption {background:var(--surface)}
 .galleryDay .tile[aria-pressed=true] .recordCaption {background:var(--soft)}
-.settingsPage .settingCategories {border-radius:15px;background:var(--surface);padding:4px;gap:2px}
-.settingsPage .settingCategories button {border-radius:11px}
 .settingsPage .settingsGroup h2 {color:var(--ink);font-size:1.08rem;padding-left:2px}
 .settingsPage .settingsGroup .list {border-radius:17px}
 .settingsPage .settingsGroup .item .rowIcon {background:var(--soft);color:var(--brand);border-radius:12px;flex-basis:36px;height:36px}
@@ -487,23 +480,12 @@ main:has(.selectionDock) .dayActions .link {background:var(--soft)}
 .finderResults .item {padding-block:13px;border-top:1px solid var(--line);border-bottom:0}
 .finderResults .allResults {justify-content:center;width:100%;margin-top:6px}
 .finder:has(.finderResults)~:is(.siteSummary,.workLog) {display:none}
-.siteSummary .siteOverview {padding:16px;background:var(--surface);border-radius:22px;box-shadow:var(--shadow)}
-.siteOverview .siteIntro {padding:0 0 12px;gap:12px}
-.siteThumbnail {width:62px;flex:none}
-.siteThumbnail :is(img,.photoFallback) {display:block;width:100%;height:64px;border-radius:16px;object-fit:cover}
 .siteLabel {flex:1}
-.siteLabel small {display:flex;align-items:center;color:var(--brand);gap:4px;font-size:.86rem}
-.siteLabel small svg {width:17px;height:17px}
-.siteLabel .siteButton b {font-size:1.42rem;overflow-wrap:anywhere}
-.siteOverview .manageSite {color:var(--brand);background:var(--soft);font-size:.9rem;border:0}
 .siteOverview .summaryPanel {border-radius:15px;box-shadow:none;background:var(--control)}
 .siteStats {padding:12px 0}
 .siteStats b {font-size:1.4rem}
-.siteStats a:first-child b {color:var(--brand)}
 .siteOverview .emptyStart {margin:0;padding:12px}
 .siteActions {box-shadow:none;background:none;gap:8px;padding:0;margin:10px 0}
-.siteActions a {font-weight:650;gap:6px;background:var(--surface);padding:12px 2px;border-radius:16px;box-shadow:var(--shadow)}
-.siteActions a svg {width:32px;height:32px;padding:4px}
 .recentList .item {border-bottom:1px solid var(--line);margin:0}
 .browseAll {display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:var(--surface);border-radius:14px;margin-top:12px;color:var(--brand);font-weight:650}
 .workLogHeading {padding:14px 2px 11px}
@@ -524,8 +506,6 @@ main:has(.selectionDock) .dayActions .link {background:var(--soft)}
 .settingsPage .settingsGroup .item:nth-child(3) .rowIcon {color:var(--data-ink);background:var(--data-soft)}
 .settingsPage .settingsIntro {display:grid;grid-template-columns:1fr;gap:12px}
 .settingsIntro .workspaceSearch input {border:1px solid var(--line)}
-.settingsPage .settingCategories {padding:0;background:none;gap:6px}
-.settingsPage .settingCategories button {box-shadow:var(--shadow);border-radius:14px}
 .modeChoices a {flex-direction:row;min-height:48px}
 .modeChoices svg {width:19px}
 @media(max-width:390px){.modeChoices a {flex-direction:column}}
@@ -537,10 +517,7 @@ main:has(.selectionDock) .dayActions .link {background:var(--soft)}
 @media(min-width:960px){
  .finder .workspaceSearch {margin-bottom:22px}
  .finderResults {max-width:780px;margin-inline:auto}
- .siteOverview .siteIntro {padding-bottom:26px}
  .workLogHeading {padding-top:0}
- .siteSummary .siteActions {padding:0;gap:8px}
- .siteSummary .siteActions a {font-size:.9rem}
 }
 .settingsPage .settingsGroup .list .item:focus-visible {outline-offset:-3px}
 .resultsHeader .jumpDate {width:98px;min-height:44px;border:0;font-size:.9rem;padding:6px 8px;font-weight:620}
@@ -555,18 +532,10 @@ main:has(.selectionDock) .dayActions .link {background:var(--soft)}
 .workspaceSearch input {width:100%;min-width:0;color:var(--ink);font-size:1rem;padding:8px 44px;border:1px solid var(--line);background:var(--surface);border-radius:14px;text-overflow:ellipsis}
 .workspaceSearch input::placeholder {color:var(--muted);opacity:1}
 .workspaceSearch input:focus {outline:2px solid var(--brand);outline-offset:-2px}
-.settingsPage .settingCategories {display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--line);padding:4px;border-radius:16px}
-.settingsPage .settingCategories button {font-size:.88rem;box-shadow:none;border-radius:12px}
-.settingsPage .settingCategories button:not([aria-pressed=true]) {background:none;color:var(--muted)}
 .settingsPage .settingsGroup .item {padding-block:11px}
 .settingsPage .settingsGroup h2 {font-size:.95rem;color:var(--muted);padding-inline:8px}
-.filterFeedback {margin-bottom:8px;color:var(--muted)}
 .tabs button[aria-current] .tabIcon {background:var(--soft);border-radius:12px}
 @media(max-width:359px){
- .siteThumbnail {width:46px}
- .siteThumbnail img {height:52px}
- .siteOverview .siteIntro {gap:7px}
- .settingsPage .settingCategories {grid-template-columns:repeat(3,1fr)}
 }
 .dateOrder {display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px}
 .dateOrder button {padding:8px 12px;min-height:44px;border:0;background:none;color:var(--muted);font-size:.91rem;font-weight:620;border-radius:12px}
@@ -576,3 +545,70 @@ button.browseAll {border:none;width:100%;font-size:.95rem}
 .siteChoice .siteOptions {padding-block:6px;gap:8px;border:0}
 .siteChoice .siteOptions a,.siteChoice .siteOptions a+a {background:var(--control);border:0;border-radius:12px}
 .siteChoice .siteOptions a:first-child {color:var(--brand);background:var(--soft)}
+.siteOverview {position:relative;isolation:isolate;overflow:hidden;padding:16px;border-radius:24px;background:#123d36;color:white}
+.siteThumbnail,.siteThumbnail:after {position:absolute;inset:0;z-index:-1}
+.siteThumbnail .hero {width:100%;height:100%;object-fit:cover;object-position:center;border-radius:0}
+.siteThumbnail:after {content:"";z-index:1;background:linear-gradient(105deg,#001e1af2,#00272180 75%),linear-gradient(0deg,#00251fc7,transparent)}
+.siteIntro {min-height:116px;align-items:flex-start}
+.siteLabel small {display:flex;align-items:center;gap:5px;color:#d0fff0;font-size:.86rem}
+.siteLabel .siteButton,.siteLabel .siteButton svg {color:white}
+.siteLabel .siteButton b {font-size:1.6rem;overflow-wrap:anywhere}
+.siteOverview .manageSite {background:#082d29ba;border:1px solid #ffffff55;color:white;font-size:.88rem}
+.siteOverview .summaryPanel {background:#082822a8;backdrop-filter:blur(9px);color:white;border:1px solid #ffffff36}
+.siteOverview .siteStats :is(span,b,small){color:white}
+.siteStats a+a {border-color:#ffffff42}
+.siteOverview .emptyStart {color:var(--ink)}
+.siteSummary .siteActions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--surface);padding:10px 4px;border-radius:18px}
+.siteActions :is(a,button) {display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 0;gap:5px;background:none;border:none;font-size:.87rem;font-weight:650}
+.siteActions :is(a,button) svg {width:38px;height:38px;padding:7px;background:var(--soft);border-radius:13px;color:var(--brand)}
+.siteActions [href*=pdf] svg {color:var(--pdf-ink);background:color-mix(in srgb,var(--pdf-ink) 10%,var(--surface))}
+.siteActions .customize svg {color:var(--muted);background:var(--control)}
+.siteDialog.shortcuts h2,.settingsHub small {margin:0}
+.shortcutGrid,.settingsHub {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shortcutGrid button,.shortcuts footer,.panelTitle,.projectLinks,.projectLinks a {display:flex;align-items:center;gap:8px}
+.shortcutGrid button {font-size:.9rem;min-height:54px;padding:6px 9px;border-radius:14px}
+.shortcutGrid button[aria-pressed=true] {color:var(--brand);border-color:var(--brand);background:var(--soft)}
+.shortcutGrid b {margin-left:auto}
+.shortcutGrid button:disabled {opacity:.55}
+.shortcuts footer {position:sticky;bottom:0;background:var(--surface);padding-top:14px}
+.shortcuts footer button:last-child {flex:1}
+.settingsHub {grid-column:1/-1;gap:12px}
+.settingsHub button {display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;border:0;box-shadow:var(--shadow);padding:16px;border-radius:20px}
+.settingsHub button:not(.seeAll) svg {width:39px;height:39px;padding:8px;border-radius:13px;background:var(--soft);color:var(--brand);margin-bottom:6px}
+.settingsHub button:nth-child(2n) svg {background:var(--data-soft);color:var(--data-ink)}
+.settingsHub button:nth-child(3n) svg {background:var(--tool-soft);color:var(--tool-ink)}
+.settingsHub small {font-size:.85rem;line-height:1.4}
+.settingsHub .seeAll {grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+.panelTitle button {display:grid;place-items:center;padding:0;width:44px;border-radius:14px;border:0}
+.panelTitle h1 {font-size:1.38rem}
+.siteOptions a,.projectLinks a {min-height:46px;font-size:.88rem;font-weight:650}
+.projectLinks {margin-top:14px}
+.projectLinks a {flex:1;justify-content:center;background:var(--soft);color:var(--brand);border-radius:12px}
+.siteChoice .siteOptions a {gap:4px}
+.siteChoice .siteOptions a svg {width:17px}
+.siteChoice .siteOptions a:nth-child(2) {background:var(--brand);color:var(--on-brand)}
+.recordSearch {border:1px solid var(--line)}
+main .recordSearch .workspaceSearch input {background:var(--control);border:0}
+.galleryDay .dayActions {padding:0 4px}
+.galleryDay .dayActions .link {background:var(--soft)}
+.toolsMenu>* {border:0;background:var(--control);border-radius:14px;padding:12px;margin:8px 0}
+.toolsMenu>* svg {color:var(--brand)}
+@media(max-width:380px){
+ .siteChoice .siteOptions a svg {display:none}
+ .siteChoice .siteOptions a {font-size:.82rem}
+ .shortcutGrid {gap:6px}
+ .shortcutGrid button {font-size:.83rem;gap:5px}
+ .settingsHub button {padding:13px}
+ .siteActions :is(a,button) {font-size:.79rem}
+}
+@media(min-width:680px){
+ .settingsHub {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .settingsHub button {padding:22px}
+ .siteIntro {min-height:160px}
+}
+.siteOptions:has(a[href*=compose]:first-child) a:first-child {background:var(--brand);color:var(--on-brand)}
+.siteOptions:has(a[href*=compose]:first-child) a:last-child {background:var(--control);color:var(--ink)}
+.settingsHub button small {color:var(--muted)}
+.settingsPage:has(.panelTitle) .settingsIntro {margin-bottom:8px}
+.shortcuts footer button:disabled {opacity:.55}
+@media(max-width:340px){.settingsHub {gap:8px}.settingsHub button b {font-size:.94rem}}

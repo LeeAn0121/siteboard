@@ -236,7 +236,7 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
 type Renderer = {
   screen: string;
   title: string;
-  zoom: (src: string) => void;
+  zoom: (src: string, index?: number) => void;
   fieldEdges?: {first?:Node;last?:Node};
   confirmDelete: (node: Node) => void;
 };
@@ -624,20 +624,30 @@ function BatchComposer({ nodes, renderer }: { nodes: Map<string, Node>; renderer
     const node = nodes.get(name);
     return node && <Control key={node.key} node={node} renderer={renderer} />;
   };
-  const photos = nodes.get("layoutThumbnails")?.children ?? [];
+  const photos = nodes.get("layoutThumbnails")?.children?.filter(item=>item.src) ?? [];
+  function move(id:string){
+    const el=document.getElementById(id);
+    el?.focus({preventScroll:true});
+    el?.scrollIntoView({block:"start"});
+  }
   return <>
-    <section className="composerPanel">
+    <nav className="batchJump" aria-label="일괄 등록 항목">
+      <button onClick={()=>move("batchPhotos")}>사진</button>
+      <button onClick={()=>move("batchInfo")}>작업 정보</button>
+      <button onClick={()=>move("batchBoard")}>워터마크</button>
+    </nav>
+    <section className="composerPanel" id="batchPhotos" tabIndex={-1}>
       <div className="composerHeading"><h2><Icon name="gallery" />선택한 사진</h2>{control("tvPhotoCount")}</div>
       <div className="batchPhotos">{photos.map((photo, index) => photo.src &&
-        <button key={photo.key} type="button" aria-label={`사진 ${index + 1} 확대`} onClick={() => renderer.zoom(photo.src!)}>
-          <img src={photo.src} alt="" />
+        <button key={photo.key} type="button" aria-label={`사진 ${index + 1} 확대`} onClick={() => renderer.zoom(photo.src!,index)}>
+          <img src={photo.src} alt="" /><span>{index+1}</span>
         </button>)}</div>
     </section>
-    <section className="composerPanel">
+    <section className="composerPanel" id="batchInfo" tabIndex={-1}>
       <div className="composerHeading"><h2><Icon name="edit" />공통 기록 정보</h2></div>
       {control("batchFields")}
     </section>
-    <section className="composerPanel batchBoard">
+    <section className="composerPanel batchBoard" id="batchBoard" tabIndex={-1}>
       <div className="composerHeading"><h2><Icon name="settings" />워터마크</h2>{control("btnDetailSettings")}</div>
       <div className="batchStyles">{[0,1,2,3].map(index => {
         const option = nodes.get("layoutTheme" + index);
@@ -744,6 +754,8 @@ function FormPage() {
   useKeyboardVisibility();
   const [model, setModel] = useState<Model>();
   const [photo, setPhoto] = useState("");
+  const [index,setIndex]=useState<number>();
+  const pointer=useRef<{x:number;y:number}|null>(null);
   const [removal, setRemoval] = useState<Node>();
   const zoom = useRef<HTMLDialogElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
@@ -764,6 +776,11 @@ function FormPage() {
   const writing = screen === "Sub" || screen === "BatchEdit";
   const byName = new Map<string, Node>();
   if (model) indexNodes(model.root, byName);
+  const album=screen==="BatchEdit" ? byName.get("layoutThumbnails")?.children?.filter(item=>item.src)??[] : [];
+  const paging=index!==undefined && album.length>1 && index<album.length;
+  function slide(step:number){
+    if(paging && index!==undefined && album[index+step])setIndex(index+step)
+  }
   const title =
     (screen === "Sub" && byName.get("tvHeader")?.text) ||
     titles[screen] ||
@@ -786,8 +803,8 @@ function FormPage() {
     },
     screen,
     title,
-    zoom: (src) => {
-      setPhoto(src);
+    zoom: (src,position) => {
+      setIndex(position);setPhoto(src);
       zoom.current?.showModal();
     },
     confirmDelete: (node) => {
@@ -838,9 +855,29 @@ function FormPage() {
                 node={node} renderer={renderer}/>
             : <Control key={node.key} node={node} renderer={renderer} />)}
       </main>
-      <dialog id="zoom" aria-label="사진 확대" ref={zoom}>
-        <img src={photo || undefined} alt="확대한 현장 사진" />
-        <button onClick={() => zoom.current?.close()}>닫기</button>
+      <dialog id="zoom" aria-label="사진 확대" ref={zoom} onKeyDown={event=>{
+        if(event.key==="ArrowLeft")slide(-1);
+        if(event.key==="ArrowRight")slide(1);
+      }} onClose={()=>{setIndex(undefined);setPhoto("")}}>
+        <img src={(paging?album[index!].src:photo)||undefined} alt="확대한 현장 사진"
+          onTouchStart={event=>{
+            const touch=event.touches[0];
+            pointer.current=event.touches.length===1?{x:touch.clientX,y:touch.clientY}:null;
+          }}
+          onTouchEnd={event=>{
+            const start=pointer.current;pointer.current=null;
+            if(!start || event.touches.length || (window.visualViewport?.scale??1)>1)return;
+            const end=event.changedTouches[0],dx=end.clientX-start.x;
+            if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(end.clientY-start.y)*1.5)slide(dx>0?-1:1);
+          }}/>
+        <div className="albumPager">
+          {paging && index!==undefined && <>
+            <button aria-label="이전 사진" disabled={!index} onClick={()=>slide(-1)}><Icon name="back"/></button>
+            <span role="status">{index+1} / {album.length}</span>
+            <button aria-label="다음 사진" disabled={index+1===album.length} onClick={()=>slide(1)}><Icon name="right"/></button>
+          </>}
+          <button onClick={()=>zoom.current?.close()}>닫기</button>
+        </div>
       </dialog>
       <dialog aria-labelledby="delete-record-title" ref={confirmation}>
         <h2 id="delete-record-title">이 기록을 삭제할까요?</h2>
