@@ -13,8 +13,8 @@ export function StartScreen({disabled, onCreate, onExample, onFile}: StartProps)
   return <section className="welcome" aria-labelledby="start-title">
     <Paper className="startHero">
       <div className="heroCopy">
-        <h1 id="start-title">오늘의 현장을<br/>사진으로 남겨요</h1>
-        <p>작업 내용을 적고 사진을 한 번에 추가하세요.</p>
+        <h1 id="start-title">현장 기록을<br/>시작해 보세요</h1>
+        <p>작업 내용을 적고 사진을 여러 장 추가하세요.</p>
       </div>
       <div className="folderArt" aria-hidden="true">
         <div className="folderBack"/>
@@ -26,7 +26,7 @@ export function StartScreen({disabled, onCreate, onExample, onFile}: StartProps)
       <Button className="action primary" leftSection={<Icon name="camera"/>} disabled={disabled} onClick={onCreate}>기록 작성</Button>
     </Paper>
     <div className="startSources">
-      <h2>기존 기록 불러오기</h2>
+      <h2>내 기록 열기</h2>
       <UnstyledButton component="a" href="#drive">
         <Icon name="cloud"/><span><b>Google Drive</b><small>앱에서 백업한 사진과 기록</small></span><Icon name="right"/>
       </UnstyledButton>

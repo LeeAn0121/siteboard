@@ -122,3 +122,23 @@ dialog.photoViewer {background:#0c0d10}
  main:has(.driveNotice) .csvToolbar {grid-row:2}
  main:has(.driveNotice):has(.csvToolbar) .workLog {grid-row:3}
 }
+.welcome .startHero {background:linear-gradient(120deg,#102c57,#164787 70%,#155fcc);color:white;overflow:hidden;position:relative;isolation:isolate}
+.startHero:before {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 85% 55%,#55acff80,transparent 50%)}
+.startHero .heroCopy p {color:#deebff}
+.startHero .action.primary {background:white;color:#0c57ba;border:0}
+.deviceEditor h3 {display:flex;align-items:center;gap:8px;font-size:1.04rem;letter-spacing:-.03em}
+.deviceEditor h3 span {background:var(--soft);color:var(--brand);border-radius:8px;width:26px;height:26px;display:grid;place-items:center}
+.deviceEditor .photoInputs label {min-height:52px}
+.photoQueue button {border-radius:14px;overflow:hidden}
+.reader section {padding:20px;background:var(--surface);border-radius:20px;margin-top:14px}
+.reader section h2 {margin:0 0 12px}
+.reader section h2 svg {color:var(--brand)}
+.reader .recordFacts {border:0;padding:0;margin:0}
+.reader .recordFacts>div {padding:14px 0}
+.readerImage>span:last-child {background:#0c172ecf}
+@media(min-width:960px){
+ .reader section {margin-top:0}
+ .deviceEditor fieldset {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .deviceEditor fieldset>:not(:nth-child(4),:nth-child(5)) {grid-column:1/-1}
+ .deviceEditor {width:min(700px,94vw)}
+}

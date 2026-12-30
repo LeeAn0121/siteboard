@@ -157,12 +157,13 @@ export function useDeviceRecords(){
       <form onInput={()=>{dirty.current=true;setConfirm(undefined)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
         <div className="editorTop"><h2 id="device-title">{old?"기록 수정":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
         <fieldset disabled={busy}>
+          <h3><span>1</span> 현장과 작업 정보</h3>
           <TextInput label="현장명" name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
           <datalist id="known-sites">{[...new Set(entries.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
           <TextInput label="작업 내용" name="description" defaultValue={old?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
           <TextInput label="상세 위치" name="location" defaultValue={old?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
           <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={old?.memo}/>
-          <h3>{old?"사진 교체":"현장 사진"} {files.length>0&&files.length+"장"}</h3>
+          <h3><span>2</span> {old?"사진 교체":"현장 사진"} {files.length>0&&files.length+"장"}</h3>
           <div className="photoInputs">{[true,false].map(camera=><label key={String(camera)}>
             <Icon name={camera?"camera":"gallery"}/>{camera?"사진 촬영":old?"사진 선택":"여러 장 선택"}
             <input type="file" accept="image/*" capture={camera?"environment":undefined} multiple={!camera&&!old} onChange={e=>{

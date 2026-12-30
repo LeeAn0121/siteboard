@@ -30,6 +30,16 @@ const titles: Record<string, string> = {
   ProjectWidgetConfig: "위젯 설정",
   BatchEdit: "사진 일괄 등록",
 };
+const guides: Record<string, [React.ComponentProps<typeof Icon>["name"], string]> = {
+  FieldSettings: ["fields","표시할 항목과 입력 순서를 정하세요."],
+  TemplateManager: ["templates","자주 쓰는 작업 내용을 미리 저장하세요."],
+  WatermarkMenu: ["watermark","사진에 넣을 보드의 형식과 위치를 설정하세요."],
+  WatermarkSettings: ["watermark","미리보기로 보드 위치와 글자 크기를 확인하세요."],
+  SettingsBackup: ["backup","양식과 앱 설정을 관리합니다. 사진은 Google Drive 백업에 포함됩니다."],
+  NotificationSettings: ["notifications","현장 점검과 기록 알림을 선택하세요."],
+  CapturePrivacySettings: ["privacy","촬영 위치와 사진 속 개인정보를 관리하세요."],
+  PermissionInfo: ["privacy","기능별로 필요한 권한을 확인하세요."],
+};
 const settingsScreens = new Set([
   "AppearanceSettings","CloudBackup","SettingsBackup","FieldSettings","WatermarkMenu","WatermarkSettings",
   "CapturePrivacySettings","AppInfo","PermissionInfo","DataManagement","NotificationSettings","TemplateManager",
@@ -261,7 +271,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
     btnOpenOriginal: "gallery", btnSaveInspection: "check", btnOpenInspectionCalendar: "date",
     btnSaveSettings: "check", btnUpload: "backup", btnSignIn: "cloud",
     btnDriveExportSettings: "backup", btnDriveImportSettings: "cloud",
-    btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
+    btnRefreshList: "cloud", btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
   } as const;
   const actionIcon = actions[name as keyof typeof actions];
   const buttonText = n.text || caption || "선택";
@@ -280,6 +290,14 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
   }
   switch (n.kind) {
     case "group": {
+      if (renderer.screen === "CloudBackup" && name === "layoutSignedIn") {
+        const account = n.children?.find(child => child.name === "tvDisplayName");
+        const signOut = n.children?.find(child => child.name === "btnSignOut");
+        if (account?.text && signOut) return <section {...attrs} className="driveAccount">
+          <Icon name="cloud"/><div><small>연결된 계정</small><b>{account.text}</b></div>
+          <button type="button" onClick={()=>send(signOut,"tap")} disabled={!signOut.enabled}>로그아웃</button>
+        </section>;
+      }
       const [label, input] = n.children ?? [];
       const drag = n.children?.find(child => child.name === "ivDragHandle");
       if (renderer.screen === "FieldSettings" && drag) {
@@ -489,7 +507,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
             ) && "primary",
             ((renderer.screen === "TemplateManager" && n.text === "템플릿 만들기") ||
               (renderer.screen === "FieldSettings" && n.text?.includes("항목 추가"))) && "primary",
-            /delete/i.test(name) && "danger",
+            (/delete/i.test(name) || buttonText === "삭제") && "danger",
           )}
           onClick={
             name === "btnDelete" && renderer.screen === "Detail"
@@ -527,7 +545,6 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
       {showLocation && control("tvDetailLocation")}
     </Paper>
     <section className="detailBody" aria-label="작업 정보">
-      <h2>작업 정보</h2>
       {(["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"] as const).map(name => {
         const icons = { layoutDesc: "records", layoutDetailLocation: "location", layoutMemo: "edit", containerExtraFields: "fields" } as const;
         return byName.has(name) && <div className="detailField" key={name}><Icon name={icons[name]} />{control(name)}</div>;
@@ -553,11 +570,11 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
     <>
       <ol className="progressSteps" aria-label="기록 작성 순서">
         {["기록 정보","사진 선택","저장"].map((text,i)=>
-          <li key={text} aria-current={i===(save?.enabled?2:photo?1:0)?"step":undefined}><span>{i+1}</span>{text}</li>)}
+          <li key={text} aria-current={i===(save?.enabled?2:photo?1:0)?"step":undefined}><span>{i < (save?.enabled?2:photo?1:0) ? <Icon name="check"/> : i+1}</span>{text}</li>)}
       </ol>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading">작업 내용 입력</h2>
+          <h2 id="fields-heading">현장과 작업 정보</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
@@ -647,7 +664,21 @@ function DriveList({node,renderer}: {node:Node; renderer:Renderer}) {
     {pending && <div className="driveProgress" role="status">{rows ? "백업 목록 업데이트 중…" : "백업 목록 불러오는 중…"}</div>}
     {message && <p role="status" className="driveMessage">{message}{rows && " 이전 목록을 표시합니다. 다시 새로고침해 주세요."}</p>}
     {rows && <div inert={!items} className="driveRows" aria-busy={pending}>
-      <Control node={rows} renderer={renderer}/>
+      {rows.children?.map((row, index) => {
+        const [info,restore,remove] = row.children ?? [];
+        const [file,stamp] = info?.children ?? [];
+        if (!stamp?.text || restore?.text!=="복원" || remove?.text!=="삭제")
+          return <Control key={row.key} node={row} renderer={renderer}/>;
+        const title = stamp.text;
+        return <div key={row.key} className="snapshot">
+          <div><strong>{title}</strong>{!index && <span>최신</span>}</div>
+          <small title={file.text}>{file.text}</small>
+          <div className="snapshotActions">
+            <button type="button" aria-label={title+" 백업 복원"} disabled={!items || !restore.enabled} onClick={()=>send(restore,"tap")}>복원</button>
+            <button type="button" aria-label={title+" 백업 삭제"} disabled={!items || !remove.enabled} onClick={()=>send(remove,"tap")}><Icon name="delete"/></button>
+          </div>
+        </div>;
+      })}
     </div>}
   </section>;
 }
@@ -715,6 +746,7 @@ function FormPage() {
         if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }}>입력 완료</button>}
       <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
+        {guides[screen] && <div className="pageGuide"><Icon name={guides[screen][0]}/><p>{guides[screen][1]}</p></div>}
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
           : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
           : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} />

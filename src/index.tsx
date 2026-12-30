@@ -288,7 +288,7 @@ function Capture({ site, data }: { site: string; data: Data }) {
   if (browserMode) return null;
   return <div className="dock row">
     {(data.webFeatures ?? 0) >= 4
-      ? <Action action="compose" args={{site}} className="action primary"><Icon name={data.drafts?.includes(site) ? "edit" : "add"} />{data.drafts?.includes(site) ? "작성 이어가기" : "기록 작성"}</Action>
+      ? <Action action="compose" args={{site}} className="action primary"><Icon name={data.drafts?.includes(site) ? "edit" : "camera"} />{data.drafts?.includes(site) ? "작성 이어가기" : "기록 작성"}</Action>
       : <><Action action="camera" args={{site}} className="action primary">사진 촬영</Action>
         <Action action="gallery" args={{site}}>앨범</Action></>}
   </div>;
@@ -321,6 +321,17 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
           </a>}
         </div>
         {featured && <Paper className="summaryPanel">
+        <Action action="detail" args={{id:featured.id}} className="siteCover">
+          {!data.csvColumns && <Photo post={featured} hero decorative />}
+          <time className="coverDate"><Icon name="date"/> {recordDay(featured)}</time>
+          <span className="coverText">
+            <span>최근 등록</span>
+            <b>{recordTitle(featured)}</b>
+            {featured.location && featured.location !== recordTitle(featured) &&
+              <small><Icon name="location" />{featured.location}</small>}
+          </span>
+          <i aria-hidden="true"><Icon name="right" /></i>
+        </Action>
         <nav className="siteStats" aria-label="기간별 현장 기록">
           {[
             ["오늘", "today", posts.filter(p=>recordDay(p)===today).length],
@@ -330,16 +341,6 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
             <span>{title}</span><b>{count}<small>건</small></b>
           </a>)}
         </nav>
-        <Action action="detail" args={{id:featured.id}} className="siteCover">
-          {!data.csvColumns && <Photo post={featured} hero decorative />}
-          <time className="coverDate">최근 등록 · {recordDay(featured)}</time>
-          <span className="coverText">
-            <b>{recordTitle(featured)}</b>
-            {featured.location && featured.location !== recordTitle(featured) &&
-              <small><Icon name="location" />{featured.location}</small>}
-          </span>
-          <i aria-hidden="true"><Icon name="right" /></i>
-        </Action>
         </Paper>}
         {site && <Paper className="siteActions">
           {browserMode
@@ -352,12 +353,10 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
         </Paper>}
       </section>
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">이 현장에 작성 중인 기록이 있습니다.</p>}
-      {!browserMode && posts.length === 1 && <a className="siteRecordsLink" href={recordsHref}>
-        <Icon name="records" />이 현장의 기록 1건 보기<Icon name="right" />
-      </a>}
+
       {featured && posts.length > 1 ? <section className="workLog" aria-labelledby="work-log-heading">
         <div className="row workLogHeading">
-          <h2 id="work-log-heading">이전 기록</h2>
+          <h2 id="work-log-heading">최근 작업</h2>
           <a href={recordsHref} className="link">전체 {posts.length}건 <Icon name="right" /></a>
         </div>
         {posts.filter(post => post.id !== featured?.id).slice(0, 4).map(post => <RecordCard key={post.id} post={post} />)}
@@ -568,6 +567,7 @@ function Records({
   const [perPage, setPerPage] = useState(2);
   const [sheet, setSheet] = useState(0);
   const sheets = Math.ceil(selectedIds.length / perPage);
+  const tools = useRef<HTMLDialogElement>(null);
   const pdfDialog = useRef<HTMLDialogElement>(null);
   const selected = data.posts.filter(post => selectedIds.includes(post.id));
   useEffect(()=>{
@@ -600,8 +600,17 @@ function Records({
           setManaging(false);setSelecting(!selecting);
           setSelectedIds([]);
         }}>{selecting ? "선택 취소" : "사진대지"}</Button>}
+        {!selecting && !browserMode && <button className="toolsTrigger" aria-label="기록 관리 메뉴" aria-haspopup="dialog" onClick={()=>tools.current?.showModal()}>관리</button>}
       </div>
-      {!selecting && !browserMode && <nav className="recordTools" aria-label="기록 관리">
+      {!selecting && !browserMode && <dialog ref={tools} aria-label="기록 관리" className="siteDialog toolsSheet" onClick={event=>{
+        if (event.target instanceof Element && event.target.closest("a,button")) tools.current?.close();
+        if (event.target===event.currentTarget) {
+          const box=event.currentTarget.getBoundingClientRect();
+          if (event.clientY<box.top || event.clientY>box.bottom || event.clientX<box.left || event.clientX>box.right) tools.current?.close();
+        }
+      }}>
+        <div className="row"><h2>기록 관리</h2><button className="link" aria-label="닫기"><Icon name="close"/></button></div>
+        <nav className="toolsMenu" aria-label="기록 관리">
         {(data.webFeatures ?? 0) >= 8 && !siteNames(data).length &&
           <Action action="importPhoto"><Icon name="importPhoto" />사진 불러오기</Action>}
         {(data.webFeatures ?? 0) >= 9 &&
@@ -611,7 +620,7 @@ function Records({
         {(data.webFeatures ?? 0) >= 3 && <a href="#trash"><Icon name="delete" />휴지통</a>}
         {(data.webFeatures ?? 0) >= 7 && data.posts.length > 0 &&
             <Action action="csv" args={{site:scope}}><Icon name="csv" />CSV 내보내기</Action>}
-      </nav>}
+      </nav></dialog>}
       <Paper component="section" className="recordSearch" aria-label="기록 검색">
         <Search
           label="현장명, 작업 내용, 위치 검색"
@@ -727,9 +736,24 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     {!!forms.length && <section className="settingsGroup">
       <h2>기록 양식</h2>
       <Paper className="list formLinks" role="group" aria-label="기록 양식">
-        {forms.map(([label,action,sub,icon]) =>
-          <Row key={action} action={action} label={label} sub={sub} icon={icon}/>)}
+        {forms.map(([label,action,,icon]) =>
+          <Row key={action} action={action} label={label} icon={icon}/>)}
       </Paper>
+    </section>}
+    {(showDrive || showBackup) && <section className="settingsGroup" data-group="데이터 관리">
+      <h2>{browserMode ? "연결 및 저장 공간" : "백업 및 복원"}</h2>
+      <div className="list">
+        {showDrive && <Row label="Google Drive" sub={browserMode ? "계정 연결 · 백업 기록 보기" : "계정 연결 · 사진과 기록 백업"}
+          action={browserMode ? "drive" : "cloud"} web={browserMode} icon="cloud" />}
+        {showBackup && <Row label="설정 백업 및 복원" sub="양식과 환경 설정만 따로 보관" action="backup" icon="backup" />}
+      </div>
+    </section>}
+    {(showPrivacy || showAlerts) && <section className="settingsGroup" data-group="앱 환경">
+      <h2>촬영 및 알림</h2>
+      <div className="list">
+        {showPrivacy && (web ? <Privacy data={data} onChange={onPrivacy} /> : <Row label="촬영 및 개인정보" action="privacy" icon="privacy" />)}
+        {showAlerts && <Row label="알림 설정" action="notifications" icon="notifications" />}
+      </div>
     </section>}
     {showMode && <section className="settingsGroup">
       <h2>화면 모드</h2>
@@ -740,21 +764,6 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
             {option.label}
           </a>)}
       </Paper>
-    </section>}
-    {(showPrivacy || showAlerts) && <section className="settingsGroup" data-group="앱 환경">
-      <h2>촬영 및 알림</h2>
-      <div className="list">
-        {showPrivacy && (web ? <Privacy data={data} onChange={onPrivacy} /> : <Row label="촬영 및 개인정보" action="privacy" icon="privacy" />)}
-        {showAlerts && <Row label="알림 설정" action="notifications" icon="notifications" />}
-      </div>
-    </section>}
-    {(showDrive || showBackup) && <section className="settingsGroup" data-group="데이터 관리">
-      <h2>{browserMode ? "내 기록 불러오기" : "백업 및 복원"}</h2>
-      <div className="list">
-        {showDrive && <Row label="Google Drive" sub={browserMode ? "계정 연결 · 백업 기록 보기" : "계정 연결 · 기록 백업 및 복원"}
-          action={browserMode ? "drive" : "cloud"} web={browserMode} icon="cloud" />}
-        {showBackup && <Row label="설정 백업 및 복원" sub="입력 항목과 앱 설정" action="backup" icon="backup" />}
-      </div>
     </section>}
     {showInfo && <Row label="앱 정보 및 권한" icon="info" action="info" />}
     {!forms.length && !showMode && !showPrivacy && !showAlerts && !showDrive && !showBackup && !showInfo &&
@@ -772,22 +781,18 @@ function Project({ data, site }: { data: Data; site: string }) {
   return (
     <>
       <section className="projectOverview">
-        <Icon name="sites" /><h1>{site || "현장 기록"}</h1>
+        <h1>{site || "현장 기록"}</h1>
         <p>{posts.length}건의 기록 · {meta.status}</p>
         {!!posts.length && <a className="link" href={`#records?site=${encodeURIComponent(site)}`}>기록 보기 <Icon name="right" /></a>}
       </section>
       <details className="picker projectSettings" open>
         <summary><Icon name="settings" />현장 설정<Icon name="down" /></summary>
-        {(data.webFeatures ?? 0) >= 4 && <div className="siteTools">
-          <Action action="renameSite" args={{site}}><Icon name="edit" />현장 이름 수정</Action>
-          <Action action="trashSite" args={{site}} className="action dangerAction"><Icon name="delete" />현장 삭제</Action>
-        </div>}
-        <Action
-          action="projectOption"
-          args={{ site, field: "favorite", value: !meta.favorite }}
-        >
-          {meta.favorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
-        </Action>
+        <div className="siteTools">
+          {(data.webFeatures ?? 0) >= 4 && <Action action="renameSite" args={{site}}><Icon name="edit" />이름 수정</Action>}
+          <Action action="projectOption" args={{site,field:"favorite",value:!meta.favorite}}>
+            {meta.favorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+          </Action>
+        </div>
         <h2>현장 상태</h2>
         <div className="choices" aria-label="현장 상태">
           {["정상", "점검 예정", "보수 필요", "완료"].map((value) => (
@@ -822,6 +827,7 @@ function Project({ data, site }: { data: Data; site: string }) {
         </Action>
         </div>
         {data.webFeatures === 3 && <Action action="trashSite" args={{site}} className="dangerAction">현장 삭제</Action>}
+        {(data.webFeatures ?? 0) >= 4 && <Action action="trashSite" args={{site}} className="action dangerAction removeSite"><Icon name="delete"/>현장 삭제</Action>}
       </details>
     </>
   );
@@ -833,12 +839,12 @@ function Privacy({ data, onChange }: { data: Data; onChange: (field: string, ena
         [
           "gps_enabled",
           "촬영 위치 기록",
-          "위치 권한을 허용하면 촬영 위치를 기록합니다.",
+          "촬영 시 GPS 위치 기록",
         ],
         [
           "privacy_blur_mode",
           "개인정보 흐림 처리",
-          "사진 속 얼굴과 개인정보 보호 기능을 사용합니다.",
+          "사진 속 얼굴과 개인정보 보호",
         ],
       ].map(([field, label, detail]) => {
         const enabled = Boolean(data.privacy?.[field]);
@@ -1129,7 +1135,7 @@ function Workspace() {
           {post ? <article className="reader">{__BROWSER__ && (!csvRecords || driveBackup) && <PhotoViewer
             image={<Photo key={post.id} post={post} hero/>} title={recordTitle(post)}
             position={position} total={list.length} onStep={adjacent}/>}<section>
-            <h2>{post.site}</h2><dl className="recordFacts">{details.map(([label,value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+            <h2><Icon name="sites"/> {post.site}</h2><dl className="recordFacts">{details.map(([label,value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
           </article> : <Empty>기록을 찾을 수 없습니다.</Empty>}
         </>;
         break;
@@ -1307,7 +1313,7 @@ function Workspace() {
               <UnstyledButton
                 key={key}
                 aria-current={activeTab === key ? "page" : undefined}
-                onClick={() => go(key)}
+                onClick={() => {if(route===key)window.scrollTo(0,0);else go(key)}}
               >
                 <span className="tabIcon"><Icon name={key as keyof typeof routes} /></span>
                 {label}
