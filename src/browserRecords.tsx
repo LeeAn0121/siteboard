@@ -67,7 +67,10 @@ export function useDeviceRecords(){
   const purgeDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{if(purge)purgeDialog.current?.showModal()},[purge]);
   const [ready,setReady]=useState(false);
-  const [editor,setEditor]=useState<{site:string;entry?:Entry}>();
+  const [editor,setEditor]=useState<{site:string;entry?:Entry;copy?:Entry}>();
+  const [rename,setRename]=useState<{site:string;rows:Entry[]}>();
+  const renameDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(rename)renameDialog.current?.showModal()},[rename]);
   const [busy,setBusy]=useState(false);
   const [files,setFiles]=useState<File[]>([]);
   const [warning,setWarning]=useState("");
@@ -98,19 +101,56 @@ export function useDeviceRecords(){
     addEventListener("beforeunload",prevent);
     return ()=>removeEventListener("beforeunload",prevent);
   },[editor]);
-  function open(site:string,id?:number){
+  function editSite(site:string) {
+    setWarning("");
+    setRename({site,rows:entries.filter(row=>row.site===site)});
+  }
+  async function renameSite(name:string,onDone:(site:string)=>void){
+    if(!rename||busy)return;
+    const next=name.trim();
+    if(!next||next===rename.site){setWarning("새 현장명을 입력하세요.");return}
+    let conflict="";
+    setBusy(true);
+    try{
+      const expected=new Map(rename.rows.map(row=>[row.id,row.revision]));
+      await transaction("readwrite",store=>{
+        const request=store.getAll();
+        request.onsuccess=()=>{
+          const rows:Entry[]=request.result;
+          const affected=rows.filter(row=>row.site===rename.site);
+          if(rows.some(row=>row.site!==rename.site && row.site.normalize()===next.normalize())){
+            conflict="기록 또는 휴지통에 같은 현장명이 있습니다.";
+          }else if(affected.length!==expected.size || affected.some(row=>!expected.has(row.id)||expected.get(row.id)!==row.revision)){
+            conflict="다른 창에서 기록이 변경됐습니다. 목록에서 다시 시도하세요.";
+          }
+          if(conflict){store.transaction.abort();return}
+          const updated=stamp();
+          for(const row of affected)store.put({...row,site:next,updated,revision:(row.revision??0)+1});
+        };
+      });
+      await refresh();
+      setRename(undefined);
+      onDone(next);
+    }catch{setWarning(conflict||"현장명을 변경하지 못했습니다. 다시 시도하세요.")}
+    finally{setBusy(false)}
+  }
+  function open(site:string,id?:number,copy=false){
     setWarning("");setConfirm(undefined);setFiles([]);dirty.current=false;
-    setEditor({site,entry:entries.find(row=>row.id===id)});
+    const row=entries.find(item=>!item.trashed && item.id===id);
+    if(id!==undefined && !row)return;
+    setEditor({site,entry:copy?undefined:row,copy:copy?row:undefined});
   }
   function close(){
     dialog.current?.close();setEditor(undefined);setFiles([]);dirty.current=false;
   }
   function cancel(){
     if(busy)return;
-    if(dirty.current && confirm!=="discard")setConfirm("discard");
+    if(confirm)setConfirm(undefined);
+    else if(dirty.current)setConfirm("discard");
     else close();
   }
   const old=editor?.entry;
+  const initial=old??editor?.copy;
   async function save(form:HTMLFormElement,onDone:(site:string)=>void){
     const values=new FormData(form);
     const field=(name:string)=>String(values.get(name)||"").trim();
@@ -201,16 +241,29 @@ export function useDeviceRecords(){
     </section>;
   }
   function render(onDone:(site:string)=>void){
+    if(rename) return <dialog className="siteDialog renameSite" ref={renameDialog} aria-labelledby="rename-title"
+        onCancel={event=>{event.preventDefault();if(!busy)setRename(undefined)}}>
+      <form onSubmit={event=>{event.preventDefault();void renameSite(String(new FormData(event.currentTarget).get("site")||""),onDone)}}>
+        <h2 id="rename-title">현장명 변경</h2>
+        <p>{rename.site}</p>
+        <TextInput required name="site" label="새 현장명" defaultValue={rename.site} maxLength={200} size="md" disabled={busy}/>
+        <p>이 브라우저의 기록 {rename.rows.filter(row=>!row.trashed).length}건과 휴지통 {rename.rows.filter(row=>row.trashed).length}건에 함께 적용합니다. 사진은 그대로 유지됩니다.</p>
+        {warning && <p role="alert">{warning}</p>}
+        <div className="row"><button type="button" disabled={busy} onClick={()=>setRename(undefined)}>취소</button>
+          <button className="action primary" type="submit" disabled={busy}>이름 변경</button></div>
+      </form>
+    </dialog>
     return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{e.preventDefault();cancel()}}>
       <form onInput={()=>{dirty.current=true;setConfirm(undefined)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
-        <div className="editorTop"><h2 id="device-title">{old?"기록 수정":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
+        <div className="editorTop"><h2 id="device-title">{old?"기록 수정":editor.copy?"같은 내용으로 새 기록":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
+        {editor.copy&&<p className="copyHint">작업 내용과 위치, 메모를 가져왔습니다. 새 사진을 선택해 저장하세요.</p>}
         <fieldset disabled={busy}>
           <h3><span>1</span> 현장과 작업 정보</h3>
           <TextInput label="현장명" name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
           <datalist id="known-sites">{[...new Set(posts.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
-          <TextInput label="작업 내용" name="description" defaultValue={old?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
-          <TextInput label="상세 위치" name="location" defaultValue={old?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
-          <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={old?.memo}/>
+          <TextInput label="작업 내용" name="description" defaultValue={initial?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
+          <TextInput label="상세 위치" name="location" defaultValue={initial?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
+          <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={initial?.memo}/>
           <h3><span>2</span> {old?"사진 교체":"현장 사진"} {files.length>0&&files.length+"장"}</h3>
           <div className="photoInputs">{[true,false].map(camera=><label key={String(camera)}>
             <Icon name={camera?"camera":"gallery"}/>{camera?"사진 촬영":old?"사진 선택":"여러 장 선택"}
@@ -236,5 +289,5 @@ export function useDeviceRecords(){
     </dialog>
   }
   const posts=useMemo(()=>entries.filter(row=>!row.trashed).map(asPost),[entries]);
-  return {posts,error,ready,open,render,trashPage,trashCount:trash.length,resetTrash:()=>{setTrashQuery("");setNotice("");setPurge(undefined)}};
+  return {posts,error,ready,open,editSite,render,trashPage,trashCount:trash.length,resetTrash:()=>{setTrashQuery("");setNotice("");setPurge(undefined)}};
 }

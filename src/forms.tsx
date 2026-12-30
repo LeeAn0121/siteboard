@@ -578,14 +578,15 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   },[hasPhoto]);
   return (
     <>
-      <div className="writeProgress" role="status">
-        <b>{["작업 정보를 입력하세요","선택한 사진을 확인하세요","기록을 저장할 수 있어요"][step]}</b>
-        <span aria-label={`3단계 중 ${step+1}단계`}>{step+1} / 3</span>
-        <progress max={3} value={step+1} aria-label="작성 진행 단계"/>
-      </div>
+      <ol className="writePath" aria-label="작성 진행 단계">
+        {["작업 정보","사진 확인","저장"].map((label,index)=>
+          <li key={label} aria-current={step===index?"step":undefined}>
+            <span>{index<step?<Icon name="check"/>:index+1}</span>{label}
+          </li>)}
+      </ol>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading">작업 정보</h2>
+          <h2 id="fields-heading">기록 내용</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
