@@ -1,0 +1,722 @@
+import { useKeyboardVisibility } from "./keyboard";
+import { Icon } from "./icons";
+import { Button, TextInput, Textarea, Paper, Switch } from "@mantine/core";
+import { UiProvider } from "./UiProvider";
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { applyAppearance, type AppearanceKey } from "./appearance";
+
+const titles: Record<string, string> = {
+  Sub: "새 기록",
+  Detail: "기록 상세",
+  ProjectDetail: "현장 기록",
+  Sites: "현장 관리",
+  Main: "기록 관리",
+  AppearanceSettings: "화면 테마",
+  CloudBackup: "Google Drive 백업",
+  SettingsBackup: "설정 백업 및 복원",
+  FieldSettings: "입력 항목",
+  WatermarkMenu: "워터마크",
+  WatermarkSettings: "워터마크 편집",
+  CapturePrivacySettings: "촬영 및 개인정보",
+  InspectionSchedule: "점검 일정 관리",
+  InspectionCalendar: "점검 캘린더",
+  AppInfo: "앱 정보",
+  PermissionInfo: "앱 권한",
+  Permission: "권한 안내",
+  DataManagement: "데이터 관리",
+  NotificationSettings: "알림 설정",
+  TemplateManager: "기록 템플릿",
+  ProjectWidgetConfig: "위젯 설정",
+  BatchEdit: "사진 일괄 등록",
+};
+const settingsScreens = new Set([
+  "AppearanceSettings","CloudBackup","SettingsBackup","FieldSettings","WatermarkMenu","WatermarkSettings",
+  "CapturePrivacySettings","AppInfo","PermissionInfo","DataManagement","NotificationSettings","TemplateManager",
+]);
+const watermarkSections: Record<string, string> = {
+  PREVIEW:"미리보기", THEME:"스타일", POSITION:"표시 위치", "FINE TUNE":"여백과 크기", "FONT & COLOR":"글꼴과 색상",
+};
+const settingsLabels: Record<string, string> = {
+  sbMarginX:"가로 여백", sbMarginY:"세로 여백", sbFontSize:"글씨 크기",
+  sbRed:"빨간색", sbGreen:"초록색", sbBlue:"파란색", etHexColor:"글자 색상 HEX", spinnerFont:"글꼴 선택",
+  switchBgBox:"반투명 배경 박스", switchDeleteOriginal:"워터마크 후 원본 삭제",
+  switchDailyReminder:"매일 리마인더", switchSaveSuccess:"기록 완료 알림",
+  switchPdfComplete:"PDF 생성 알림", switchMissedDay:"기록이 없는 날 알림", switchInspectionReminder:"점검 알림",
+};
+const labels: Record<string, string> = {
+  btnBack: "뒤로",
+  btnEdit: "수정",
+  btnDelete: "삭제",
+  btnRename: "이름 변경",
+  btnShare: "공유",
+  btnMore: "더보기",
+  btnProjectMore: "현장 관리",
+  btnOpenOriginal: "원본 열기",
+  btnAddRecord: "기록 추가",
+  ivDragHandle: "순서 변경",
+  btnSearch: "검색",
+};
+
+type Node = {
+  key: number;
+  name: string;
+  kind: string;
+  label?: string;
+  fieldId?: string;
+  text?: string;
+  size?: number;
+  value?: string | number | boolean;
+  children?: Node[];
+  suggestions?: string[];
+  options?: string[];
+  enabled: boolean;
+  horizontal?: boolean;
+  selected?: boolean;
+  interactive?: boolean;
+  long?: boolean;
+  click?: boolean;
+  grid?: number;
+  prev?: boolean;
+  next?: boolean;
+  lines?: boolean;
+  numeric?: boolean;
+  max?: number;
+  hint?: string;
+  error?: string;
+  src?: string;
+};
+type Model = { screen: string; theme: AppearanceKey; systemDark?: boolean; nativeTrashConfirmation?: boolean; nativeWatermarkPreview?: boolean; root: Node };
+type Bridge = {
+  ready(): void;
+  back(): void;
+  change(id: number, event: string, value: string): void;
+};
+declare global {
+  interface Window {
+    SiteboardForm: Bridge;
+    showPage?: (model: Model) => void;
+  }
+}
+const bridge = window.SiteboardForm;
+const send = (node: Node, event: string, value = "") =>
+  bridge.change(node.key, event, value);
+const slots: Record<string, string[]> = {
+  Sub: [
+    "ivPhotoPreview",
+    "layoutPhotoPlaceholder",
+    "tvPhotoState",
+    "btnCamera",
+    "btnGallery",
+    "containerFields",
+    "btnExtraFields",
+    "layoutExtraFields",
+    "btnApplyTemplate",
+    "btnMore",
+    "btnSaveKeepPhoto",
+    "layoutLoading",
+  ],
+  Detail: [
+    "ivDetailImage",
+    "tvDetailTitle",
+    "tvDetailDate",
+    "tvDetailLocation",
+    "layoutDesc",
+    "layoutDetailLocation",
+    "layoutMemo",
+    "containerExtraFields",
+    "btnOpenOriginal",
+    "btnShare",
+    "btnEdit",
+    "btnDelete",
+  ],
+  FieldSettings: ["layoutFieldHeader", "btnAddField", "rvFields"],
+  CloudBackup: [
+    "layoutSignedOut",
+    "layoutSignedIn",
+    "layoutUpload",
+    "layoutBackupList",
+    "layoutFolderSetting",
+  ],
+};
+function indexNodes(node: Node, result: Map<string, Node>) {
+  if (node.name) result.set(node.name, node);
+  node.children?.forEach((child) => indexNodes(child, result));
+}
+
+function Field({ node, caption }: { node: Node; caption: string }) {
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const value = String(node.value ?? "");
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current)
+      input.current.value = value;
+  }, [value]);
+  const props = {
+    id: `field-${node.key}`,
+    defaultValue: value,
+    placeholder: node.hint || (caption.includes("위치") ? "예: 101동 3층 동측" : undefined),
+    "aria-label": caption || node.hint || "입력",
+    "aria-invalid": Boolean(node.error),
+    "aria-describedby": node.error ? `error-${node.key}` : undefined,
+    disabled: !node.enabled,
+    inputMode: node.numeric ? ("numeric" as const) : undefined,
+    onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      send(node, "input", event.currentTarget.value),
+  };
+  const list = `sites-${node.key}`;
+  return (
+    <>
+      {node.lines ? (
+        <Textarea autosize minRows={2} {...props} ref={input as React.Ref<HTMLTextAreaElement>} />
+      ) : (
+        <TextInput
+          {...props}
+          ref={input as React.Ref<HTMLInputElement>}
+          list={node.suggestions?.length ? list : undefined}
+        />
+      )}
+      {!!node.suggestions?.length && (
+        <datalist id={list}>
+          {node.suggestions.map((value) => (
+            <option key={value} value={value} />
+          ))}
+        </datalist>
+      )}
+      {node.error && <small className="error" id={`error-${node.key}`}>{node.error}</small>}
+    </>
+  );
+}
+function ComposerField({ node, label }: { node: Node; label: string }) {
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const value = String(node.value ?? "");
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current) input.current.value = value;
+  }, [value]);
+
+  const list = node.suggestions?.length ? `sites-${node.key}` : undefined;
+  const fieldId = `field-${node.key}`;
+  const required = label.endsWith(" · 필수");
+  const fieldName = label.replace(/ · (필수|선택)$/, "");
+  const props = {
+    id: fieldId, defaultValue: value, required, disabled: !node.enabled,
+    enterKeyHint: node.lines ? "enter" as const : "next" as const,
+    onKeyDown: (event:React.KeyboardEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
+      if(node.lines || event.key!=="Enter" || event.nativeEvent.isComposing) return;
+      event.preventDefault();
+      const fields=Array.from(document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>(".composerField :is(input,textarea):enabled")).filter(el=>el.offsetHeight>0);
+      const next=fields[fields.indexOf(event.currentTarget)+1];
+      if(next) next.focus(); else event.currentTarget.blur();
+    },
+    error: node.error || undefined, size: "md", variant: "filled",
+    placeholder: label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint,
+    onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      send(node, "input", event.currentTarget.value),
+  };
+  return <div className="composerField">
+    <label htmlFor={fieldId}>{fieldName}{required && <strong>필수</strong>}</label>
+    {node.lines
+      ? <Textarea {...props} ref={input as React.Ref<HTMLTextAreaElement>} autosize minRows={2} />
+      : <TextInput {...props} ref={input as React.Ref<HTMLInputElement>} list={list}
+          inputMode={node.numeric ? "numeric" : undefined} />}
+    {list && <datalist id={list}>{node.suggestions?.map(option => <option key={option} value={option} />)}</datalist>}
+  </div>;
+}
+
+type Renderer = {
+  screen: string;
+  title: string;
+  zoom: (src: string) => void;
+  confirmDelete: (node: Node) => void;
+};
+function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
+  if (n.name === "btnBack" || (n.kind === "text" && n.text === renderer.title))
+    return null;
+  const setting = settingsScreens.has(renderer.screen);
+  const name = n.name,
+    caption = n.label || labels[name] || n.text || settingsLabels[name] || "";
+  const attrs = {
+    "data-key": n.key,
+    "data-name": name || undefined,
+    onContextMenu: n.long
+      ? (event: React.MouseEvent) => {
+          event.preventDefault();
+          send(n, "hold");
+        }
+      : undefined,
+  };
+  const classes = (...names: (string | boolean | undefined)[]) =>
+    [...names, n.selected && "selected"].filter(Boolean).join(" ");
+  const tap = () => send(n, "tap");
+  if (name === "ivDragHandle")
+    return (
+      <div {...attrs} className="actions">
+        <button onClick={() => send(n, "move", "up")}>위로</button>
+        <button onClick={() => send(n, "move", "down")}>아래로</button>
+      </div>
+    );
+  const actions = {
+    btnCamera: "camera", btnGallery: "gallery", btnEdit: "edit", btnDelete: "delete",
+    btnAgree: "check", btnAddField: "add", btnRename: "edit", btnSaveFolder: "check",
+    btnOpenOriginal: "gallery", btnSaveInspection: "check", btnOpenInspectionCalendar: "date",
+    btnSaveSettings: "check", btnUpload: "backup", btnSignIn: "cloud",
+    btnDriveExportSettings: "backup", btnDriveImportSettings: "cloud",
+    btnShare: "share", btnMore: "more", btnSearch: "search", btnProjectMore: "settings",
+  } as const;
+  const actionIcon = actions[name as keyof typeof actions];
+  const buttonText = n.text || caption || "선택";
+  if (renderer.screen === "Sub" || renderer.screen === "BatchEdit") {
+    const labels = {
+      btnCamera: [n.text || "사진 촬영", "camera"],
+      btnGallery: ["앨범", "gallery"],
+      btnApplyTemplate: ["템플릿", "templates"],
+      btnSaveKeepPhoto: ["기록 저장", "check"],
+      btnApplyAll: ["모든 사진에 적용", "check"],
+      btnDetailSettings: ["상세 설정", "settings"],
+    } as const;
+    const action = labels[name as keyof typeof labels];
+    if (action) return <Button {...attrs} type="button" disabled={!n.enabled} onClick={tap}
+      leftSection={<Icon name={action[1]} />}>{action[0]}</Button>;
+  }
+  switch (n.kind) {
+    case "group": {
+      const [label, input] = n.children ?? [];
+      const drag = n.children?.find(child => child.name === "ivDragHandle");
+      if (renderer.screen === "FieldSettings" && drag) {
+        const row = new Map<string, Node>();
+        indexNodes(n, row);
+        const fieldLabel = row.get("tvFieldLabel")?.text || "입력 항목";
+        const order = row.get("tvFieldIndex")?.text;
+        const status = row.get("tvFieldStatus")?.text;
+        const enabled = row.get("switchEnabled");
+        const controls = ["btnRename", "btnDelete"].map(name => row.get(name));
+        return <section className="fieldSettingCard" aria-label={fieldLabel}>
+          <div className="fieldSettingHeading">
+            <div><b>{fieldLabel}</b><small>{[order ? `${order}번째` : "", status].filter(Boolean).join(" · ")}</small></div>
+            {enabled && <Switch size="md" role="switch"
+              aria-label={`${fieldLabel} 표시`} checked={Boolean(enabled.value)} disabled={!enabled.enabled}
+              onChange={() => send(enabled, "tap")} />}
+          </div>
+          <div className="fieldSettingActions">
+            <button type="button" aria-label={`${fieldLabel} 위로 이동`} onClick={() => send(drag, "move", "up")}><Icon name="up" /></button>
+            <button type="button" aria-label={`${fieldLabel} 아래로 이동`} onClick={() => send(drag, "move", "down")}><Icon name="down" /></button>
+            {controls.map(child => child && <Control key={child.key} node={child} renderer={renderer} />)}
+          </div>
+        </section>;
+      }
+      const isTemplateCard = renderer.screen === "TemplateManager" && n.children?.some(child => child.text === "수정")
+        && n.children.some(child => child.text === "삭제");
+      if ((renderer.screen === "Sub" || renderer.screen === "BatchEdit") && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
+        return <ComposerField key={input.key} node={input} label={label.text} />;
+      }
+      return (
+        <div
+          {...attrs}
+          className={classes(
+            "group",
+            setting && n.children?.some(child => child.kind === "text" &&
+              ((renderer.screen === "WatermarkSettings" && !!watermarkSections[child.text || ""]) ||
+                child.text === "백업 포함 항목")) && "settingPanel",
+            n.horizontal && "horizontal",
+            n.click && "clickRow",
+            isTemplateCard && "templateCard",
+            (n.grid ?? 0) > 1 && "grid",
+          )}
+          role={n.click ? "button" : undefined}
+          tabIndex={n.click ? 0 : undefined}
+          aria-label={n.click && caption ? caption : undefined}
+          onClick={
+            n.click
+              ? (event) => {
+                  if (
+                    (event.target as Element).closest(
+                      "button,input,textarea,select,[role=button]",
+                    ) === event.currentTarget
+                  )
+                    tap();
+                }
+              : undefined
+          }
+          onKeyDown={
+            n.click
+              ? (event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    ["Enter", " "].includes(event.key)
+                  ) {
+                    event.preventDefault();
+                    tap();
+                  }
+                }
+              : undefined
+          }
+        >
+          {n.children?.map((child) => (
+            <Control key={child.key} node={child} renderer={renderer} />
+          ))}
+          {renderer.screen === "TemplateManager" && n.long && <button onClick={() => send(n, "hold")}>삭제</button>}
+          {(n.prev || n.next) && (
+            <div className="pages">
+              {n.prev && (
+                <button onClick={() => send(n, "page", "prev")}>
+                  이전 항목
+                </button>
+              )}
+              {n.next && (
+                <button onClick={() => send(n, "page", "next")}>
+                  다음 항목
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+    case "text": {
+      if (name === "tvTemplateEmpty" || name === "tvNoBackups" || name === "tvInspectionEmpty") {
+        const icon = name === "tvTemplateEmpty" ? "templates" : name === "tvNoBackups" ? "cloud" : "date";
+        return <div {...attrs} className="emptyCollection"><Icon name={icon} /><p>{n.text}</p></div>;
+      }
+      const translated = renderer.screen === "WatermarkSettings" ? watermarkSections[n.text || ""] : undefined;
+      if (!n.text || (renderer.screen === "FieldSettings" && n.text === "입력 항목 설정") ||
+          (renderer.screen === "WatermarkSettings" && n.text === "워터마크 상세 설정") ||
+          (!translated && (n.text === "PRO" && setting || (!name && renderer.screen !== "Detail" && /^[A-Z][A-Z &·]{3,}$/.test(n.text))))) return null;
+      const text = translated || (
+        renderer.screen === "FieldSettings"
+          ? n.text.replace(
+              "드래그로 순서를 바꾸세요",
+              "위로·아래로 순서를 바꾸세요",
+            )
+          : n.text);
+      const size = n.size ?? 16;
+      const Tag = translated || size >= 21 ? "h2" : size >= 17 ? "h3" : "p";
+      return (
+        <Tag {...attrs} className={classes(!translated && size < 15 && "small")}>
+          {text}
+        </Tag>
+      );
+    }
+    case "input":
+      return (
+        <div {...attrs} className={classes("field")}>
+          <Field node={n} caption={caption} />
+        </div>
+      );
+    case "select":
+      return (
+        <select
+          {...attrs}
+          aria-label={caption || n.options?.[Number(n.value)] || "선택"}
+          disabled={!n.enabled}
+          value={String(n.value ?? 0)}
+          onChange={(e) => send(n, "option", e.currentTarget.value)}
+        >
+          {n.options?.map((option, i) => (
+            <option key={i} value={i}>
+              {option}
+            </option>
+          ))}
+        </select>
+      );
+    case "check": {
+      if (!n.interactive && !caption)
+        return n.value ? <span {...attrs}>선택됨</span> : null;
+      const radio = renderer.screen === "WatermarkSettings" && /^rb(Top|Bottom|Left|Right)$/.test(name);
+      const toggle = setting && /^switch/.test(name);
+      if (toggle) return <Switch {...attrs} role="switch" className="check" label={n.text} labelPosition="left"
+        aria-label={caption || "사용 여부"} checked={Boolean(n.value)} disabled={!n.enabled} onChange={tap} size="md" />;
+      return <label {...attrs} className={classes("check", radio && "positionChoice")}>
+        <input type={radio ? "radio" : "checkbox"}
+          name={radio ? (/Top|Bottom/.test(name) ? "vertical" : "horizontal") : undefined}
+          checked={Boolean(n.value)} disabled={!n.enabled}
+          aria-label={caption || "사용 여부"} onChange={tap} />
+        {n.text}
+      </label>;
+    }
+    case "range":
+      return (
+        <input
+          {...attrs}
+          type="range"
+          max={n.max}
+          value={String(n.value ?? 0)}
+          aria-label={name === "seekbarOpacity" ? "배경 불투명도" : caption || "값 조정"}
+          disabled={!n.enabled}
+          onChange={(e) => send(n, "range", e.currentTarget.value)}
+        />
+      );
+    case "progress":
+      return <progress {...attrs} aria-label="처리 중" />;
+    case "image": {
+      if (!n.src) return null;
+      const large =
+        /photo|preview|detailimage|thumbnail|thumb|theme/i.test(name) ||
+        (!name && renderer.screen === "AppearanceSettings");
+      if (name === "ivDetailImage")
+        return (
+          <button
+            {...attrs}
+            className="photo"
+            aria-label="사진 확대"
+            onClick={() => renderer.zoom(n.src!)}
+          >
+            <img src={n.src} alt={caption} className="media" />
+            <span className="detailZoom"><Icon name="search" /> 확대</span>
+          </button>
+        );
+      return (
+        <img
+          {...attrs}
+          src={n.src}
+          alt={caption}
+          className={classes(large ? "media" : "mini")}
+        />
+      );
+    }
+    default:
+      return (
+        <Button
+          {...attrs}
+          variant="default"
+          leftSection={actionIcon && <Icon name={actionIcon} />}
+          type="button"
+          aria-label={n.label || undefined}
+          disabled={!n.enabled}
+          className={classes(
+            n.kind === "imageButton" && "iconBtn",
+            /SaveKeepPhoto|btnSignIn|btnApplyTheme|btnUpload|btnAgree|btnSaveSchedule|btnSaveSettings|btnExportCsv|btnSaveInspection/.test(
+              name,
+            ) && "primary",
+            ((renderer.screen === "TemplateManager" && n.text === "템플릿 만들기") ||
+              (renderer.screen === "FieldSettings" && n.text?.includes("항목 추가"))) && "primary",
+            /delete/i.test(name) && "danger",
+          )}
+          onClick={
+            name === "btnDelete" && renderer.screen === "Detail"
+              ? () => renderer.confirmDelete(n)
+              : tap
+          }
+        >
+          {name === "btnAddField" ? buttonText.replace(/^\+\s*/, "") : buttonText}
+        </Button>
+      );
+  }
+}
+function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }) {
+  const byName = new Map(nodes.map(node => [node.name, node]));
+  const control = (name: string) => {
+    const node = byName.get(name);
+    return node && <Control node={node} renderer={renderer} />;
+  };
+  const location = byName.get("tvDetailLocation")?.text?.trim();
+  const showLocation = location && !/^(GPS 위치 미입력|GPS 오류|GPS 신호 없음|주소 변환 실패|위치 조작 감지됨)$/.test(location);
+  const dates = byName.get("tvDetailDate")?.text?.split("\n").filter(Boolean) ?? [];
+  return <article className="recordDetail">
+    {control("ivDetailImage")}
+    <Paper component="section" className="detailMetadata" aria-label="기록 정보">
+      <div role="heading" aria-level={2} className="detailSite"><Icon name="sites" />{control("tvDetailTitle")}</div>
+      {dates.length > 0 && <dl className="detailDates">
+        {dates.map((row, index) => {
+          const delimiter = row.indexOf(" · ");
+          return <div key={index}>
+            <dt>{delimiter < 0 ? "등록일" : row.slice(0, delimiter)}</dt>
+            <dd>{delimiter < 0 ? row : row.slice(delimiter + 3)}</dd>
+          </div>;
+        })}
+      </dl>}
+      {showLocation && control("tvDetailLocation")}
+    </Paper>
+    <section className="detailBody" aria-label="작업 정보">
+      <h2>작업 정보</h2>
+      {(["layoutDesc", "layoutDetailLocation", "layoutMemo", "containerExtraFields"] as const).map(name => {
+        const icons = { layoutDesc: "records", layoutDetailLocation: "location", layoutMemo: "edit", containerExtraFields: "fields" } as const;
+        return byName.has(name) && <div className="detailField" key={name}><Icon name={icons[name]} />{control(name)}</div>;
+      })}
+    </section>
+    {(byName.has("btnOpenOriginal") || byName.has("btnDelete")) &&
+      <div className="recordTools">{control("btnOpenOriginal")}{control("btnDelete")}</div>}
+    <footer className="recordBar">{control("btnEdit")}{control("btnShare")}</footer>
+  </article>;
+}
+
+function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; renderer: Renderer; nativeWatermarkPreview?: boolean }) {
+  const control = (name: string) => {
+    const node = nodes.find((entry) => entry.name === name);
+    return node && <Control key={node.key} node={node} renderer={renderer} />;
+  };
+  const saving = nodes.some((node) => node.name === "layoutLoading");
+  const photo = control("ivPhotoPreview");
+  const photoStatus = nodes.find(node => node.name === "tvPhotoState")?.text;
+  const defaultPhotoStatus = !photoStatus || photoStatus === "사진을 찍거나 기기에서 불러오세요";
+  const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
+  return (
+    <>
+      <ol className="progressSteps" aria-label="기록 작성 순서">
+        {["기록 정보","사진 선택","저장"].map((text,i)=>
+          <li key={text} aria-current={i===(save?.enabled?2:photo?1:0)?"step":undefined}><span>{i+1}</span>{text}</li>)}
+      </ol>
+      <section className="composerPanel" aria-labelledby="fields-heading">
+        <div className="composerHeading">
+          <h2 id="fields-heading"><Icon name="edit" />기록 정보</h2>
+          {control("btnApplyTemplate")}
+        </div>
+        {control("containerFields")}
+        {control("btnExtraFields")}
+        {control("layoutExtraFields")}
+      </section>
+      {(photo || !defaultPhotoStatus) && <section className="composerPanel" aria-labelledby="photo-heading">
+        <div className="composerHeading"><h2 id="photo-heading"><Icon name="gallery" />현장 사진</h2></div>
+        {photo ? <figure className="composerPhoto">
+          <div className="composerPhotoImage">{photo}</div>
+          <figcaption>{nativeWatermarkPreview ? "워터마크 미리보기" : "선택한 사진 · 워터마크는 저장할 때 적용됩니다."}</figcaption>
+        </figure> : null}
+        {!defaultPhotoStatus && <div className="composerPhotoStatus" aria-live="polite">{control("tvPhotoState")}</div>}
+      </section>}
+      <div className={save?.enabled ? "composerFooter canSave" : "composerFooter"}>
+        {saving && <div role="status">{control("layoutLoading")}</div>}
+        <div className="composerActions">{control("btnCamera")}{control("btnGallery")}</div>
+        {save?.enabled && control("btnSaveKeepPhoto")}
+      </div>
+    </>
+  );
+}
+
+const positions = ["왼쪽 위", "가운데 위", "오른쪽 위", "왼쪽 중앙", "중앙", "오른쪽 중앙", "왼쪽 아래", "가운데 아래", "오른쪽 아래"];
+
+function BatchComposer({ nodes, renderer }: { nodes: Map<string, Node>; renderer: Renderer }) {
+  const [anchor, chooseAnchor] = useState<string>();
+  const [theme, chooseTheme] = useState<string>();
+  const control = (name: string) => {
+    const node = nodes.get(name);
+    return node && <Control key={node.key} node={node} renderer={renderer} />;
+  };
+  const photos = nodes.get("layoutThumbnails")?.children ?? [];
+  return <>
+    <section className="composerPanel">
+      <div className="composerHeading"><h2><Icon name="gallery" />선택한 사진</h2>{control("tvPhotoCount")}</div>
+      <div className="batchPhotos">{photos.map((photo, index) => photo.src &&
+        <button key={photo.key} type="button" aria-label={`사진 ${index + 1} 확대`} onClick={() => renderer.zoom(photo.src!)}>
+          <img src={photo.src} alt="" />
+        </button>)}</div>
+    </section>
+    <section className="composerPanel">
+      <div className="composerHeading"><h2><Icon name="edit" />공통 기록 정보</h2></div>
+      {control("batchFields")}
+    </section>
+    <section className="composerPanel batchBoard">
+      <div className="composerHeading"><h2><Icon name="settings" />워터마크</h2>{control("btnDetailSettings")}</div>
+      <div className="batchStyles">{[0,1,2,3].map(index => {
+        const option = nodes.get("layoutTheme" + index);
+        return option && <button type="button" key={option.key} disabled={!option.enabled}
+          aria-pressed={theme ? theme === option.name : option.selected}
+          onClick={() => { chooseTheme(option.name); send(option, "tap"); }}>
+          {control("ivThemePreview" + index)}{nodes.get("tvThemeLabel" + index)?.text}
+        </button>;
+      })}</div>
+      <h3>표시 위치</h3>
+      <div className="batchAnchors">{positions.map((label, index) => {
+        const option = nodes.get("anchor" + index);
+        return option && <button key={option.key} type="button" disabled={!option.enabled}
+          aria-pressed={anchor ? anchor === option.name : option.selected}
+          onClick={() => { chooseAnchor(option.name); send(option, "tap"); }}>{label}</button>;
+      })}</div>
+      <div className="composerHeading"><h3>배경 불투명도</h3>{control("tvOpacityValue")}</div>
+      {control("seekbarOpacity")}
+    </section>
+    <div className="composerFooter">
+      {nodes.has("layoutLoading") && <div role="status">{control("layoutLoading")}</div>}
+      {control("btnApplyAll")}
+    </div>
+  </>;
+}
+
+function FormPage() {
+  useKeyboardVisibility();
+  const [model, setModel] = useState<Model>();
+  const [photo, setPhoto] = useState("");
+  const [removal, setRemoval] = useState<Node>();
+  const zoom = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    window.showPage = setModel;
+    bridge?.ready();
+    return () => {
+      delete window.showPage;
+    };
+  }, []);
+  useEffect(() => {
+    if (model) applyAppearance(model.theme, model.systemDark);
+  }, [model?.theme, model?.systemDark]);
+  if (!bridge) return <main><h1>사이트보드</h1><p>이 화면은 사이트보드 Android 앱에서 열 수 있습니다.</p><a href="./">웹 화면 미리보기</a></main>;
+
+  const screen = model?.screen ?? "";
+  const settingsScreen = settingsScreens.has(screen);
+  const writing = screen === "Sub" || screen === "BatchEdit";
+  const byName = new Map<string, Node>();
+  if (model) indexNodes(model.root, byName);
+  const title =
+    (screen === "Sub" && byName.get("tvHeader")?.text) ||
+    titles[screen] ||
+    "사이트보드";
+  const nodes =
+    slots[screen]?.flatMap((name) => byName.get(name) ?? []) ??
+    (model ? [model.root] : []);
+  const renderer: Renderer = {
+    screen,
+    title,
+    zoom: (src) => {
+      setPhoto(src);
+      zoom.current?.showModal();
+    },
+    confirmDelete: (node) => {
+      if (model?.nativeTrashConfirmation) { send(node, "tap"); return; }
+      setRemoval(node);
+      confirmation.current?.showModal();
+    },
+  };
+  return (
+    <UiProvider mode={model?.theme} systemDark={model?.systemDark}>
+      <header className={writing ? "composerHeader" : settingsScreen ? "settingsFormBar" : undefined}>
+        <button
+          type="button"
+          id="back"
+          aria-label="뒤로"
+          onClick={() => bridge.back()}
+        >
+          <Icon name="back" />
+        </button>
+        <h1>{screen === "Sub" && title === "새 기록" ? "기록 작성" : title}</h1>
+        {screen === "Sub" && byName.get("btnMore") && <button type="button" className="composerMore" aria-label="기록 도구"
+          onClick={() => send(byName.get("btnMore")!, "tap")}><Icon name="more" /></button>}
+      </header>
+      {writing && <button className="finishTyping" type="button" onPointerDown={e=>e.preventDefault()} onClick={()=>{
+        if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }}>입력 완료</button>}
+      <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
+        {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
+          : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
+          : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} />
+          : nodes.map((node) => (
+          <Control key={node.key} node={node} renderer={renderer} />
+        ))}
+      </main>
+      <dialog id="zoom" aria-label="사진 확대" ref={zoom}>
+        <img src={photo || undefined} alt="확대한 현장 사진" />
+        <button onClick={() => zoom.current?.close()}>닫기</button>
+      </dialog>
+      <dialog aria-labelledby="delete-record-title" ref={confirmation}>
+        <h2 id="delete-record-title">이 기록을 삭제할까요?</h2>
+        <p>원본 사진은 갤러리에 남습니다.</p>
+        <button onClick={() => confirmation.current?.close()}>취소</button>
+        <button
+          onClick={() => {
+            confirmation.current?.close();
+            if (removal) send(removal, "tap");
+          }}
+        >
+          삭제
+        </button>
+      </dialog>
+    </UiProvider>
+  );
+}
+createRoot(document.querySelector("#app")!).render(<FormPage />);

@@ -20,3 +20,10 @@ local.properties
 /app/release/siteboard.apk.txt
 /*.log
 /app/release/app-release.aab
+node_modules/
+web/PretendardVariable.woff2
+
+/deployment_cert.der
+*.jks
+*.p12
+/client_secret_*.json

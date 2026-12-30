@@ -1,0 +1,97 @@
+@font-face {
+  font-family:Pretendard;
+  src:url("./PretendardVariable.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+:root {
+  color-scheme: light;
+  --ink: #192238;
+  --muted: #58647b;
+  --brand: #3956ce;
+  --on-brand: #ffffff;
+  --canvas: #f5f7fc;
+  --surface: #ffffff;
+  --soft: #e9eeff;
+  --line: #e0e5f0;
+  --danger: #ad2831;
+}
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --ink: #f3f5f8;
+  --muted: #b0bccb;
+  --brand: #a9baff;
+  --on-brand: #142451;
+  --canvas: #111522;
+  --surface: #1d2436;
+  --soft: #28375c;
+  --line: #333e58;
+  --danger: #ffadb4;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-appearance="system"] {
+    color-scheme: dark;
+    --ink: #f3f5f8;
+    --muted: #b0bccb;
+    --brand: #a9baff;
+    --on-brand: #142451;
+    --canvas: #111522;
+    --surface: #1d2436;
+    --soft: #28375c;
+    --line: #333e58;
+    --danger: #ffadb4;
+  }
+}
+
+:root {--system-font:Pretendard,"Siteboard UI",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Roboto,"Noto Sans KR",sans-serif;--panel-radius:16px;--button-radius:12px}
+
+
+:root {
+  --header-ink:#ffffff;
+  --header-surface:#25295a;
+  --header-highlight:#3f4aa0;
+  --subtle-border:color-mix(in srgb,var(--line) 82%,transparent);
+  --surface-shadow:0 2px 6px #23366106;
+}
+:root[data-appearance="dark"] {--header-surface:#303872;--header-highlight:#454d9c;--surface-shadow:none}
+
+body {letter-spacing:-.018em}
+button, a, input, select, textarea, summary {touch-action:manipulation}
+button, a, summary {-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled), a:active, summary:active {filter:brightness(.94)}
+svg.tabler-icon {flex:none;vertical-align:middle}
+dialog::backdrop {background:#081b2c80}
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open] {animation:sheet-in .17s ease-out}
+  @keyframes sheet-in {from {opacity:0;transform:translateY(12px)}}
+}
+:root {--tool-ink:#6246ba;--tool-soft:#f1edff;--data-ink:#1a5eb7;--data-soft:#e6f0ff;--pdf-ink:#b14c28}
+:root[data-appearance=dark] {--tool-ink:#cfbbff;--tool-soft:#362e56;--data-ink:#99c5ff;--data-soft:#1a3757;--pdf-ink:#ffb08a}
+@media(prefers-color-scheme:dark){
+  :root[data-appearance=system] {--tool-ink:#cfbbff;--tool-soft:#362e56;--data-ink:#99c5ff;--data-soft:#1a3757;--pdf-ink:#ffb08a}
+}
+
+/* Mantine controls share the same font, focus treatment and touch sizing on both pages. */
+body,body :is(h1,h2,h3,h4,h5,h6,input,button,textarea,select,option,dialog,label,pre,code,kbd),
+body [class*="mantine-"] {font-family:var(--system-font)}
+body :is(h1,h2,h3,b,strong) {font-weight:700}
+body .mantine-Paper-root {background:var(--surface);color:var(--ink)}
+body .mantine-Button-root {height:auto;min-height:46px;white-space:normal;letter-spacing:-.02em}
+body .mantine-Button-label {white-space:normal;height:auto;line-height:1.35;gap:7px}
+body .mantine-Button-inner {overflow:visible}
+body .mantine-Button-section[data-position=left] {margin-inline-end:7px}
+body .mantine-Input-input {
+  color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:48px;
+  background:var(--surface);font-size:1rem;letter-spacing:-.015em
+}
+body .mantine-Input-input::placeholder {color:var(--muted);opacity:1}
+body .mantine-Input-input:focus {border-color:var(--brand);box-shadow:0 0 0 3px var(--soft);outline:none}
+body .mantine-Switch-body {display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer}
+body .mantine-Switch-label {font-size:1rem;line-height:1.4;font-weight:600;color:var(--ink);cursor:pointer}
+body .mantine-Switch-description {color:var(--muted);font-size:.84rem;line-height:1.45;margin-top:3px}
+body .mantine-Switch-track {cursor:pointer;--switch-color:#405bd6;--switch-height:26px;--switch-width:46px;--switch-thumb-size:20px}
+body .mantine-Switch-input:not(:checked)+.mantine-Switch-track {border-color:var(--muted);background:var(--muted)}
+body .mantine-Switch-thumb {background:white;border:0}
+body .mantine-Switch-trackLabel {display:none}
+body .mantine-Switch-input:focus-visible+.mantine-Switch-track {outline:3px solid var(--brand);outline-offset:3px}
+body .mantine-Switch-input:checked+.mantine-Switch-track {border-color:#405bd6;background:#405bd6}
