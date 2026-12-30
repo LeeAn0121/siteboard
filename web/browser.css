@@ -107,9 +107,13 @@ dialog.photoViewer {background:#0c0d10}
  main:has(.driveNotice) .csvToolbar {grid-row:2}
  main:has(.driveNotice):has(.csvToolbar) .workLog {grid-row:3}
 }
-.welcome .startHero {background:linear-gradient(90deg,#0b1d38f2,#0a1f40c2 50%,#0b1e351f),url(./preview-site.jpg) center 44%/cover,#122748;color:white;overflow:hidden;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:start;gap:26px;padding:clamp(24px,5vw,48px);border-radius:22px}
-.startHero .heroCopy p {color:#fff;line-height:1.55}
-.startHero .action.primary {background:white;color:#0c57ba;border:0;width:100%;max-width:255px}
+.welcome .startHero {display:flex;flex-direction:column;align-items:stretch;background:var(--surface);padding:18px;gap:20px;border-radius:22px}
+.firstPhotos {display:grid;grid-template-columns:1.8fr 1fr;grid-template-rows:1fr 1fr;gap:5px;height:clamp(142px,41vw,245px);overflow:hidden;border-radius:15px;min-height:0}
+.firstPhotos img {object-fit:cover;width:100%;height:100%;min-height:0}
+.firstPhotos img:first-child {grid-row:span 2}
+.welcome .heroCopy p {max-width:none;margin-top:8px;line-height:1.5}
+.welcome .heroCopy h1 {font-size:clamp(1.29rem,5vw,1.8rem);line-height:1.4}
+.welcome .startHero .action.primary {background:var(--brand);color:var(--on-brand);width:100%;max-width:none}
 .deviceEditor h3 {display:flex;align-items:center;gap:8px;font-size:1.04rem;letter-spacing:-.03em}
 .deviceEditor h3 span {background:var(--soft);color:var(--brand);border-radius:8px;width:26px;height:26px;display:grid;place-items:center}
 .deviceEditor .photoInputs label {min-height:52px}
@@ -145,8 +149,8 @@ dialog.photoViewer {background:#0c0d10}
 .reader .recordFacts dd {min-width:0;font-weight:570}
 @media(max-width:480px){.welcome .startHero .action.primary {max-width:none}}
 @media(min-width:960px){.welcome {max-width:100%;display:grid;grid-template-columns:1.18fr 1fr;gap:18px}
-.welcome .startSources {margin:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
-.welcome .tryExample {grid-column:2;margin:0}}
+.welcome .startSources {margin:0;align-self:start;display:flex;flex-direction:column;justify-content:center}
+.welcome .tryExample {grid-column:2;margin:0;align-self:start}.welcome .startHero {grid-row:span 2}.welcome {grid-template-rows:auto 1fr}}
 .detailNav>div {display:flex;align-items:center;gap:6px}
 .detailNav h1 {margin:0 auto 0 0;font-size:1.24rem}
 .detailNav button.link {padding:0}
@@ -154,3 +158,13 @@ dialog.photoViewer {background:#0c0d10}
 .detailNav {gap:6px}
 .detailNav small {white-space:nowrap}
 @media(max-width:350px){.detailNav>div {gap:2px}.detailNav h1 {font-size:1.08rem}}
+.storagePanel .trashLink {flex:1 0 100%;display:flex;align-items:center;gap:10px;padding:14px 0 0;min-height:48px;border-top:1px solid var(--line);font-weight:650}
+.trashLink span {margin-left:auto;color:var(--brand)}
+.localTrash {max-width:680px;margin:auto}
+.localTrash article {padding:18px;margin:12px 0;background:var(--surface);border-radius:18px}
+.localTrash article b {display:block;font-size:1.12rem;margin:5px 0}
+.localTrash article>div {display:flex;gap:10px;margin-top:14px}
+.localTrash article button {flex:1}
+.localTrash article button:first-child,.localTrash dialog button:last-child {color:var(--danger)}
+.localTrash>p {font-size:.95rem;margin:14px 0}
+.localTrash [role=status] {color:var(--brand);font-weight:650}

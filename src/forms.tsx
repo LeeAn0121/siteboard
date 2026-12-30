@@ -541,7 +541,7 @@ function RecordDetail({ nodes, renderer }: { nodes: Node[]; renderer: Renderer }
         {dates.map((row, index) => {
           const delimiter = row.indexOf(" · ");
           return <div key={index}>
-            <dt>{delimiter < 0 ? "등록일" : row.slice(0, delimiter)}</dt>
+            <dt><Icon name={index?"edit":"date"}/>{delimiter < 0 ? "등록일" : row.slice(0, delimiter)}</dt>
             <dd>{delimiter < 0 ? row : row.slice(delimiter + 3)}</dd>
           </div>;
         })}
@@ -571,12 +571,18 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   const defaultPhotoStatus = !photoStatus || photoStatus === "사진을 찍거나 기기에서 불러오세요";
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
   const step=save?.enabled?2:photo?1:0;
+  const preview=useRef<HTMLElement>(null);
+  const hasPhoto=!!photo;
+  useEffect(()=>{
+    if(hasPhoto && preview.current)preview.current.scrollIntoView({block:"nearest"});
+  },[hasPhoto]);
   return (
     <>
-      <ol className="progressSteps" aria-label="기록 작성 순서">
-        {["기록 정보","사진 선택","저장"].map((text,i)=>
-          <li key={text} aria-current={i===step?"step":undefined}><span>{i < step ? <Icon name="check"/> : i+1}</span>{text}</li>)}
-      </ol>
+      <div className="writeProgress" role="status">
+        <b>{["작업 정보를 입력하세요","선택한 사진을 확인하세요","기록을 저장할 수 있어요"][step]}</b>
+        <span aria-label={`3단계 중 ${step+1}단계`}>{step+1} / 3</span>
+        <progress max={3} value={step+1} aria-label="작성 진행 단계"/>
+      </div>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
           <h2 id="fields-heading">작업 정보</h2>
@@ -586,7 +592,7 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
         {control("btnExtraFields")}
         {control("layoutExtraFields")}
       </section>
-      {(photo || !defaultPhotoStatus) && <section className="composerPanel" aria-labelledby="photo-heading">
+      {(photo || !defaultPhotoStatus) && <section ref={preview} className="composerPanel photoReview" aria-labelledby="photo-heading">
         <div className="composerHeading"><h2 id="photo-heading"><Icon name="gallery" />현장 사진</h2></div>
         {photo ? <figure className="composerPhoto">
           <div className="composerPhotoImage">{photo}</div>

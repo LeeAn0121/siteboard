@@ -3,7 +3,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import {Icon} from "./icons";
 import type {Post} from "./index";
 
-type Entry = {id:number; site:string; description:string; location:string; memo:string; date:string; updated:string; filename:string};
+type Entry = {id:number; trashed?:string; revision?:number; site:string; description:string; location:string; memo:string; date:string; updated:string; filename:string};
 const database = () => new Promise<IDBDatabase>((resolve,reject)=>{
   const request=indexedDB.open("siteboard.records",1);
   request.onupgradeneeded=()=>{
@@ -61,6 +61,11 @@ function Thumbnail({file}:{file:File}) {
 export function useDeviceRecords(){
   const [entries,setEntries]=useState<Entry[]>([]);
   const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [purge,setPurge]=useState<Entry>();
+  const [trashQuery,setTrashQuery]=useState("");
+  const purgeDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(purge)purgeDialog.current?.showModal()},[purge]);
   const [ready,setReady]=useState(false);
   const [editor,setEditor]=useState<{site:string;entry?:Entry}>();
   const [busy,setBusy]=useState(false);
@@ -125,8 +130,8 @@ export function useDeviceRecords(){
         if(old) {
           const current=entries.get(old.id);
           current.onsuccess=()=>{
-            if(!current.result||current.result.updated!==old.updated){entries.transaction.abort();return}
-            entries.put({...old,...info,updated:now,filename:files[0]?.name||old.filename});
+            if(!current.result||current.result.trashed||current.result.revision!==old.revision||current.result.updated!==old.updated){entries.transaction.abort();return}
+            entries.put({...old,...info,revision:(old.revision??0)+1,updated:now,filename:files[0]?.name||old.filename});
             if(files.length)photos.put(files[0],old.id);
           };
         }else for(const file of files){
@@ -141,16 +146,59 @@ export function useDeviceRecords(){
   async function remove(id:number,done:()=>void){
     setBusy(true);
     try {
-      await transaction("readwrite",(entries,photos)=>{
+      await transaction("readwrite",entries=>{
         const current=entries.get(id);
         current.onsuccess=()=>{
-          if(!current.result||current.result.updated!==old?.updated){entries.transaction.abort();return}
-          entries.delete(id);photos.delete(id);
+          if(!current.result||current.result.trashed||current.result.revision!==old?.revision||current.result.updated!==old?.updated){entries.transaction.abort();return}
+          entries.put({...current.result,trashed:stamp(),revision:(current.result.revision??0)+1});
         };
       });
       await refresh();close();done();
     }catch{setWarning("삭제하지 못했습니다. 다시 시도하세요.")}
     finally{setBusy(false)}
+  }
+  async function changeTrash(row:Entry,erase=false){
+    if(busy || !row.trashed)return;
+    setBusy(true);
+    try{
+      await transaction("readwrite",(entries,photos)=>{
+        const request=entries.get(row.id);
+        request.onsuccess=()=>{
+          const current:Entry|undefined=request.result;
+          if(!current || current.trashed!==row.trashed || current.revision!==row.revision){
+            entries.transaction.abort();return;
+          }
+          if(erase){entries.delete(row.id);photos.delete(row.id)}
+          else entries.put({...current,trashed:undefined,revision:(current.revision??0)+1});
+        };
+      });
+      setNotice(erase?"기록과 사진을 영구 삭제했습니다.":row.site+"에 기록을 복구했습니다.");
+    }catch{setNotice("처리하지 못했습니다. 다른 탭에서 변경한 기록을 확인하세요.")}
+    finally{setPurge(undefined);await refresh();setBusy(false)}
+  }
+  const trash=useMemo(()=>entries.filter(row=>row.trashed).sort((a,b)=>b.trashed!.localeCompare(a.trashed!)),[entries]);
+  function trashPage(){
+    const results=trash.filter(row=>trashQuery.trim().toLowerCase().split(/\s+/).every(word=>
+      [row.site,row.description,row.location,row.date,row.trashed].join(" ").toLowerCase().includes(word)));
+    return <section className="localTrash">
+      <p>이 브라우저에서 삭제한 사진과 기록입니다. 영구 삭제 전까지 기기 저장 공간을 사용합니다.</p>
+      {!!trash.length && <TextInput type="search" size="md" leftSection={<Icon name="search"/>} aria-label="휴지통 검색" placeholder="현장, 작업, 위치, 날짜 검색" value={trashQuery} onChange={e=>setTrashQuery(e.currentTarget.value)}/>}
+      {notice && <p role="status">{notice}</p>}
+      {!results.length && <p className="empty">{trash.length?"검색 결과가 없습니다.":"휴지통이 비어 있습니다."}</p>}
+      {results.map(row=><article key={row.id}>
+        <small>{row.site} · {row.date}</small>
+        <b>{row.description || row.location || row.filename}</b>
+        <small>{row.filename} · {row.trashed?.slice(0,10)} 삭제</small>
+        <div><button disabled={busy} onClick={()=>setPurge(row)}>영구 삭제</button>
+          <button className="action primary" disabled={busy} onClick={()=>void changeTrash(row)}>복구</button></div>
+      </article>)}
+      {purge && <dialog className="siteDialog" ref={purgeDialog} aria-labelledby="purge-title" onCancel={()=>setPurge(undefined)}>
+        <h2 id="purge-title">기록과 사진을 영구 삭제할까요?</h2>
+        <p>{purge.site} · {purge.filename}</p><p>삭제 후에는 복구할 수 없습니다.</p>
+        <div className="row"><button disabled={busy} onClick={()=>setPurge(undefined)}>취소</button>
+          <button disabled={busy} onClick={()=>void changeTrash(purge,true)}>영구 삭제</button></div>
+      </dialog>}
+    </section>;
   }
   function render(onDone:(site:string)=>void){
     return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{e.preventDefault();cancel()}}>
@@ -159,7 +207,7 @@ export function useDeviceRecords(){
         <fieldset disabled={busy}>
           <h3><span>1</span> 현장과 작업 정보</h3>
           <TextInput label="현장명" name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
-          <datalist id="known-sites">{[...new Set(entries.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
+          <datalist id="known-sites">{[...new Set(posts.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
           <TextInput label="작업 내용" name="description" defaultValue={old?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
           <TextInput label="상세 위치" name="location" defaultValue={old?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
           <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={old?.memo}/>
@@ -179,14 +227,14 @@ export function useDeviceRecords(){
         </fieldset>
         <footer>
           {warning&&<p role="alert">{warning}</p>}
-          {confirm ? <><p role="alert">{confirm==="delete"?"이 기록과 저장된 사진을 영구 삭제할까요?":"작성 중인 내용을 버릴까요?"}</p>
+          {confirm ? <><p role="alert">{confirm==="delete"?"사진과 기록을 휴지통으로 옮길까요? 설정에서 복구할 수 있습니다.":"작성 중인 내용을 버릴까요?"}</p>
             <div className="row"><button type="button" disabled={busy} onClick={()=>setConfirm(undefined)}>취소</button>
-              <button className="deleteEntry" type="button" disabled={busy} onClick={()=>confirm==="delete"&&old?void remove(old.id,()=>onDone("")):close()}>{confirm==="delete"?"영구 삭제":"버리기"}</button></div></> :
+              <button className="deleteEntry" type="button" disabled={busy} onClick={()=>confirm==="delete"&&old?void remove(old.id,()=>onDone("")):close()}>{confirm==="delete"?"휴지통으로 이동":"버리기"}</button></div></> :
             <Button className="action primary" leftSection={<Icon name="check"/>} disabled={busy} type="submit">{busy?"저장 중…":old?"수정 완료":files.length>1?files.length+"건 저장":"기록 저장"}</Button>}
         </footer>
       </form>
     </dialog>
   }
-  const posts=useMemo(()=>entries.map(asPost),[entries]);
-  return {posts,error,ready,open,render};
+  const posts=useMemo(()=>entries.filter(row=>!row.trashed).map(asPost),[entries]);
+  return {posts,error,ready,open,render,trashPage,trashCount:trash.length,resetTrash:()=>{setTrashQuery("");setNotice("");setPurge(undefined)}};
 }

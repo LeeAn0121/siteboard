@@ -8,7 +8,7 @@ const theme = createTheme({
   headings: { fontFamily: "var(--system-font)" },
   fontFamilyMonospace: "var(--system-font)",
   colors: {
-    ocean: ["#edf5ff","#dcecff","#b0d4ff","#86bbff","#5ca1ff","#3182f6","#1b70e7","#1264d6","#1256b5","#104591"],
+    ocean: ["#ecfbf6","#dcf5ee","#a7efdd","#82ead2","#60e0c5","#15ad98","#028376","#006d62","#00564e","#003f39"],
   },
   primaryColor: "ocean",
   primaryShade: {light:7,dark:4},

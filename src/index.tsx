@@ -5,7 +5,7 @@ import { DriveImport, type DriveImportResult } from "./DriveImport";
 import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
-import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { appearanceOptions, applyAppearance, type AppearanceKey } from "./appearance";
@@ -172,9 +172,9 @@ function RecordCaption({ post, detail }: { post: Post; detail?: string }) {
     {time && <small className="datePart">{time}</small>}
   </span>;
 }
-function RecordCard({ post, detail }: { post: Post; detail?: string }) {
+function RecordCard({ post, detail, latest }: { post: Post; detail?: string; latest?:boolean }) {
   return (
-    <Action action="detail" args={{id:post.id}} className="item">
+    <Action action="detail" args={{id:post.id}} className={latest?"item siteCover":"item"}>
       {post.csvRow ? <Icon name="records" /> : <Photo post={post} decorative />}
       <RecordCaption post={post} detail={detail ?? recordDay(post)} />
       <Icon name="right" />
@@ -222,12 +222,12 @@ function siteNames(data: Data) {
 }
 function Capture({ site, data }: { site: string; data: Data }) {
   if (browserMode) return null;
-  const draft = data.drafts?.includes(site);
+  if ((data.webFeatures ?? 0)>=4) return site ? null : <div className="dock">
+    <Action action="registerSite" className="action primary">첫 현장 등록</Action>
+  </div>;
   return <div className="dock row">
-    {(data.webFeatures ?? 0) >= 4
-      ? <Action action="compose" args={{site}} className="action primary"><Icon name={draft ? "edit" : "camera"} />{draft ? "작성 이어가기" : "기록 작성"}</Action>
-      : <><Action action="camera" args={{site}} className="action primary">사진 촬영</Action>
-        <Action action="gallery" args={{site}}>앨범</Action></>}
+    <Action action="camera" args={{site}} className="action primary">사진 촬영</Action>
+    <Action action="gallery" args={{site}}>앨범</Action>
   </div>;
 }
 function groupBy<T>(items: T[], key: (value: T) => string) {
@@ -253,22 +253,19 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
   const next = !browserMode && data.schedule?.find(entry => entry.site === site);
   return <>
     <section className="siteSummary" aria-label="현재 현장">
-      <div className="row siteIntro">
+      <div className="siteOverview">
+        <svg className="skyline" viewBox="0 0 200 100" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+          <path d="M2 98V78h23v20m-17 0V83m6 0v15m6 0v-15M30 98V57h36v41m-42 0h175M34 63h29m-29 8h29m-29 9h29m-29 9h29M42 57v41m14 0V57m16 41V70h29v28m-24-20h18m-18 7h18m-18 7h18"/>
+          <path d="M126 98V25h9v73l-9-9 9-9-9-9 9-9-9-9 9-9-9-10 9-9m-83 0h119v-7H52zm0-7L131 3l40 15m-45 0 5-15 4 15M79 25v22m-3 0h6l-3 4zm70 51V60h19v38m7 0V44h23v54m-18-45h13m-13 9h13m-13 9h13m-13 9h13m-13 9h13"/>
+        </svg>
+        <div className="row siteIntro">
         <div className="siteLabel">
-          <small>{meta?.favorite ? "즐겨찾는 현장" : "현재 현장"}{meta?.status && " · "+meta.status}</small>
+          <small><Icon name="sites"/> {meta?.favorite ? "즐겨찾는 현장" : "현재 현장"}{meta?.status && " · "+meta.status}</small>
           {site ? <a className="siteButton" href="#sites" aria-label={site+" 현장 전환"}><b>{site}</b><Icon name="down"/></a> : <h1>현장을 등록하세요</h1>}
         </div>
         {!browserMode && site && <a className="manageSite" href={href("site",{site},version>=2)}><Icon name="fields"/>관리</a>}
       </div>
       {featured ? <Paper className="summaryPanel">
-        <Action action="detail" args={{id:featured.id}} className="siteCover">
-          {!data.csvColumns && <Photo post={featured} hero decorative />}
-          <span className="coverText"><time><Icon name="date"/>{recordDay(featured)}</time>
-            <b>{recordTitle(featured)}</b>
-            {featured.location && featured.location!==recordTitle(featured) && <small><Icon name="location"/>{featured.location}</small>}
-          </span>
-          <i><Icon name="right"/></i>
-        </Action>
         <nav className="siteStats" aria-label="기간별 현장 기록">
           {[
             ["오늘","today",posts.filter(p=>recordDay(p)===today).length],
@@ -280,6 +277,7 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
         </nav>
       </Paper> : <div className="emptyStart"><Icon name="camera"/><h2>{site ? "첫 기록을 남겨보세요" : "아직 현장이 없어요"}</h2>
         <p>{browserMode ? "기록을 불러오거나 다른 현장을 선택하세요." : "현장과 작업 내용을 입력하고 사진을 추가하세요."}</p></div>}
+      </div>
       <nav className="siteActions" aria-label="바로가기">
         {site && <a href={recordsHref+"&focus=search"}><Icon name="search"/>기록 검색</a>}
         {site && !browserMode && version>=8 && <Action action="importPhoto" args={{site}} className="importShortcut"><Icon name="importPhoto"/>사진 등록</Action>}
@@ -289,37 +287,51 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
       {data.drafts?.includes(site) && <p className="draftStatus" role="status">작성 중인 기록이 있어요.</p>}
       {next && <Action className="inspection" action="calendar"><Icon name="date"/><span><small>다음 점검 · {next.date}</small><b>{next.note || site}</b></span><Icon name="right"/></Action>}
     </section>
-    {!!recent.length && <section className="workLog" aria-labelledby="work-log-heading">
+    {featured && <section className="workLog" aria-labelledby="work-log-heading">
       <div className="row workLogHeading">
-        <h2 id="work-log-heading">최근 기록</h2>
+        <h2 id="work-log-heading">최근 작업</h2>
         <a href={recordsHref} className="link">전체 보기 <Icon name="right" /></a>
       </div>
-      <div className="recentGallery">{recent.slice(0, 6).map(post => <RecordCard key={post.id} post={post} />)}</div>
+      <div className="recentGallery">
+        {[featured,...recent.slice(0,5)].map((post,index) =>
+          <RecordCard key={post.id} post={post} latest={!index}/>)}
+      </div>
     </section>}
-    {!browserMode && !site && version>=4 ? <div className="dock"><Action action="registerSite" className="action primary">첫 현장 등록</Action></div> : <Capture site={site} data={data}/>}
+    <Capture site={site} data={data}/>
   </>;
 }
 
-function Sites({ data, openSite }: { data: Data; openSite?: (site: string) => void }) {
+function Sites({ data, openSite }: { data: Data; openSite?: (site: string, records?: boolean) => void }) {
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("");
+  const [sort,setSort]=useState("recent");
   const records = new Map(groupBy(data.posts, p=>p.site));
   const meta = new Map(data.meta?.map(item=>[item.title,item]));
-  const groups = siteNames(data).sort((a,b)=>Number(!!meta.get(b)?.favorite)-Number(!!meta.get(a)?.favorite));
+  const groups = siteNames(data).sort((a,b)=>{
+    if(sort==="name")return a.localeCompare(b,"ko",{numeric:true});
+    if(sort==="count")return (records.get(b)?.length??0)-(records.get(a)?.length??0);
+    return Number(!!meta.get(b)?.favorite)-Number(!!meta.get(a)?.favorite) ||
+      (records.get(b)?.[0]?.date??"").localeCompare(records.get(a)?.[0]?.date??"");
+  });
   const found = groups.filter(name=>contains(name,query) && (!filter || (filter==="즐겨찾기" ? meta.get(name)?.favorite : (meta.get(name)?.status||"정상")===filter)));
   return <>
     <div className="briefTitle"><h1>현장 <small>{groups.length}곳</small></h1>
       {!browserMode && <Action className="action primary newSite" action={(data.webFeatures??0)>=4?"registerSite":"manageSites"}><Icon name="add"/>현장 등록</Action>}
     </div>
     {!!groups.length && <Search label="현장 이름 검색" value={query} onChange={setQuery}/>}
-    {!browserMode && <div className="siteFilters">
-      <select aria-label="현장 상태 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
+    {!!groups.length && <div className="siteFilters">
+      {!browserMode && <select aria-label="현장 상태 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="">전체 현장</option>
         {["즐겨찾기","정상","점검 예정","보수 필요","완료"].map(value=><option key={value}>{value}</option>)}
+      </select>}
+      <select aria-label="현장 정렬" value={sort} onChange={e=>setSort(e.target.value)}>
+        <option value="recent">{browserMode?"최근 기록순":"즐겨찾기·최신순"}</option>
+        <option value="name">이름순</option><option value="count">기록 많은 순</option>
       </select>
-      <Action action="calendar" className="link"><Icon name="date"/>점검 달력</Action>
     </div>}
-    {groups.length>0 && <div className="siteCount" role="status">{query || filter ? "검색 결과 "+found.length+"곳" : "현장명을 눌러 홈에서 열기"}</div>}
+    <div className="siteCount row"><span role="status">{query || filter ? "검색 결과 "+found.length+"곳" : "현장을 눌러 전환"}</span>
+      {!browserMode && <Action action="calendar" className="link"><Icon name="date"/>점검 달력</Action>}
+    </div>
     <section className="siteCollection" aria-label="현장 목록">
       {found.map(site=>{
         const items=records.get(site)??[];
@@ -337,10 +349,10 @@ function Sites({ data, openSite }: { data: Data; openSite?: (site: string) => vo
             <Icon name={site===data.site?"check":"right"}/>
           </a>
           {next && <Action action="calendar" className="siteNext"><Icon name="date"/>{next.date} · {next.note||"점검"}</Action>}
-          {!browserMode && <div className="siteOptions">
-            <a href={url}><Icon name="records"/>기록 보기</a>
-            <a href={href("site",{site},(data.webFeatures??0)>=2)}><Icon name="settings"/>현장 관리</a>
-          </div>}
+          <div className="siteOptions">
+            <a href={url} onClick={openSite ? e=>{e.preventDefault();openSite(site,true)} : undefined}><Icon name="records"/>기록 보기</a>
+            {!browserMode && <a href={href("site",{site},(data.webFeatures??0)>=2)}><Icon name="settings"/>현장 관리</a>}
+          </div>
         </article>;
       })}
     </section>
@@ -633,13 +645,26 @@ function Records({
             ...hidden.map(post=>post.id), ...(allFound ? [] : found.map(post=>post.id))
           ])}>{hasFilters?"결과":"전체"} {allFound?"해제":"선택"}</button> : <small>최대 200장까지 선택 가능</small>)}
       </div>
-      {groupBy(found, recordDay).map(([day, items]) => <section className="galleryDay" key={day}>
+      {groupBy(found, recordDay).map(([day, items]) => {
+        const count=items.reduce((n,post)=>n+Number(selectedSet.has(post.id)),0);
+        const complete=count===items.length;
+        const withinLimit=selected.length+items.length-count<=200;
+        return <section className="galleryDay" key={day}>
         <div className="dayActions">
-          <h2><Icon name="date" />{day} <small>{items.length}{csv ? "건" : "장"}</small></h2>
-          {exactExport && !selecting && items.length <= 200 &&
-            <button className="link" type="button" aria-label={day + " 사진 " + items.length + "장 선택"}
-              onClick={() => { setSelectedIds(items.map(post => post.id)); setSelecting(true); }}>
-              이날 선택
+          <h2><Icon name="date" />{day} <small>{selecting && count>0 ? count+"/" : ""}{items.length}{csv ? "건" : "장"}</small></h2>
+          {exactExport && items.length<=200 &&
+            <button className="link" type="button" disabled={!withinLimit}
+              aria-label={day+" 사진 "+items.length+"장 "+(complete?"선택 해제":"선택")}
+              onClick={()=>{
+                const ids=new Set(selectedIds);
+                for (const item of items) {
+                  if(complete)ids.delete(item.id);
+                  else ids.add(item.id);
+                }
+                setSelectedIds([...ids]);
+                setSelecting(true);
+              }}>
+              {complete?"이날 해제":withinLimit?"이날 선택":"최대 200장"}
             </button>}
         </div>
         <div className={csv ? "csvRecords" : compact && !selecting ? "compactResults" : "grid photoResults"}>{items.map(post => {
@@ -651,7 +676,7 @@ function Records({
               </button>
             : <Action key={post.id} action="detail" args={{id:post.id}} className={csv ? "item" : "tile"}>{content}{csv && <Icon name="right" />}</Action>;
         })}</div>
-      </section>)}
+      </section>})}
       {!found.length && <Empty>{data.posts.length ? "검색 조건에 맞는 기록이 없습니다." : "등록한 기록이 여기에 표시됩니다."}</Empty>}
       {selecting && <div className="dock selectionDock">
         <span role="status">{selected.length}장 선택{selected.length===200 && " (최대)"}{!managing && hidden.length>0 && <small>결과 밖 {hidden.length}장</small>}</span>
@@ -723,7 +748,7 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     </nav>}
     {!!forms.length && <section className="settingsGroup">
       <h2>기록 양식</h2>
-      <Paper className="list formLinks" role="group" aria-label="기록 양식">
+      <Paper className={category || query ? "list" : "list formLinks"} role="group" aria-label="기록 양식">
         {forms.map(([label,action,sub,icon]) =>
           <Row key={action} action={action} label={label} sub={sub} icon={icon}/>)}
       </Paper>
@@ -901,6 +926,15 @@ function Workspace() {
   const [csvColumns, setCsvColumns] = useState<string[]>();
   const [driveBackup, setDriveBackup] = useState<string>();
   const [importSite, setImportSite] = useState("");
+  const [deviceSite,setDeviceSite]=useState(()=>{
+    if (__BROWSER__) try{return localStorage.getItem("siteboard.device.site")||""}catch{}
+    return "";
+  });
+  function chooseSite(name:string){
+    if(!local){setImportSite(name);return}
+    setDeviceSite(name);
+    try{localStorage.setItem("siteboard.device.site",name)}catch{}
+  }
   const [csvFilters, setCsvFilters] = useState(new URLSearchParams());
   const [appMessage, setAppMessage] = useState(false);
   const [error, setError] = useState(false);
@@ -918,7 +952,8 @@ function Workspace() {
   const local = !!device && !demo && !csvRecords && !awaitingDrive;
   const searchParams = (csvRecords || local) ? csvFilters : new URLSearchParams(params);
   const source = local ? device?.posts : csvRecords;
-  const displayedData = data && source ? {...data, posts:source, meta:[], site:source.some(p=>p.site===importSite)?importSite:source[0]?.site||"",csvColumns:local?undefined:csvColumns} : data;
+  const preferredSite=local?deviceSite:importSite;
+  const displayedData = data && source ? {...data, posts:source, meta:[], site:source.some(p=>p.site===preferredSite)?preferredSite:source[0]?.site||"",csvColumns:local?undefined:csvColumns} : data;
   const site = searchParams.get("site") ?? "";
   const updateFilters = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -941,7 +976,7 @@ function Workspace() {
   },[data,route]);
   const parentTab: Record<string, string> = {
     "preview-record": "records",
-    trash: "records",
+    trash: browserMode?"settings":"records",
     site: "sites",
     drive: "settings",
   };
@@ -1097,6 +1132,7 @@ function Workspace() {
   const ready = !!data;
   useEffect(()=>{
     if (browserMode) document.title = (route==="preview-record" ? "기록 상세" : settingsTitle || routes[activeTab as keyof typeof routes])+" · 사이트보드";
+    if(route!=="trash")device?.resetTrash();
     setAppMessage(false);
     setShowFiles(false);
   },[route]);
@@ -1150,11 +1186,11 @@ function Workspace() {
         break;
       }
       case "sites":
-        content = <Sites data={displayedData} openSite={source ? (site) => {
-          setImportSite(site);
+        content = <Sites data={displayedData} openSite={source ? (site,records) => {
+          chooseSite(site);
           setCsvFilters(new URLSearchParams({site}));
-          go("home");
-        } : browserMode ? name=>{setData({...data,site:name});go("home")} : undefined} />;
+          go(records?"records":"home");
+        } : browserMode ? (name,records)=>{setData({...data,site:name});go(records?"records?site="+encodeURIComponent(name):"home")} : undefined} />;
         break;
       case "records":
         content = (
@@ -1183,7 +1219,7 @@ function Workspace() {
         content = browserMode ? <Sites data={displayedData} openSite={name=>go("records?site="+encodeURIComponent(name))}/> : <Project data={data} site={site} key={site} />;
         break;
       case "trash":
-        content = <>{(data.webFeatures ?? 0) < 3 ? <Empty>휴지통을 지원하는 앱 버전에서 사용할 수 있습니다.</Empty> :
+        content = device ? (device.ready ? device.trashPage() : <p role="status">휴지통을 불러오는 중…</p>) : <>{(data.webFeatures ?? 0) < 3 ? <Empty>휴지통을 지원하는 앱 버전에서 사용할 수 있습니다.</Empty> :
           !data.trash?.length ? <Empty>휴지통이 비어 있습니다.</Empty> : <Trash items={data.trash}/>}</>;
         break;
       default:
@@ -1194,6 +1230,13 @@ function Workspace() {
           onExample={()=>{clearDrive();setShowFiles(false);setDemo(true)}}
         /> : <p role="status">기록 불러오는 중…</p>) : <Notebook data={displayedData} imported={!!source} />;
     }
+  const availableSites=displayedData ? siteNames(displayedData) : [];
+  const requestedSite=(route==="records" && site) || displayedData?.site || "";
+  const targetSite=availableSites.includes(requestedSite) ? requestedSite : availableSites[0] || "";
+  const draft=displayedData?.drafts?.includes(targetSite);
+  const canWrite=displayedData && ["home","records","sites","settings"].includes(route) &&
+    (device ? local && device.ready && !device.error && !firstVisit : (displayedData.webFeatures??0)>=4 && !!targetSite);
+  const writeLabel=draft?"이어쓰기":"기록 작성";
   return (
     <UiProvider mode={data?.mode} systemDark={data?.systemDark}>
       {((!settingsTitle && route === "home") || browserMode) && <header className="workspaceBar">
@@ -1294,15 +1337,17 @@ function Workspace() {
             setCsvRecords(undefined);clearDrive();setCsvColumns(undefined);
             setCsvFilters(new URLSearchParams());setImportSite("");setDemo(false);go("home");
           }}>내 기기 열기</Button>
+          <a className="trashLink" href="#trash"><Icon name="delete"/>내 기기 휴지통 <span>{device.trashCount}건</span><Icon name="right"/></a>
         </Paper>}
-        {device && local && !device.error && displayedData && (route==="records"||route==="home"&&device.posts.length>0) && !searchParams.has("select") &&
-          <div className="dock deviceDock"><Button className="action primary" leftSection={<Icon name="add"/>} onClick={()=>device.open(site || displayedData.site)}>기록 작성</Button></div>}
         {device && local && route==="preview-record" && (()=>{
           const post=device.posts.find(p=>p.id===Number(new URLSearchParams(params).get("id")));
           return post && <div className="dock deviceDock"><Button className="action primary" leftSection={<Icon name="edit"/>} onClick={()=>device.open(post.site,post.id)}>기록 수정</Button></div>
         })()}
         {device?.render(site=>{
-          setImportSite(site);setCsvFilters(new URLSearchParams());setShowFiles(false);go("home");
+          if(site) chooseSite(site);
+          setCsvFilters(new URLSearchParams());
+          setShowFiles(false);
+          go("home");
         })}
 
         {browserMode && appMessage && <aside className="previewToast" role="status">
@@ -1313,8 +1358,12 @@ function Workspace() {
           <a className="railBrand" href="#home"><Icon name="sites"/>사이트보드</a>
           {Object.entries(routes)
             .map(([key, label]) => (
+              <Fragment key={key}>
+              {key==="records" && canWrite && <div className="quickWrite">
+                {device ? <button onClick={()=>device.open(targetSite)}><Icon name="add"/>{writeLabel}</button> :
+                  <a href={href("compose",{site:targetSite})}><Icon name={draft?"edit":"camera"}/>{writeLabel}</a>}
+              </div>}
               <UnstyledButton
-                key={key}
                 aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => {
                   if (route===key) {window.scrollTo(0,0);return}
@@ -1325,6 +1374,7 @@ function Workspace() {
                 <span className="tabIcon"><Icon name={key as keyof typeof routes} /></span>
                 {label}
               </UnstyledButton>
+              </Fragment>
             ))}
         </nav>
       )}

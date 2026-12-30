@@ -649,13 +649,6 @@ main .mantine-Switch-root .mantine-Switch-input {width:1px;height:1px;min-width:
 
 /* Record entry, keyboard navigation and review */
 html {scroll-padding-block:84px 148px}
-.progressSteps {list-style:none;display:flex;align-items:center;gap:8px;padding:0;margin:2px 4px 14px;grid-column:1/-1}
-.progressSteps li {display:flex;flex:1;align-items:center;gap:6px;font-size:.86rem;font-weight:600;color:var(--muted)}
-.progressSteps li:last-child {flex:0 0 auto}
-.progressSteps li:not(:last-child):after {content:"";height:1px;flex:1;background:var(--line)}
-.progressSteps span {font-size:.78rem;display:grid;place-items:center;height:24px;width:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line)}
-.progressSteps [aria-current] {color:var(--brand)}
-.progressSteps [aria-current] span {background:var(--brand);color:var(--on-brand);border-color:transparent}
 .composer .composerField .mantine-Input-input {font-size:1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .composer .composerField .mantine-Input-input:focus {box-shadow:0 0 0 3px var(--soft)}
 .composer .composerField .mantine-Input-input::placeholder {color:var(--muted)}
@@ -674,9 +667,6 @@ html {scroll-padding-block:84px 148px}
 .settingsForm .templateCard .horizontal,.settingsForm .fieldSettingActions {flex-wrap:wrap}
 .settingsForm .fieldSettingActions button,.settingsForm .templateCard button {min-height:46px;min-width:46px}
 @media(max-width:355px) {
-  .progressSteps {margin-inline:0;gap:5px}
-  .progressSteps li {gap:4px;font-size:.82rem}
-  .progressSteps span {height:21px;width:21px}
 }
 @media(min-width:900px) {
   main[data-screen=Detail],main.composer:has(.composerPhoto) {max-width:1120px}
@@ -686,8 +676,6 @@ html {scroll-padding-block:84px 148px}
 }
 .composer .composerField .mantine-Input-wrapper:has(.mantine-Input-section) input {padding-inline-start:42px}
 .composerField .mantine-Input-section {color:var(--muted)}
-.composer .progressSteps {padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);background:var(--surface);border-radius:15px}
-.composer .progressSteps li[aria-current] {font-weight:700}
 .composer .composerPanel {border-radius:20px;border:1px solid var(--line)}
 .composer .composerHeading {border-bottom:1px solid var(--line);padding-bottom:12px}
 .composer .composerFooter .mantine-Button-root {min-height:54px}
@@ -696,13 +684,7 @@ html {scroll-padding-block:84px 148px}
 .recordDetail .detailDates>div {padding:12px 14px;border-radius:13px}
 .recordDetail .detailDates dd {font-size:.95rem}
 .settingsForm .fieldSettingCard,.settingsForm .templateCard {border:1px solid var(--line);box-shadow:none}
-@media(max-width:355px){.composer .progressSteps {padding-inline:7px}}
 
-.composer .progressSteps {gap:6px;padding:6px 0;border:0;background:none}
-.composer .progressSteps li {display:grid;grid-template-columns:auto 1fr;flex:1;gap:6px;min-width:0}
-.composer .progressSteps li::after {content:"";grid-column:1/-1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--muted) 18%,var(--canvas))}
-.composer .progressSteps :is([aria-current],li:has(~ [aria-current]))::after {background:var(--brand)}
-.composer .progressSteps span {border:0}
 .composer .composerPanel,.recordDetail .detailBody,.recordDetail .detailMetadata,
 .settingsForm .fieldSettingCard,.settingsForm .templateCard {border:0;border-radius:22px;box-shadow:none}
 .composer .composerHeading {padding-bottom:4px;border:0}
@@ -752,10 +734,6 @@ main.settingsForm {padding-top:16px}
  .snapshot {grid-template-columns:1fr}
  .snapshotActions {grid-area:auto;justify-content:flex-end}
 }
-.composer .progressSteps {padding:9px 0 14px;gap:10px;margin-bottom:0}
-.composer .progressSteps li span {display:grid;place-items:center;border-radius:8px;width:24px;height:24px}
-.composer .progressSteps li span svg {width:16px;height:16px}
-.composer .progressSteps li:has(~ [aria-current]) span {background:var(--soft);color:var(--brand)}
 .composer .composerPanel {padding:16px 18px 20px}
 .composer .composerHeading {padding:0 0 10px;border-bottom:1px solid var(--line)}
 .composer .composerHeading h2 {font-size:1.14rem}
@@ -768,7 +746,6 @@ main.settingsForm {padding-top:16px}
 .recordDetail .detailField>svg {color:var(--brand);background:var(--soft);border-radius:10px;padding:7px;width:34px;height:34px}
 .recordDetail .recordBar button {min-height:52px}
 @media(max-width:355px){
- .composer .progressSteps {gap:5px}
  .composer .composerPanel {padding-inline:13px}
  .composer .composerHeading h2 {font-size:1.04rem}
 }
@@ -797,8 +774,6 @@ main[data-screen=Detail] .recordDetail .recordBar button.mantine-Button-root[dat
 .settingsForm .templateList .templateCard .danger {padding-inline:20px}
 .settingsForm .templateList .templateCard>p {margin:0}
 .settingsForm .templateList .templateCard>p+p {padding-bottom:6px}
-.composer .progressSteps li[aria-current] span {background:var(--brand);color:var(--on-brand);border-radius:50%}
-.composer .progressSteps li[aria-current] {font-weight:750;color:var(--brand)}
 .recordDetail .detailSite {padding-bottom:8px}
 .recordDetail .detailDates>div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .recordDetail .detailDates dd {font-variant-numeric:tabular-nums}
@@ -823,10 +798,6 @@ main[data-screen=TemplateManager] .templateList .templateCard button.mantine-But
 .settingsForm .templateList .templateCard {border:1px solid var(--line)}
 .settingsForm .templateList .templateCard>p:first-child {display:flex;gap:10px;align-items:center}
 .settingsForm .templateList .templateCard>p:first-child:before {content:"";width:4px;align-self:stretch;border-radius:4px;background:var(--brand)}
-.composer .progressSteps {background:var(--surface);padding:12px;gap:6px;border-radius:18px;margin:6px 0 14px}
-.composer .progressSteps li {justify-content:center;align-items:center;gap:5px;grid-template-columns:auto minmax(0,auto);font-size:.9rem}
-.composer .progressSteps li::after {display:none}
-.composer .progressSteps li span {border-radius:50%;background:var(--control)}
 .composer .composerPanel .composerHeading {padding-bottom:10px;margin-bottom:4px}
 .composer .composerPanel .composerField {margin-top:14px}
 .composer .composerPanel .composerField .mantine-Input-input {background:var(--surface);border:1px solid color-mix(in srgb,var(--muted) 34%,var(--surface));border-radius:13px}
@@ -838,8 +809,28 @@ main[data-screen=TemplateManager] .templateList .templateCard button.mantine-But
 .recordDetail .detailDates>div {padding:12px;flex-direction:column;background:var(--control);border-radius:13px;border:0}
 .recordDetail .detailDates dd {margin:0}
 @media(max-width:370px){
- .composer .progressSteps li {font-size:.8rem;gap:4px}
- .composer .progressSteps li span {width:21px;height:21px}
  .recordDetail .detailDates {grid-template-columns:1fr}
  .recordDetail .detailDates>div {flex-direction:row}
 }
+
+.writeProgress {display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 4px 16px;font-size:.98rem}
+.writeProgress span {color:var(--brand);font-weight:700}
+.writeProgress progress {grid-column:1/-1;width:100%;height:5px;appearance:none;border:none;border-radius:5px;overflow:hidden}
+.writeProgress progress::-webkit-progress-bar {background:var(--line)}
+.writeProgress progress::-webkit-progress-value {background:var(--brand);border-radius:5px}
+.composer .composerPanel .composerHeading {margin-bottom:0;padding-bottom:4px}
+.composer .composerPanel .composerField {margin-top:10px}
+.composer .composerPanel .composerField .mantine-Input-input {border-color:var(--line);background:var(--control)}
+.composer .composerPanel .composerField .mantine-Input-input:focus {border-color:var(--brand);background:var(--surface)}
+.composer .composerPanel .composerField .mantine-Input-input[data-error] {border-color:var(--danger)}
+.composer .photoReview {scroll-margin:80px 0 170px}
+.composer .photoReview .composerPhoto {border-radius:16px}
+.recordDetail .detailDates {grid-template-columns:1fr;gap:0}
+.recordDetail .detailDates>div {flex-direction:row;align-items:center;background:transparent;border-radius:0;padding:10px 0;border-top:1px solid var(--line)}
+.recordDetail .detailDates dt {display:flex;align-items:center;gap:8px}
+.recordDetail .detailDates dt svg {width:18px;height:18px;color:var(--brand)}
+.recordDetail .detailDates dd {font-size:.95rem;font-weight:630}
+.recordDetail .detailMetadata,.recordDetail .detailBody {border-radius:18px}
+.recordDetail .recordTools button.danger {border:1px solid var(--line);background:var(--surface)}
+.settingsForm .pageGuide {border-radius:14px;gap:10px}
+.settingsForm .driveAccount {border:1px solid var(--line);background:var(--surface)}

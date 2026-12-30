@@ -207,7 +207,7 @@ header.workspaceBar {border:0;gap:8px;height:auto;min-height:60px;flex-wrap:wrap
 .brandWordmark,.railBrand,.iconLink,.dataToggle,.manageSite,.siteOptions a,.siteNext,.layoutToggle,.dayActions,.dayActions h2,.toolsMenu>* {display:flex;align-items:center;gap:7px;min-height:44px;font-weight:650}
 .brandWordmark {font-size:1.1rem;font-weight:800;letter-spacing:-.055em}
 .brandWordmark span,.railBrand svg,.rowIcon {display:grid;place-items:center;border-radius:11px;background:var(--soft);color:var(--brand);width:36px;height:36px}
-.brandWordmark span,.railBrand svg {background:#1566e7;color:white;padding:5px;width:32px;height:32px}
+.brandWordmark span,.railBrand svg {background:var(--brand);color:var(--on-brand);padding:5px;width:32px;height:32px}
 .iconLink,.siteDialog .link {justify-content:center;width:44px}
 .source {margin-right:auto}
 .workspaceBar .dataToggle,.layoutToggle {font-size:.9rem;color:var(--ink);padding:0;border:0;background:none}
@@ -229,26 +229,13 @@ main:has(.dock) {padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .siteButton svg {color:var(--muted)}
 .manageSite {flex:none;padding:0 13px;background:var(--surface);border-radius:14px;font-size:.9rem}
 .manageSite svg {width:18px}
-body .summaryPanel {background:var(--surface);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
-.siteCover {isolation:isolate;position:relative;display:flex;align-items:flex-end;gap:12px;padding:18px;min-height:clamp(158px,45vw,300px);color:white;background:#18365a}
-.siteCover .hero,.siteCover:after {position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;z-index:-2}
-.siteCover .photoFallback {background:#21416b;color:#789abc;place-items:start end;padding:20px}
-.siteCover .photoFallback svg {width:60px;height:60px}
-.siteCover:after {content:"";z-index:-1;background:linear-gradient(180deg,#0b163512,#08172d9c 42%,#061326f5)}
-.coverText {flex:1;min-width:0;text-shadow:0 1px 5px #0006}
-.coverText time,.coverText small {font-size:.85rem;color:white}
-.coverText b,.recordCaption b {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.coverText b {font-size:1.32rem;line-height:1.28;margin:4px 0;letter-spacing:-.035em}
-.coverText small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.coverText svg {width:16px;height:16px;vertical-align:middle;margin-right:5px}
-.siteCover i {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff28}
 .siteStats,.siteActions,.siteOptions,.modeChoices,.siteTools,.reminderEditor,.choices {display:flex;gap:6px}
 .siteStats {padding:12px 4px}
 .siteStats span {font-size:.83rem;color:var(--muted);font-weight:550}
 .siteStats a,.siteActions a,.siteOptions a,.modeChoices a,.siteTools a,.choices a,.reminderEditor select {flex:1;text-align:center;justify-content:center}
 .siteStats a+a {border-left:1px solid var(--line)}
 .siteStats b {display:block;font-size:1.3rem;line-height:1.25;font-variant-numeric:tabular-nums}
-.siteStats a:last-child b {color:var(--brand)}
+
 .siteStats small {display:inline;color:inherit;margin-left:3px;font-weight:500}
 .siteActions {background:var(--surface);margin:12px 0;padding:12px 4px;border-radius:19px;gap:0}
 .siteActions a,.modeChoices a {display:flex;align-items:center;gap:6px;flex-direction:column;font-size:.87rem;font-weight:650}
@@ -325,7 +312,6 @@ body .recordSearch {border-radius:20px;padding:12px}
  .brandWordmark {font-size:1rem;gap:5px}
  .workspaceBar .source {font-size:.72rem;padding:4px}
  .periodGroup button {font-size:.82rem}
- .siteCover {padding:15px;gap:9px}
  .selectionDock {font-size:.83rem;gap:6px}
 }
 @media(max-width:350px) {
@@ -338,22 +324,19 @@ body .recordSearch {border-radius:20px;padding:12px}
 @media(min-width:680px) {
  .grid {grid-template-columns:repeat(3,minmax(0,1fr))}
  .siteCollection {grid-template-columns:repeat(2,minmax(0,1fr))}
- .siteCover {gap:20px;padding:24px}
- .siteCover {min-height:255px}
- .coverText b {font-size:1.5rem}
  .settingsPage[data-screen=settings] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:20px}
  .settingsIntro,.settingsPage>.empty,.settingsPage>.settingsGroup:only-of-type {grid-column:1/-1}
 }
 @media(hover:hover) {
  .item:hover,.toolsMenu>*:hover,.siteOptions a:hover,.siteActions a:hover,.tabIcon:hover {color:var(--brand)}
- .siteStats a:hover {background:var(--soft)}
+
 }
 @media(min-width:960px) {
   html {scroll-padding-bottom:100px}
   #app {--rail:clamp(185px,17vw,250px);padding-inline-start:var(--rail)}
   #app .tabs {inset:0 auto 0 0;width:var(--rail);height:100dvh;flex-direction:column;gap:6px;padding:24px 16px;background:var(--surface);border:0;border-right:1px solid var(--line);box-shadow:none}
   .tabs .railBrand {display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;padding:0 10px 26px;letter-spacing:-.05em}
-  .tabs .railBrand svg {margin:0;background:#1473ea;color:white;border-radius:12px;width:38px;height:38px;padding:7px}
+  .tabs .railBrand svg {margin:0;background:var(--brand);color:var(--on-brand);border-radius:12px;width:38px;height:38px;padding:7px}
   #app .tabs button {display:flex;align-items:center;justify-content:flex-start;flex:none;min-height:52px;border-radius:12px;padding:0 16px;gap:14px;font-size:1rem}
   #app .tabs .tabIcon {width:24px}
   #app .tabs button[aria-current] {background:var(--soft)}
@@ -366,7 +349,7 @@ body .recordSearch {border-radius:20px;padding:12px}
   #app main:not(:has(.dock)) {padding-bottom:48px}
   #app .dock {left:var(--rail);bottom:0;max-width:none;justify-content:center;padding:16px 36px;background:var(--surface);border-top:1px solid var(--line)}
   #app .dock .action {max-width:320px}
-  main[data-screen=home]:has(.workLog) {display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:0 30px;align-items:start}
+  main[data-screen=home]:has(.workLog) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:0 30px;align-items:start}
   .siteSummary {grid-column:1}
   .csvToolbar {grid-column:1/-1}
   .recordSearch:has([aria-expanded=true]) {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.7fr);align-items:center;gap:14px}
@@ -402,15 +385,6 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
 .siteChoice .siteOptions a {background:var(--control);border-radius:12px}
 .siteChoice .siteOptions {border:0;padding-top:0;margin-bottom:0}
 .siteEntry[aria-current]>svg {background:var(--brand);color:var(--on-brand);padding:3px;border-radius:50%}
-.recentGallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.recentGallery a.item {display:block;overflow:hidden;padding:0;margin:0;border-radius:16px}
-.recentGallery .item>svg:last-child {display:none}
-.recentGallery .item img,.recentGallery .item .photoFallback {display:grid;width:100%;height:auto;aspect-ratio:1.55;border-radius:0}
-.recentGallery .recordCaption {display:block;padding:12px}
-.recentGallery .item:has(>svg:first-child) {grid-column:1/-1;display:flex;padding-inline:12px}
-.recentGallery .item:only-child {grid-column:1/-1;display:flex;padding:10px}
-.recentGallery .item:only-child img,.recentGallery .item:only-child .photoFallback {width:34%;border-radius:10px}
-.recentGallery .item:only-child .recordCaption {padding:0}
 .queryLine {display:flex;gap:8px;align-items:center}
 .queryLine .workspaceSearch {flex:1;min-width:0;margin:0}
 .queryLine .workspaceSearch input {text-overflow:ellipsis}
@@ -445,7 +419,6 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
  .recordsTitle .csvDownload svg {display:none}
  .recordsTitle .csvDownload {padding-inline:2px}
  .siteActions a {font-size:.8rem}
- .recentGallery .recordCaption {padding:10px}
 }
 @media(min-width:680px){
  .siteActions a {font-size:1rem}
@@ -453,8 +426,6 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
 }
 @media(min-width:960px){
  .siteSummary {position:sticky;top:14px}
- .siteSummary .siteCover {min-height:clamp(220px,24vw,355px)}
- main .workLogHeading {min-height:80px}
  .recordSearch .searchFilters {margin-top:0}
 }
 @media(max-height:720px){.siteSummary {position:static}}
@@ -465,3 +436,82 @@ main>.workspaceSearch input,.settingsIntro .workspaceSearch input {background:va
  .photoResults .tile:only-child .recordCaption {min-width:0;flex:1}
  .photoResults .selectTile:only-child .photoCheck {inset:8px auto auto 8px}
 }
+
+/* Workspace navigation and field overview */
+.tabs .quickWrite {flex:1;display:grid;place-items:center;min-width:0}
+#app .quickWrite :is(a,button) {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;min-width:0;padding:0;width:100%;font-size:.77rem;line-height:1.35;letter-spacing:-.03em;font-weight:700;color:var(--brand)}
+.quickWrite svg {width:48px;height:35px;border-radius:14px;background:var(--brand);color:var(--on-brand);padding:6px;margin:0}
+#app:has(.selectionDock) .quickWrite {display:none}
+.tabs {box-shadow:0 -2px 12px #122f2910}
+.tabs button[aria-current] .tabIcon {background:none}
+.tabs button[aria-current] svg {stroke-width:2.4}
+.siteOverview {isolation:isolate;position:relative;overflow:hidden;background:linear-gradient(125deg,#073831,#02695d);color:white;border-radius:22px;padding:18px 18px 14px}
+.siteOverview .skyline {position:absolute;right:-5px;top:1px;width:64%;height:auto;color:#95ffda;opacity:.25;z-index:-1}
+.siteOverview .siteLabel small {display:flex;align-items:center;gap:6px;color:#bdf4df;font-size:.86rem}
+.siteLabel small svg {width:17px;height:17px}
+.siteOverview .siteButton {color:white;text-shadow:0 1px 4px #00262066}
+.siteOverview .siteButton svg {color:inherit}
+.siteIntro .manageSite {background:#053a34cc;color:white;border:1px solid #ffffff47;padding-inline:10px}
+.siteOverview .summaryPanel {background:none;box-shadow:none;color:inherit;border-radius:0;border-top:1px solid #ffffff47}
+.siteOverview .siteStats {padding:12px 0 0}
+.siteOverview .siteStats a+a {border-color:#ffffff36}
+.siteOverview .siteStats span {color:#d0eee8}
+.siteOverview .siteStats b {font-size:1.45rem;color:white}
+.siteOverview .siteStats a:hover {background:#ffffff18}
+.siteOverview .emptyStart {padding:14px 8px;margin:0;color:var(--ink);border-radius:14px}
+.siteActions {background:none;padding:2px 0;margin:16px 0 8px}
+.siteActions a svg {width:44px;height:44px;padding:10px;background:var(--surface);border-radius:15px;box-shadow:var(--shadow)}
+.recentGallery {background:var(--surface);padding-inline:14px;border-radius:20px;box-shadow:var(--shadow)}
+.recentGallery .item {gap:13px;padding:13px 0;border-radius:0;box-shadow:none;margin:0}
+.recentGallery .item+.item {border-top:1px solid var(--line)}
+.recentGallery .item :is(img,.photoFallback) {width:29%;height:auto;aspect-ratio:1.24;border-radius:12px;max-width:125px}
+.recordCaption b {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.recentGallery .recordCaption small {font-size:.85rem}
+.recentGallery .item>svg:last-child {width:18px}
+.siteFilters {gap:8px;margin-bottom:0}
+.siteFilters select {flex:1;min-width:0;max-width:100%;padding-inline:9px}
+.siteCount {margin:5px 2px 10px}
+.siteChoice .siteOptions a {background:transparent;border-radius:0}
+.siteChoice .siteOptions a+a {border-left:1px solid var(--line)}
+.siteChoice .siteOptions {border-top:1px solid var(--line);padding-top:6px;margin-bottom:-6px}
+.siteChoice:has([aria-current]) {box-shadow:inset 0 0 0 1px var(--brand)}
+.galleryDay .photoResults {gap:12px}
+.galleryDay .tile .recordCaption {background:var(--surface)}
+.galleryDay .tile[aria-pressed=true] .recordCaption {background:var(--soft)}
+.settingsPage .settingCategories {border-radius:15px;background:var(--surface);padding:4px;gap:2px}
+.settingsPage .settingCategories button {border-radius:11px}
+.settingsPage .settingsGroup h2 {color:var(--ink);font-size:1.08rem;padding-left:2px}
+.settingsPage .settingsGroup .list {border-radius:17px}
+.settingsPage .settingsGroup .item .rowIcon {background:var(--soft);color:var(--brand);border-radius:12px;flex-basis:36px;height:36px}
+.settingsPage .settingsGroup .item {padding:12px 0}
+.settingsPage .settingsGroup .item small {font-size:.84rem}
+.settingsPage .settingsGroup .item b {font-weight:680}
+@media(min-width:960px){
+ #app .tabs .quickWrite {order:1;margin-top:20px;flex:none}
+ #app .tabs .quickWrite :is(a,button) {flex-direction:row;gap:8px;background:var(--brand);color:var(--on-brand);border-radius:14px;min-height:52px;font-size:1rem;padding:0}
+ .quickWrite svg {width:24px;height:24px;padding:0}
+ .siteOverview {padding:26px}
+ .siteOverview .siteIntro {min-height:112px}
+ .siteOverview .siteStats {padding-top:20px}
+ .siteOverview .siteStats b {font-size:1.75rem}
+ .workLogHeading {padding:0 2px 10px}
+ .siteSummary .siteActions {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .siteSummary .siteActions a {background:var(--surface);border-radius:16px;min-height:66px;flex-direction:row;justify-content:flex-start;padding:6px 12px}
+ .siteSummary .siteActions svg {box-shadow:none;padding:8px;width:40px;height:40px}
+}
+@media(max-width:355px){
+ .siteOverview {padding:14px}
+ .siteIntro .manageSite svg {display:none}
+ .siteFilters select {font-size:.84rem}
+ .tabs button {font-size:.76rem}
+}
+.dayActions button:disabled {color:var(--muted);cursor:default}
+.galleryDay .dayActions .link {padding-inline:10px;border-radius:12px}
+main:has(.selectionDock) .dayActions .link {background:var(--soft)}
+.settingsPage .settingsGroup .formLinks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 4px;gap:2px}
+.settingsPage .settingsGroup .formLinks .item {align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:8px;border:0;padding:8px 0}
+.settingsPage .settingsGroup .formLinks .item b {font-size:.93rem}
+.settingsGroup .formLinks .item small,.settingsGroup .formLinks .item>svg {display:none}
+.settingsPage .settingsGroup .formLinks .item .rowIcon {width:42px;flex:0 0 42px;background:var(--soft)}
+.settingsPage .settingsGroup .formLinks .item:nth-child(2) .rowIcon {background:var(--tool-soft);color:var(--tool-ink)}
+.settingsPage .settingsGroup .formLinks .item:nth-child(3) .rowIcon {background:var(--data-soft);color:var(--data-ink)}
