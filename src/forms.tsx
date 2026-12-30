@@ -630,6 +630,28 @@ function BatchComposer({ nodes, renderer }: { nodes: Map<string, Node>; renderer
   </>;
 }
 
+// Older Android hosts remove all rows while the Drive request is in flight.
+function DriveList({node,renderer}: {node:Node; renderer:Renderer}) {
+  const items = node.children?.find(child => child.name === "containerBackupItems" && child.children?.length);
+  const message = node.children?.find(child => child.name === "tvNoBackups")?.text;
+  const empty = !!message && message.includes("저장된 백업이 없습니다");
+  const [previous, setPrevious] = useState<Node>();
+  useEffect(() => {
+    if (items || empty) setPrevious(items);
+  }, [items,empty]);
+  const rows = items ?? (empty ? undefined : previous);
+  const pending = !items && !message;
+  return <section data-name="layoutBackupList" className="group" aria-label="Drive 백업 목록">
+    {node.children?.filter(child => !["containerBackupItems","tvNoBackups"].includes(child.name))
+      .map(child => <Control key={child.key} node={child} renderer={renderer} />)}
+    {pending && <div className="driveProgress" role="status">{rows ? "백업 목록 업데이트 중…" : "백업 목록 불러오는 중…"}</div>}
+    {message && <p role="status" className="driveMessage">{message}{rows && " 이전 목록을 표시합니다. 다시 새로고침해 주세요."}</p>}
+    {rows && <div inert={!items} className="driveRows" aria-busy={pending}>
+      <Control node={rows} renderer={renderer}/>
+    </div>}
+  </section>;
+}
+
 function FormPage() {
   useKeyboardVisibility();
   const [model, setModel] = useState<Model>();
@@ -696,9 +718,10 @@ function FormPage() {
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
           : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
           : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} />
-          : nodes.map((node) => (
-          <Control key={node.key} node={node} renderer={renderer} />
-        ))}
+          : nodes.map(node => screen === "CloudBackup" && node.name === "layoutBackupList"
+            ? <DriveList key={JSON.stringify([byName.get("tvDisplayName")?.text,byName.get("etFolderName")?.value])}
+                node={node} renderer={renderer}/>
+            : <Control key={node.key} node={node} renderer={renderer} />)}
       </main>
       <dialog id="zoom" aria-label="사진 확대" ref={zoom}>
         <img src={photo || undefined} alt="확대한 현장 사진" />

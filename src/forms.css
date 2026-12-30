@@ -713,3 +713,7 @@ html {scroll-padding-block:84px 148px}
 .composer .composerFooter .mantine-Button-root,.recordDetail .recordBar button {border-radius:16px}
 .recordDetail .detailDates>div {background:var(--control)}
 .settingsForm :is([data-name=btnSaveSettings],[data-name=btnAddField]) {box-shadow:none;border-radius:16px}
+.driveRows[inert] {pointer-events:none}
+.driveRows[inert] button {opacity:.45}
+.driveMessage,.driveProgress {font-size:.9rem;line-height:1.5;padding:10px 12px;margin:0;background:var(--soft);color:var(--ink);border-radius:12px}
+.driveProgress {color:var(--brand);font-weight:600}
