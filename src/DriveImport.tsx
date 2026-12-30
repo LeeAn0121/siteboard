@@ -28,7 +28,7 @@ export function DriveImport({ onOpen, onForget }: {
   }, []);
 
   async function open(selected?: DriveFile) {
-    const selectedId = selected?.id;
+    let selectedId = selected?.id;
     setMessage("");
     setLoading(true);
     try {
@@ -42,6 +42,12 @@ export function DriveImport({ onOpen, onForget }: {
         }
         access = await authorizeDrive(account);
         const confirmed = await rememberDriveAccess(access);
+        if (confirmed && account && confirmed !== account) {
+          setFiles([]);
+          onForget();
+          selected = undefined;
+          selectedId = undefined;
+        }
         if (confirmed) setAccount(confirmed);
       }
       if (!selected) {

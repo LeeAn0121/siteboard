@@ -33,12 +33,18 @@ const accountKey = "siteboard.drive.account";
 type Access = {token: string; expiresAt: number};
 const sessionKey = "siteboard.drive.tab";
 const sourceKey = "siteboard.drive.view";
+const snapshotKey = "siteboard.drive.list";
+const positionKey = "siteboard.drive.position";
 let session: Access | undefined;
 
 export function setDriveView(open: boolean, selectedId?: string) {
   try {
     if (open) sessionStorage.setItem(sourceKey,selectedId || "1");
-    else sessionStorage.removeItem(sourceKey);
+    else {
+      sessionStorage.removeItem(sourceKey);
+      sessionStorage.removeItem(snapshotKey);
+      sessionStorage.removeItem(positionKey);
+    }
   } catch {}
 }
 
@@ -152,16 +158,57 @@ export async function latestDriveBackup(token: string, signal?: AbortSignal, sel
   const backup = selected ?? (await listDriveBackups(token, signal)).find(file => !chosenId || chosenId === "1" || file.id === chosenId);
   if (!backup) throw new Error("이전에 선택한 백업을 찾을 수 없어요. Drive에서 최신 백업을 열어 주세요.");
   const response = await requestDrive(token, "/" + encodeURIComponent(backup.id), {alt:"media"}, signal);
-  const records = readDriveRecords(await response.json(), token);
+  const rows: unknown = await response.json();
+  const records = readDriveRecords(rows, token);
   if (!records.length) throw new Error("선택한 백업에 기록이 없습니다. 다른 날짜의 백업을 선택해 주세요.");
-  return {backup, records};
+  return {backup, records, rows};
+}
+
+// Retain just the fields used by the list and details for the lifetime of this tab.
+const listFields = ["title","description","date","updatedAt","detailLocation","memo","originalFileName","extraFields","driveImageFileId"];
+
+export function cacheDriveList({backup,rows}: Awaited<ReturnType<typeof latestDriveBackup>>) {
+  try {
+    sessionStorage.removeItem(snapshotKey);
+    if (!Array.isArray(rows)) return false;
+    const list = rows.map(row =>
+      Object.fromEntries(listFields.map(key => [key,row[key]])));
+    sessionStorage.setItem(snapshotKey, JSON.stringify({
+      account:rememberedDriveAccount(), view:resumeDriveView(), backup, rows:list,
+    }));
+    return true;
+  } catch { return false; }
+}
+
+export function saveDrivePosition(site: string, filters: URLSearchParams) {
+  try {
+    const query = new URLSearchParams(filters);
+    for (const key of ["select","pdf","focus"]) query.delete(key);
+    sessionStorage.setItem(positionKey,JSON.stringify({site,query:query.toString()}));
+  } catch {}
+}
+
+export function cachedDriveList() {
+  try {
+    const view = resumeDriveView();
+    if (!view) return;
+    const saved = JSON.parse(sessionStorage.getItem(snapshotKey) || "null");
+    if (!saved || saved.view !== view || saved.account !== rememberedDriveAccount()) return;
+    const records = readDriveRecords(saved.rows, activeDriveAccess()?.token);
+    if (!records.length || typeof saved.backup?.id !== "string") return;
+    const position = JSON.parse(sessionStorage.getItem(positionKey) || "{}");
+    return {
+      backup:saved.backup as DriveFile, records, rows:saved.rows as unknown,
+      site:String(position.site || ""), filters:new URLSearchParams(position.query),
+    };
+  } catch { return; }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function readDriveRecords(value: unknown, token: string) {
+export function readDriveRecords(value: unknown, token?: string) {
   if (!Array.isArray(value)) throw new Error("사이트보드 현장 기록 백업 형식이 올바르지 않습니다.");
   return value.map((row: unknown, index) => {
     if (!isRecord(row) || typeof row.title !== "string" || typeof row.date !== "string" || !row.date.trim()) {
@@ -188,7 +235,7 @@ export function readDriveRecords(value: unknown, token: string) {
       exportFields:Object.fromEntries(custom),
       fields:custom.map(([, val]) => val),
       csvDetails:details.filter(([, val]) => val.trim()),
-      loadPhoto:driveId ? async (signal: AbortSignal) => {
+      loadPhoto:driveId && token ? async (signal: AbortSignal) => {
         const response = await requestDrive(token, "/" + encodeURIComponent(driveId), {alt:"media"}, signal);
         const blob = await response.blob();
         if (!blob.type.startsWith("image/") && blob.type !== "application/octet-stream") throw new Error("사진 파일을 읽지 못했습니다.");

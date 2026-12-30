@@ -117,3 +117,8 @@ dialog.photoViewer {background:#0c0d10}
 .driveNotice {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;border-radius:16px;background:var(--surface);margin-bottom:14px}
 .driveNotice span {flex:1 1 180px}
 .driveSettings small {display:block;margin:8px 0 14px;color:var(--muted);line-height:1.5}
+@media(min-width:960px){
+ main:has(.driveNotice) .workLog {grid-row:2}
+ main:has(.driveNotice) .csvToolbar {grid-row:2}
+ main:has(.driveNotice):has(.csvToolbar) .workLog {grid-row:3}
+}

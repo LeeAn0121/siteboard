@@ -1,6 +1,6 @@
 import { Button, Paper, TextInput, Switch, UnstyledButton } from "@mantine/core";
 import { UiProvider } from "./UiProvider";
-import { activeDriveAccess, latestDriveBackup, resumeDriveView, setDriveView } from "./siteboardDrive";
+import { activeDriveAccess, cacheDriveList, cachedDriveList, latestDriveBackup, resumeDriveView, saveDrivePosition, setDriveView } from "./siteboardDrive";
 import { DriveImport, type DriveImportResult } from "./DriveImport";
 import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
@@ -905,7 +905,8 @@ function Workspace() {
     subpages.includes(name)
       ? name
       : browserMode && name === "preview-record" ? name : "home";
-  const local = !!device && !demo && !csvRecords;
+  const [awaitingDrive, setAwaitingDrive] = useState(() => __BROWSER__ && !!resumeDriveView());
+  const local = !!device && !demo && !csvRecords && !awaitingDrive;
   const searchParams = (csvRecords || local) ? csvFilters : new URLSearchParams(params);
   const source = local ? device?.posts : csvRecords;
   const displayedData = data && source ? {...data, posts:source, meta:[], site:source.some(p=>p.site===importSite)?importSite:source[0]?.site||"",csvColumns:local?undefined:csvColumns} : data;
@@ -937,13 +938,19 @@ function Workspace() {
     location.hash = to;
   };
   const [driveNotice, setDriveNotice] = useState("");
+  const refreshRequest = useRef<AbortController | null>(null);
   function clearDrive() {
+    refreshRequest.current?.abort();
+    setAwaitingDrive(false);
     setDriveView(false);
     setDriveBackup(undefined);
     setDriveNotice("");
   }
-  function showDrive({backup,records}: DriveImportResult) {
-    setDriveNotice("");
+  function showDrive(result: DriveImportResult, mode: "open" | "cache" | "refresh" = "open") {
+    const {backup,records} = result;
+    setAwaitingDrive(false);
+    const retained = mode === "cache" || cacheDriveList(result);
+    setDriveNotice(retained ? "" : "브라우저 저장 공간이 부족해 새로고침 시 목록을 다시 불러와야 해요.");
     const posts = records.map(post => ({ ...post, fromDrive:true }));
     posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
     setCsvError("");
@@ -951,26 +958,44 @@ function Workspace() {
     setDemo(false);
     setCsvColumns(undefined);
     setShowFiles(false);
-    setImportSite(posts[0]?.site || "");
+    if (mode === "open") {
+      setImportSite(posts[0]?.site || "");
+      setCsvFilters(new URLSearchParams());
+    }
     setCsvRecords(posts);
     setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
-    setCsvFilters(new URLSearchParams());
   }
   if (__BROWSER__) useEffect(() => {
-    const expired = () => setDriveNotice("Google 연결이 만료됐어요. 기존 계정으로 이어가세요.");
-    const failed = () => setDriveNotice("일부 사진을 불러오지 못했어요. Drive 연결을 확인하세요.");
+    if (driveBackup) saveDrivePosition(importSite,csvFilters);
+  }, [driveBackup, importSite, csvFilters]);
+  if (__BROWSER__) useLayoutEffect(() => {
+    const cached = cachedDriveList();
+    if (cached) {
+      showDrive(cached,"cache");
+      setImportSite(cached.site);
+      setCsvFilters(cached.filters);
+    }
+    const expired = () => setDriveNotice(cached
+      ? "Google 연결이 만료되어 마지막 목록을 표시합니다. 사진을 보려면 다시 연결하세요."
+      : "Google 연결이 만료됐어요. 기존 계정으로 이어가세요.");
+    const failed = () => setDriveNotice(current => current || "일부 사진을 불러오지 못했어요. Drive 연결을 확인하세요.");
     window.addEventListener("siteboard:drive-expired", expired);
     window.addEventListener("siteboard:drive-photo-error", failed);
     const controller = new AbortController();
+    refreshRequest.current = controller;
     const access = activeDriveAccess();
-    if (resumeDriveView() && route !== "drive") {
+    if (resumeDriveView()) {
       if (!access) expired();
       else {
-        setDriveNotice("Drive 백업 불러오는 중…");
+        if (!cached) setDriveNotice("Drive 백업 불러오는 중…");
         void latestDriveBackup(access.token, controller.signal).then(result => {
-          if (!controller.signal.aborted && resumeDriveView()) showDrive(result);
+          if (controller.signal.aborted || !resumeDriveView()) return;
+          if (cached?.backup.id !== result.backup.id) showDrive(result, "refresh");
         }).catch(error => {
-          if (!controller.signal.aborted && resumeDriveView()) setDriveNotice(error.message || "백업을 불러오지 못했어요.");
+          if (controller.signal.aborted || !resumeDriveView()) return;
+          if (!activeDriveAccess()) expired();
+          else setDriveNotice(cached ? "최신 백업에 연결하지 못해 마지막으로 불러온 목록을 표시합니다." :
+            error instanceof TypeError ? "인터넷 연결을 확인한 뒤 Drive를 다시 열어 주세요." : error.message);
         });
       }
     }
@@ -1078,7 +1103,11 @@ function Workspace() {
     }
   }
   let content: ReactNode;
-  if (displayedData && data)
+  if (__BROWSER__ && awaitingDrive && ["home","records","sites","site","preview-record"].includes(route)) {
+    content = null;
+  } else if (local && !device?.ready && ["home","records","sites","site","preview-record"].includes(route)) {
+    content = <p role="status">내 기기 기록을 불러오는 중…</p>;
+  } else if (displayedData && data)
     switch (route) {
       case "preview-record": {
         const post = displayedData.posts.find(p => p.id === Number(new URLSearchParams(params).get("id")));
@@ -1121,6 +1150,7 @@ function Workspace() {
         break;
       case "drive":
         content = browserMode ? <DriveImport onOpen={(result, selectedId) => {
+            refreshRequest.current?.abort();
             setDriveView(true, selectedId);
             showDrive(result);
             go("records");
@@ -1158,7 +1188,7 @@ function Workspace() {
     <UiProvider mode={data?.mode} systemDark={data?.systemDark}>
       {((!settingsTitle && route === "home") || browserMode) && <header className="workspaceBar">
         <a href="#home" className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</a>
-        {browserMode && <span className="source">{driveBackup ? "Drive 백업" : csvRecords ? "CSV 기록" : local ? "내 기기" : "예시 데이터"}</span>}
+        {browserMode && <span className="source">{driveBackup || awaitingDrive ? "Drive 백업" : csvRecords ? "CSV 기록" : local ? "내 기기" : "예시 데이터"}</span>}
         {firstVisit && !showFiles ? <a className="iconLink" href="#settings" aria-label="설정 열기"><Icon name="settings"/></a> : browserMode ?
           <UnstyledButton className="dataToggle" aria-expanded={showFiles} aria-controls={showFiles ? "importPanel" : undefined} onClick={() => setShowFiles(!showFiles)}>
             <Icon name="csv" />{csvRecords ? "기록 전환" : "내 기록 열기"}<Icon name={showFiles ? "up" : "down"} />
@@ -1207,7 +1237,7 @@ function Workspace() {
       }}>
         {__BROWSER__ && driveNotice && route !== "drive" && <div role="status" className="driveNotice">
           <span>{driveNotice}</span><a className="link" href="#drive">Drive 열기</a>
-          <button type="button" className="link" onClick={() => { if (!driveBackup) clearDrive(); else setDriveNotice(""); }}>닫기</button>
+          <button type="button" className="link" onClick={() => { if (!driveBackup) clearDrive(); else setDriveNotice(""); }}>{awaitingDrive ? "내 기기 열기" : "닫기"}</button>
         </div>}
         {browserMode && showFiles && <section id="importPanel" className="csvToolbar" aria-label="내 기록 열기" onKeyDown={event=>{
           if(event.key==="Escape"){setShowFiles(false);document.querySelector<HTMLButtonElement>(".dataToggle")?.focus()}
