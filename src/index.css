@@ -710,4 +710,4 @@ main .csvToolbar {padding:18px;border:1px solid var(--line);box-shadow:var(--sur
 .csvToolbar .csvActions :is(a,.csvFile):hover {background:var(--soft)}
 @media(max-width:600px){.csvToolbar .csvActions{grid-template-columns:1fr}main .csvToolbar{padding:14px}}
 .recordTools button.link {cursor:pointer}
-.selectionDock .dangerAction {color:var(--danger);border:1px solid currentColor;background:var(--surface)}
+.selectionDock .dangerAction {grid-column:2/-1;justify-self:end;padding-inline:20px;min-width:130px;color:var(--danger);border:1px solid currentColor;background:var(--surface)}
