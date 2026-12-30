@@ -26,9 +26,35 @@ class CloudBackupActivity : SiteboardActivity() {
 
     private lateinit var binding: ActivityCloudBackupBinding
     private var listRequest = 0
+    private val statusListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> renderStatus() }
+
+    override fun onStart() {
+        super.onStart()
+        DriveBackupWorker.prefs(this).registerOnSharedPreferenceChangeListener(statusListener)
+        renderStatus()
+    }
+
+    override fun onStop() {
+        DriveBackupWorker.prefs(this).unregisterOnSharedPreferenceChangeListener(statusListener)
+        super.onStop()
+    }
+
+    private fun renderStatus() {
+        binding.autoStatus.text = if (!DriveBackupWorker.enabled(this)) "수동 백업만 사용 중" else
+            DriveBackupWorker.prefs(this).getString("status", "인터넷 연결 시 자동 백업 · 모바일 데이터 사용 가능")
+    }
+
     private val drive = DriveConnection(this) { action, token ->
         updateUI(DriveConnection.account(this))
-        if (action == "upload") performUpload(token) else loadBackupList(token)
+        when (action.substringBefore(':')) {
+            "upload" -> performUpload(token)
+            "restore", "delete" -> {
+                val (_, id, name) = action.split(':', limit = 3)
+                val file = CloudBackupManager.DriveFile(id, name, "", 0L)
+                if (action.startsWith("restore:")) performRestore(file, token) else performDelete(file, token)
+            }
+            else -> loadBackupList(token)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +71,12 @@ class CloudBackupActivity : SiteboardActivity() {
         drive.restore()
         binding.btnBack.setOnClickListener { finish() }
         binding.btnSignIn.setOnClickListener { drive.start("list", choose = true) }
-        binding.btnSignOut.setOnClickListener { DriveConnection.disconnect(this); updateUI(null) }
+        binding.btnSignOut.setOnClickListener {
+            if (!drive.busy && binding.btnUpload.isEnabled) {
+                DriveConnection.disconnect(this)
+                updateUI(null)
+            } else Toast.makeText(this, "진행 중인 작업이 끝나면 연결을 해제할 수 있습니다.", Toast.LENGTH_SHORT).show()
+        }
         binding.btnUpload.setOnClickListener { drive.start("upload") }
         binding.btnRefreshList.setOnClickListener { drive.start("list") }
         binding.etFolderName.setText(CloudBackupManager.getBackupFolderName(this))
@@ -55,7 +86,7 @@ class CloudBackupActivity : SiteboardActivity() {
         }
         val name = DriveConnection.account(this)
         updateUI(name)
-        if (name != null && savedInstanceState == null) drive.start("list")
+        if (name != null && (savedInstanceState == null || !drive.busy)) drive.start("list")
     }
 
     private fun updateUI(account: String?) {
@@ -67,6 +98,14 @@ class CloudBackupActivity : SiteboardActivity() {
             binding.layoutBackupList.visibility = View.VISIBLE
             binding.tvDisplayName.text = account
             binding.tvEmail.text = "Google Drive"
+            binding.autoBackup.setOnCheckedChangeListener(null)
+            binding.autoBackup.isChecked = DriveBackupWorker.enabled(this)
+            binding.autoBackup.setOnCheckedChangeListener { _, checked ->
+                DriveBackupWorker.prefs(this).edit().putBoolean("enabled", checked).remove("status").apply()
+                DriveBackupWorker.schedule(applicationContext)
+                renderStatus()
+            }
+            renderStatus()
         } else {
             listRequest++
             binding.containerBackupItems.removeAllViews()
@@ -85,19 +124,11 @@ class CloudBackupActivity : SiteboardActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 
-                // 1. 이미지 업로드 (진행률 표시 가능)
-                val folders = CloudBackupManager.findOrCreateBackupFolders(applicationContext, token)
-                val images = CloudBackupManager.uploadImages(applicationContext, token, folders.imagesId) { current, total ->
-                    lifecycleScope.launch(Dispatchers.Main) {
-                        binding.tvProgressMessage.text = "이미지 업로드 중... ($current/$total)"
+                val images = CloudBackupManager.backup(applicationContext, token, automatic = false) { current, total ->
+                    if (total > 0) lifecycleScope.launch(Dispatchers.Main) {
+                        binding.tvProgressMessage.text = "사진 확인 중… ($current/$total)"
                     }
                 }
-
-                val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                CloudBackupManager.upload(token, "siteboard_sites_$ts.json",
-                    CloudBackupManager.buildSiteListJson(images), folders.settingsId)
-                CloudBackupManager.upload(token, "siteboard_settings_$ts.json",
-                    SettingsBackupManager.buildSettingsBackupJson(applicationContext), folders.settingsId)
 
                 withContext(Dispatchers.Main) {
                     binding.layoutProgress.visibility = View.GONE
@@ -143,7 +174,7 @@ class CloudBackupActivity : SiteboardActivity() {
                         binding.tvNoBackups.text = "저장된 백업이 없습니다."
                         binding.tvNoBackups.visibility = View.VISIBLE
                     } else {
-                        files.forEach { file -> addBackupItem(file, token) }
+                        files.forEach { file -> addBackupItem(file) }
                     }
                 }
             } catch (e: Exception) {
@@ -156,7 +187,7 @@ class CloudBackupActivity : SiteboardActivity() {
         }
     }
 
-    private fun addBackupItem(file: CloudBackupManager.DriveFile, token: String) {
+    private fun addBackupItem(file: CloudBackupManager.DriveFile) {
         val dp = resources.displayMetrics.density
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -202,7 +233,7 @@ class CloudBackupActivity : SiteboardActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (36 * dp).toInt()
             )
-            setOnClickListener { confirmRestore(file, token) }
+            setOnClickListener { confirmRestore(file) }
         }
 
         val deleteBtn = Button(this).apply {
@@ -214,7 +245,7 @@ class CloudBackupActivity : SiteboardActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (36 * dp).toInt()
             ).also { it.marginStart = (4 * dp).toInt() }
-            setOnClickListener { confirmDelete(file, token) }
+            setOnClickListener { confirmDelete(file) }
         }
 
         row.addView(infoLayout)
@@ -262,11 +293,11 @@ class CloudBackupActivity : SiteboardActivity() {
         }
     }
 
-    private fun confirmRestore(file: CloudBackupManager.DriveFile, token: String) {
+    private fun confirmRestore(file: CloudBackupManager.DriveFile) {
         AlertDialog.Builder(this)
             .setTitle("백업 복원")
             .setMessage("'${file.name}'\n\n이 백업으로 복원하면 현재 데이터가 모두 덮어씌워집니다.\n계속하시겠습니까?")
-            .setPositiveButton("복원") { _, _ -> performRestore(file, token) }
+            .setPositiveButton("복원") { _, _ -> drive.start("restore:${file.id}:${file.name}") }
             .setNegativeButton("취소", null)
             .show()
     }
@@ -280,7 +311,7 @@ class CloudBackupActivity : SiteboardActivity() {
             try {
                 // 1. 데이터 복원 (Posts)
                 val json = CloudBackupManager.downloadFile(token, file.id)
-                val count = CloudBackupManager.restoreFromJson(applicationContext, json, token)
+                var settingsJson: String? = null
 
                 // 2. 설정 복원 시도 (파일명에서 타임스탬프 추출)
                 val ts = file.name.substringAfter("siteboard_sites_", "").substringBefore(".json", "")
@@ -289,16 +320,19 @@ class CloudBackupActivity : SiteboardActivity() {
                     val settingsFolderId = CloudBackupManager.findOrCreateBackupFolders(applicationContext, token).settingsId
                     val settingsFile = CloudBackupManager.findFileByName(token, settingsFileName, settingsFolderId)
                     if (settingsFile != null) {
-                        val settingsJson = CloudBackupManager.downloadFile(token, settingsFile)
-                        SettingsBackupManager.applySettingsBackupJson(applicationContext, settingsJson)
+                        settingsJson = CloudBackupManager.downloadFile(token, settingsFile)
+                        org.json.JSONObject(settingsJson)
                     }
                 }
 
+                val count = CloudBackupManager.restoreFromJson(applicationContext, json, token)
+                settingsJson?.let { SettingsBackupManager.applySettingsBackupJson(applicationContext, it) }
+                val summary = if (settingsJson == null) "기록 ${count}건 복원 · 연결된 설정 파일 없음" else "기록 ${count}건과 설정 복원 완료"
                 withContext(Dispatchers.Main) {
                     binding.layoutProgress.visibility = View.GONE
                     binding.btnUpload.isEnabled = true
                     Toast.makeText(this@CloudBackupActivity,
-                        "복원 완료: $count 건의 기록과 설정이 복원되었습니다.", Toast.LENGTH_LONG).show()
+                        summary, Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -311,11 +345,11 @@ class CloudBackupActivity : SiteboardActivity() {
         }
     }
 
-    private fun confirmDelete(file: CloudBackupManager.DriveFile, token: String) {
+    private fun confirmDelete(file: CloudBackupManager.DriveFile) {
         AlertDialog.Builder(this)
             .setTitle("백업 삭제")
             .setMessage("'${file.name}'\n\n이 백업 파일을 정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")
-            .setPositiveButton("삭제") { _, _ -> performDelete(file, token) }
+            .setPositiveButton("삭제") { _, _ -> drive.start("delete:${file.id}:${file.name}") }
             .setNegativeButton("취소", null)
             .show()
     }

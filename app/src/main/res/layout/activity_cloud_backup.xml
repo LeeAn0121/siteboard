@@ -214,10 +214,24 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="수동 백업 (이미지 포함)"
+                    android:text="기록 · 사진 · 설정 백업"
                     android:textColor="?attr/sbText"
                     android:textSize="18sp"
                     android:textStyle="bold" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/autoBackup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:text="자동 백업 · 변경 후 및 6시간마다"
+                    android:textColor="?attr/sbText" />
+                <TextView
+                    android:id="@+id/autoStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="?attr/sbText"
+                    android:textSize="14sp" />
                 <Button
                     android:id="@+id/btnUpload"
                     android:layout_width="match_parent"

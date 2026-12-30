@@ -31,7 +31,29 @@ export async function loadIdentity() {
 const webClientId = "618431340218-qmidkfo7t30333l772s67grjmtfdan5l.apps.googleusercontent.com";
 const accountKey = "siteboard.drive.account";
 type Access = {token: string; expiresAt: number};
+const sessionKey = "siteboard.drive.tab";
+const sourceKey = "siteboard.drive.view";
 let session: Access | undefined;
+
+export function setDriveView(open: boolean, selectedId?: string) {
+  try {
+    if (open) sessionStorage.setItem(sourceKey,selectedId || "1");
+    else sessionStorage.removeItem(sourceKey);
+  } catch {}
+}
+
+export function resumeDriveView() {
+  try { return sessionStorage.getItem(sourceKey); }
+  catch { return false; }
+}
+
+function saveSession(access?: Access) {
+  session = access;
+  try {
+    if (access) sessionStorage.setItem(sessionKey, JSON.stringify(access));
+    else sessionStorage.removeItem(sessionKey);
+  } catch {}
+}
 
 export function rememberedDriveAccount() {
   try { return localStorage.getItem(accountKey) || ""; }
@@ -39,12 +61,20 @@ export function rememberedDriveAccount() {
 }
 
 export function forgetDriveAccount() {
-  session = undefined;
+  saveSession();
+  setDriveView(false);
   try { localStorage.removeItem(accountKey); } catch {}
 }
 
 export function activeDriveAccess() {
-  return session && session.expiresAt > Date.now() + 30_000 ? session : undefined;
+  if (!session) {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(sessionKey) || "null");
+      if (typeof stored?.token === "string" && Number.isFinite(stored.expiresAt)) session = stored;
+    } catch {}
+  }
+  if (session && session.expiresAt <= Date.now() + 30_000) saveSession();
+  return session;
 }
 
 export function authorizeDrive(account: string) {
@@ -67,8 +97,7 @@ export function authorizeDrive(account: string) {
 }
 
 export async function rememberDriveAccess(access: Access) {
-  session = access;
-  // Keep only the account hint across restarts. The bearer token belongs to this page.
+  saveSession(access);
   try {
     const response = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", {
       headers:{Authorization:`Bearer ${access.token}`}, cache:"no-store",
@@ -90,7 +119,10 @@ async function requestDrive(token: string, path: string, params: Record<string, 
   const url = driveEndpoint + path + "?" + new URLSearchParams(params);
   const response = await fetch(url, {headers:{Authorization:`Bearer ${token}`}, cache:"no-store", signal});
   if (response.status === 401) {
-    if (session?.token === token) session = undefined;
+    if (session?.token === token) {
+      saveSession();
+      window.dispatchEvent(new Event("siteboard:drive-expired"));
+    }
     throw new Error("Google 연결이 만료되었습니다. 백업 다시 불러오기를 눌러 주세요.");
   }
   if (response.status === 403) throw new Error("백업에 접근할 수 없습니다. 앱과 같은 Google 계정 및 Cloud 프로젝트인지 확인해 주세요.");
@@ -98,8 +130,8 @@ async function requestDrive(token: string, path: string, params: Record<string, 
   return response;
 }
 
-type DriveFile = { id: string; name: string; createdTime?: string };
-export async function latestDriveBackup(token: string, signal?: AbortSignal) {
+export type DriveFile = { id: string; name: string; createdTime?: string };
+export async function listDriveBackups(token: string, signal?: AbortSignal) {
   let pageToken = "";
   do {
     const list = await requestDrive(token, "", {
@@ -108,14 +140,21 @@ export async function latestDriveBackup(token: string, signal?: AbortSignal) {
       ...(pageToken ? {pageToken} : {}),
     }, signal);
     const result = await list.json() as {files?: DriveFile[]; nextPageToken?: string};
-    const backup = result.files?.find(file => /^siteboard_sites_.+\.json$/.test(file.name));
-    if (backup) {
-      const response = await requestDrive(token, "/" + encodeURIComponent(backup.id), {alt:"media"}, signal);
-      return {backup, records:readDriveRecords(await response.json(), token)};
-    }
+    const files = result.files?.filter(file => /^siteboard_sites_.+\.json$/.test(file.name));
+    if (files?.length) return files;
     pageToken = result.nextPageToken ?? "";
   } while (pageToken);
   throw new Error("이 계정에 접근 가능한 현장 기록 백업이 없습니다. 같은 계정으로 앱에서 Google Drive 백업을 실행한 뒤 다시 연결해 주세요.");
+}
+
+export async function latestDriveBackup(token: string, signal?: AbortSignal, selected?: DriveFile) {
+  const chosenId = resumeDriveView();
+  const backup = selected ?? (await listDriveBackups(token, signal)).find(file => !chosenId || chosenId === "1" || file.id === chosenId);
+  if (!backup) throw new Error("이전에 선택한 백업을 찾을 수 없어요. Drive에서 최신 백업을 열어 주세요.");
+  const response = await requestDrive(token, "/" + encodeURIComponent(backup.id), {alt:"media"}, signal);
+  const records = readDriveRecords(await response.json(), token);
+  if (!records.length) throw new Error("선택한 백업에 기록이 없습니다. 다른 날짜의 백업을 선택해 주세요.");
+  return {backup, records};
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

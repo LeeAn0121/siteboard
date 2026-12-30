@@ -1,6 +1,7 @@
 import { Button, Paper, TextInput, Switch, UnstyledButton } from "@mantine/core";
 import { UiProvider } from "./UiProvider";
-import { DriveImport } from "./DriveImport";
+import { activeDriveAccess, latestDriveBackup, resumeDriveView, setDriveView } from "./siteboardDrive";
+import { DriveImport, type DriveImportResult } from "./DriveImport";
 import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
@@ -128,7 +129,9 @@ function DrivePhoto({ post, hero, decorative }: { post: Post; hero: boolean; dec
         if (abort.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
         setLoaded({load, src:objectUrl});
-      }).catch(() => {});
+      }).catch(() => {
+        if (!abort.signal.aborted && activeDriveAccess()) window.dispatchEvent(new Event("siteboard:drive-photo-error"));
+      });
     }, {rootMargin: "160px"});
     observer.observe(element);
     return () => {
@@ -933,6 +936,50 @@ function Workspace() {
   const go = (to: string) => {
     location.hash = to;
   };
+  const [driveNotice, setDriveNotice] = useState("");
+  function clearDrive() {
+    setDriveView(false);
+    setDriveBackup(undefined);
+    setDriveNotice("");
+  }
+  function showDrive({backup,records}: DriveImportResult) {
+    setDriveNotice("");
+    const posts = records.map(post => ({ ...post, fromDrive:true }));
+    posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
+    setCsvError("");
+    setCsvFile(undefined);
+    setDemo(false);
+    setCsvColumns(undefined);
+    setShowFiles(false);
+    setImportSite(posts[0]?.site || "");
+    setCsvRecords(posts);
+    setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
+    setCsvFilters(new URLSearchParams());
+  }
+  if (__BROWSER__) useEffect(() => {
+    const expired = () => setDriveNotice("Google 연결이 만료됐어요. 기존 계정으로 이어가세요.");
+    const failed = () => setDriveNotice("일부 사진을 불러오지 못했어요. Drive 연결을 확인하세요.");
+    window.addEventListener("siteboard:drive-expired", expired);
+    window.addEventListener("siteboard:drive-photo-error", failed);
+    const controller = new AbortController();
+    const access = activeDriveAccess();
+    if (resumeDriveView() && route !== "drive") {
+      if (!access) expired();
+      else {
+        setDriveNotice("Drive 백업 불러오는 중…");
+        void latestDriveBackup(access.token, controller.signal).then(result => {
+          if (!controller.signal.aborted && resumeDriveView()) showDrive(result);
+        }).catch(error => {
+          if (!controller.signal.aborted && resumeDriveView()) setDriveNotice(error.message || "백업을 불러오지 못했어요.");
+        });
+      }
+    }
+    return () => {
+      controller.abort();
+      window.removeEventListener("siteboard:drive-expired",expired);
+      window.removeEventListener("siteboard:drive-photo-error",failed);
+    };
+  }, []);
   async function openCsv(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -968,7 +1015,7 @@ function Workspace() {
     });
     posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
     setCsvFile(undefined);
-    setDriveBackup(undefined);
+    clearDrive();
     setDemo(false);
     setCsvColumns(columns);
     setShowFiles(false);
@@ -1073,22 +1120,13 @@ function Workspace() {
         );
         break;
       case "drive":
-        content = browserMode ? <DriveImport onOpen={({backup, records}) => {
-            const posts = records.map(post => ({ ...post, fromDrive:true }));
-            posts.sort((a, b) => recordDay(b).localeCompare(recordDay(a)) || b.date.localeCompare(a.date));
-            setCsvError("");
-            setCsvFile(undefined);
-            setDemo(false);
-            setCsvColumns(undefined);
-            setShowFiles(false);
-            setImportSite(posts[0]?.site || "");
-            setCsvRecords(posts);
-            setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
-            setCsvFilters(new URLSearchParams());
+        content = browserMode ? <DriveImport onOpen={(result, selectedId) => {
+            setDriveView(true, selectedId);
+            showDrive(result);
             go("records");
           }} onForget={() => {
+            clearDrive();
             if (!driveBackup) return;
-            setDriveBackup(undefined);
             setCsvRecords(undefined);
             setCsvFilters(new URLSearchParams());
           }} /> : <Settings data={data} onPrivacy={setPrivacy} />;
@@ -1113,7 +1151,7 @@ function Workspace() {
           disabled={!!device.error}
           onCreate={()=>device.open("")}
           onFile={openCsv}
-          onExample={()=>{setShowFiles(false);setDemo(true)}}
+          onExample={()=>{clearDrive();setShowFiles(false);setDemo(true)}}
         /> : <p role="status">기록 불러오는 중…</p>) : <Notebook data={displayedData} imported={!!source} />;
     }
   return (
@@ -1167,6 +1205,10 @@ function Workspace() {
           } else setAppMessage(true);
         }
       }}>
+        {__BROWSER__ && driveNotice && route !== "drive" && <div role="status" className="driveNotice">
+          <span>{driveNotice}</span><a className="link" href="#drive">Drive 열기</a>
+          <button type="button" className="link" onClick={() => { if (!driveBackup) clearDrive(); else setDriveNotice(""); }}>닫기</button>
+        </div>}
         {browserMode && showFiles && <section id="importPanel" className="csvToolbar" aria-label="내 기록 열기" onKeyDown={event=>{
           if(event.key==="Escape"){setShowFiles(false);document.querySelector<HTMLButtonElement>(".dataToggle")?.focus()}
         }}>
@@ -1185,10 +1227,10 @@ function Workspace() {
             </select>
           </label>}
           {device && !local && <button type="button" className="link" onClick={()=>{
-            setCsvRecords(undefined);setDriveBackup(undefined);setCsvColumns(undefined);setImportSite("");setCsvFilters(new URLSearchParams());setDemo(false);go("home");setShowFiles(false);
+            setCsvRecords(undefined);clearDrive();setCsvColumns(undefined);setImportSite("");setCsvFilters(new URLSearchParams());setDemo(false);go("home");setShowFiles(false);
           }}>내 기기 기록 {device.posts.length}건 보기 <Icon name="right"/></button>}
           {csvRecords ? <div className="row csvStatus"><small role="status">불러온 기록 {csvRecords.length}건 · {driveBackup ? `Drive 백업 ${driveBackup}` : "현재 탭에서 보기"}</small>
-            <button className="link" onClick={() => { setDemo(true); setShowFiles(false); setCsvFile(undefined); setCsvError(""); setCsvRecords(undefined); setCsvColumns(undefined); setDriveBackup(undefined); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
+            <button className="link" onClick={() => { setDemo(true); setShowFiles(false); setCsvFile(undefined); setCsvError(""); setCsvRecords(undefined); setCsvColumns(undefined); clearDrive(); setCsvFilters(new URLSearchParams()); go("records"); }}>예시로 돌아가기</button>
           </div> : <small>앱에서 내보낸 CSV는 이 탭에서만 열립니다.</small>}
         </section>}
         {settingsTitle && <div className="settingsBar">
@@ -1209,7 +1251,7 @@ function Workspace() {
           <Icon name="device"/><div><h2>내 기기 기록 {device.posts.length}건</h2>
           <p>사진과 기록은 이 브라우저에 저장됩니다. 사이트 데이터를 삭제하면 함께 사라집니다.</p></div>
           <Button variant="light" onClick={()=>{
-            setCsvRecords(undefined);setDriveBackup(undefined);setCsvColumns(undefined);
+            setCsvRecords(undefined);clearDrive();setCsvColumns(undefined);
             setCsvFilters(new URLSearchParams());setImportSite("");setDemo(false);go("home");
           }}>내 기기 열기</Button>
         </Paper>}

@@ -3,10 +3,8 @@ package com.jongwook.siteboard
 import android.content.Context
 import android.util.Log
 import com.google.android.gms.common.api.Scope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -23,7 +21,7 @@ object CloudBackupManager {
     private const val IMAGES_FOLDER_NAME = "images"
     val DRIVE_SCOPE = Scope("https://www.googleapis.com/auth/drive.file")
 
-    private val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val backupLock = Mutex()
 
     data class DriveFile(
         val id: String,
@@ -52,68 +50,70 @@ object CloudBackupManager {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // ── 자동 백업 트리거 (JSON + 사진 모두 업로드) ──────────────────────────────
-    fun triggerAutoBackup(context: Context) {
-        val account = DriveConnection.account(context) ?: return
+    fun triggerAutoBackup(context: Context) = DriveBackupWorker.changed(context)
 
-        bgScope.launch {
+    private fun digest(bytes: ByteArray) = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    suspend fun backup(context: Context, token: String, automatic: Boolean,
+                       progress: (Int, Int) -> Unit): BackupImages = backupLock.withLock {
+        progress(0, 0)
+        val posts = AppDatabase.getDatabase(context).postDao().getAllPostsOnce()
+        val folders = findOrCreateBackupFolders(context, token)
+        val images = uploadImages(context, token, folders.imagesId, posts, progress)
+        val settings = SettingsBackupManager.buildSettingsBackupJson(context)
+        val records = buildSiteListJson(images)
+        val signature = digest((folders.settingsId + records +
+            JSONObject(settings).getJSONObject("preferences").toString()).toByteArray())
+        val state = DriveBackupWorker.prefs(context)
+        val last = state.getString("snapshot", null)
+        progress(images.driveIds.size, images.driveIds.size)
+        if (automatic && last != null && state.getString("digest", null) == signature &&
+            (posts.isEmpty() || findFileByName(token, "siteboard_sites_$last.json", folders.settingsId) != null) &&
+            findFileByName(token, "siteboard_settings_$last.json", folders.settingsId) != null) {
+            return@withLock images
+        }
+        val ts = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        // A snapshot becomes visible to readers only after its photos and settings are available.
+        upload(token, "siteboard_settings_$ts.json", settings, folders.settingsId)
+        progress(images.driveIds.size, images.driveIds.size)
+        // Do not hide an existing backup with an empty database from a new installation.
+        if (!automatic || posts.isNotEmpty()) upload(token, "siteboard_sites_$ts.json", records, folders.settingsId)
+        state.edit().putString("digest", signature).putString("snapshot", ts).apply()
+        images
+    }
+
+    private fun imageIndex(token: String, folder: String): MutableMap<String, String> {
+        val result = mutableMapOf<String, String>()
+        val q = java.net.URLEncoder.encode("'$folder' in parents and trashed=false and name contains 'sb_photo_'", "UTF-8")
+        var page = ""
+        do {
+            val url = "https://www.googleapis.com/drive/v3/files?q=$q&fields=nextPageToken,files(id,name)&pageSize=1000" +
+                if (page.isEmpty()) "" else "&pageToken=" + java.net.URLEncoder.encode(page, "UTF-8")
+            val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
             try {
-                val token = DriveConnection.backgroundToken(context, account) ?: return@launch
-                
-                // 용량 체크
-                if (isStorageFull(token)) {
-                    SiteboardNotificationManager.showStorageFullNotification(context)
-                    return@launch
+                conn.connectTimeout = 15000
+                conn.readTimeout = 30000
+                conn.setRequestProperty("Authorization", "Bearer $token")
+                if (conn.responseCode !in 200..299) throw java.io.IOException("Drive HTTP ${conn.responseCode}")
+                val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val files = root.getJSONArray("files")
+                for (i in 0 until files.length()) {
+                    val file = files.getJSONObject(i)
+                    result[file.getString("name")] = file.getString("id")
                 }
-
-                val folders = findOrCreateBackupFolders(context, token)
-                val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-
-                // 1. 이미지 업로드
-                val images = uploadImages(context, token, folders.imagesId)
-
-                // 2. JSON 업로드 (이미지 ID 포함)
-                upload(token, "siteboard_sites_$ts.json", buildSiteListJson(images), folders.settingsId)
-                upload(token, "siteboard_settings_$ts.json",
-                    SettingsBackupManager.buildSettingsBackupJson(context), folders.settingsId)
-
-                Log.d("CloudBackup", "Auto-backup completed: $ts")
-            } catch (e: Exception) {
-                Log.e("CloudBackup", "Auto-backup failed: ${e.message}")
-                if (e.message?.contains("quota", ignoreCase = true) == true || 
-                    e.message?.contains("full", ignoreCase = true) == true) {
-                    SiteboardNotificationManager.showStorageFullNotification(context)
-                }
-            }
-        }
+                page = root.optString("nextPageToken")
+            } finally { conn.disconnect() }
+        } while (page.isNotEmpty())
+        return result
     }
 
-    private fun isStorageFull(token: String): Boolean {
-        val url = java.net.URL("https://www.googleapis.com/drive/v3/about?fields=storageQuota")
-        val conn = url.openConnection() as java.net.HttpURLConnection
-        return try {
-            conn.setRequestProperty("Authorization", "Bearer $token")
-            if (conn.responseCode in 200..299) {
-                val quota = JSONObject(conn.inputStream.bufferedReader().readText()).optJSONObject("storageQuota")
-                if (quota != null) {
-                    val limit = quota.optLong("limit", -1L)
-                    val usage = quota.optLong("usage", 0L)
-                    if (limit > 0 && usage >= limit) return true
-                }
-            }
-            false
-        } catch (e: Exception) {
-            false
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    // ── 폴더 찾기 / 생성 ──────────────────────────────────────────────────────
     suspend fun findOrCreateFolder(context: Context, token: String): String {
         val folderName = getBackupFolderName(context)
         return findFolder(token, folderName) ?: createFolderOnDrive(token, folderName)
     }
+
+    private fun queryName(name: String) = name.replace("\\", "\\\\").replace("'", "\\'")
 
     private fun findFolder(token: String, name: String): String? {
         return findFolder(token, name, null)
@@ -121,7 +121,7 @@ object CloudBackupManager {
 
     private fun findFolder(token: String, name: String, parentFolderId: String?): String? {
         val query = buildString {
-            append("name='$name' and mimeType='application/vnd.google-apps.folder' and trashed=false")
+            append("name='${queryName(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false")
             if (parentFolderId != null) append(" and '$parentFolderId' in parents")
         }
         val q = java.net.URLEncoder.encode(
@@ -161,7 +161,7 @@ object CloudBackupManager {
 
     fun findFileByName(token: String, name: String, parentFolderId: String?): String? {
         val query = buildString {
-            append("name='$name' and trashed=false")
+            append("name='${queryName(name)}' and trashed=false")
             if (parentFolderId != null) append(" and '$parentFolderId' in parents")
         }
         val q = java.net.URLEncoder.encode(
@@ -173,14 +173,14 @@ object CloudBackupManager {
         )
         val conn = url.openConnection() as java.net.HttpURLConnection
         return try {
+            conn.connectTimeout = 15000
+            conn.readTimeout = 30000
             conn.setRequestProperty("Authorization", "Bearer $token")
-            if (conn.responseCode !in 200..299) return null
+            if (conn.responseCode !in 200..299) throw java.io.IOException("Drive HTTP ${conn.responseCode}")
             val files = JSONObject(conn.inputStream.bufferedReader().readText())
                 .optJSONArray("files")
             if (files != null && files.length() > 0) files.getJSONObject(0).getString("id")
             else null
-        } catch (e: Exception) {
-            null
         } finally {
             conn.disconnect()
         }
@@ -200,14 +200,14 @@ object CloudBackupManager {
             conn.readTimeout = 15_000
             conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Content-Type", "application/json")
-            val body = if (parentFolderId != null) {
-                """{"name":"$name","mimeType":"application/vnd.google-apps.folder","parents":["$parentFolderId"]}"""
-            } else {
-                """{"name":"$name","mimeType":"application/vnd.google-apps.folder"}"""
-            }
+            val body = JSONObject().put("name", name).put("mimeType", "application/vnd.google-apps.folder")
+                .apply { if (parentFolderId != null) put("parents", JSONArray().put(parentFolderId)) }.toString()
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            if (conn.responseCode !in 200..299)
-                throw Exception("HTTP ${conn.responseCode}")
+            if (conn.responseCode !in 200..299) {
+                val error = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (error.contains("storageQuotaExceeded")) throw java.io.IOException("storageQuotaExceeded")
+                throw java.io.IOException("Drive HTTP ${conn.responseCode}")
+            }
             return JSONObject(conn.inputStream.bufferedReader().readText()).getString("id")
         } finally {
             conn.disconnect()
@@ -351,14 +351,17 @@ object CloudBackupManager {
     ): BackupImages {
         val result = mutableMapOf<Int, String>()
         val total = posts.count { it.imageUri.isNotEmpty() }
+        val known = if (total > 0) imageIndex(token, parentFolderId) else mutableMapOf()
         var current = 0
         posts.forEach { post ->
             if (post.imageUri.isEmpty()) return@forEach
+            onProgress?.invoke(current, total)
             val bytes = readBackupPhoto(context, post.imageUri)
             if (bytes != null) {
-                result[post.id] = uploadBinaryFile(
-                    token, "img_${post.id}.jpg", "image/jpeg", bytes, parentFolderId
-                )
+                val key = "sb_photo_${digest(bytes)}.jpg"
+                result[post.id] = known.getOrPut(key) {
+                    uploadBinaryFile(token, key, "image/jpeg", bytes, parentFolderId)
+                }
             }
             current++
             onProgress?.invoke(current, total)
@@ -395,8 +398,11 @@ object CloudBackupManager {
                 out.write(data)
                 out.write(footer)
             }
-            if (conn.responseCode !in 200..299)
-                throw Exception("HTTP ${conn.responseCode}")
+            if (conn.responseCode !in 200..299) {
+                val error = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (error.contains("storageQuotaExceeded")) throw java.io.IOException("storageQuotaExceeded")
+                throw java.io.IOException("Drive HTTP ${conn.responseCode}")
+            }
             return JSONObject(conn.inputStream.bufferedReader().readText()).getString("id")
         } finally {
             conn.disconnect()
@@ -418,8 +424,8 @@ object CloudBackupManager {
             var imageUri = obj.optString("imageUri", "")
 
             // 로컬 URI가 유효하지 않고 Drive 이미지 ID가 있으면 다운로드
-            if (imageUri.isNotEmpty() && token != null) {
-                val canRead = try {
+            if (token != null && obj.optString("driveImageFileId").isNotBlank()) {
+                val canRead = imageUri.isNotEmpty() && try {
                     context.contentResolver
                         .openInputStream(android.net.Uri.parse(imageUri))?.use { true } ?: false
                 } catch (_: Exception) { false }

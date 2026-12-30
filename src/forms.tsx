@@ -422,7 +422,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
       if (!n.interactive && !caption)
         return n.value ? <span {...attrs}>선택됨</span> : null;
       const radio = renderer.screen === "WatermarkSettings" && /^rb(Top|Bottom|Left|Right)$/.test(name);
-      const toggle = setting && /^switch/.test(name);
+      const toggle = setting && (/^switch/.test(name) || name === "autoBackup");
       if (toggle) return <Switch {...attrs} role="switch" className="check" label={n.text} labelPosition="left"
         aria-label={caption || "사용 여부"} checked={Boolean(n.value)} disabled={!n.enabled} onChange={tap} size="md" />;
       return <label {...attrs} className={classes("check", radio && "positionChoice")}>

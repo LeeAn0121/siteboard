@@ -47,7 +47,7 @@ object SettingsBackupManager {
     private fun prefsToJson(context: Context, prefName: String): JSONObject {
         val prefs = context.getSharedPreferences(prefName, Context.MODE_PRIVATE)
         val root = JSONObject()
-        for ((key, value) in prefs.all) {
+        for ((key, value) in prefs.all.toSortedMap()) {
             val item = JSONObject()
             when (value) {
                 is String -> { item.put("type", "string"); item.put("value", value) }
@@ -57,7 +57,7 @@ object SettingsBackupManager {
                 is Boolean -> { item.put("type", "boolean"); item.put("value", value) }
                 is Set<*> -> {
                     item.put("type", "string_set")
-                    item.put("value", JSONArray(value.filterIsInstance<String>()))
+                    item.put("value", JSONArray(value.filterIsInstance<String>().sorted()))
                 }
                 else -> continue
             }

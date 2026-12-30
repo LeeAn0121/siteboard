@@ -21,6 +21,7 @@ class MainActivity : SiteboardActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DriveBackupWorker.schedule(applicationContext)
         // Edge-to-edge: 콘텐츠가 시스템바 뒤까지 확장, 각 화면이 직접 insets 처리
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)

@@ -114,3 +114,6 @@ dialog.photoViewer {background:#0c0d10}
  .startHero .action.primary {grid-column:1/-1;max-width:none}
  .storagePanel .mantine-Button-root {width:100%}
 }
+.driveNotice {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;border-radius:16px;background:var(--surface);margin-bottom:14px}
+.driveNotice span {flex:1 1 180px}
+.driveSettings small {display:block;margin:8px 0 14px;color:var(--muted);line-height:1.5}

@@ -23,6 +23,7 @@ internal class DriveConnection(
     private val authorized: (String, String) -> Unit
 ) {
     private var operation = ""
+    val busy get() = operation.isNotEmpty()
     private var selected = ""
     private var awaitingToken = false
     private var retriedAuthorization = false
@@ -87,6 +88,7 @@ internal class DriveConnection(
     private fun finish(token: String?) {
         require(!token.isNullOrEmpty()) { "Google에서 Drive 접근 권한을 받지 못했습니다." }
         host.getSharedPreferences(PREF,0).edit().putString("name",selected).apply()
+        DriveBackupWorker.schedule(host.applicationContext)
         val action = operation
         operation = ""
         authorized(action,token)
@@ -117,7 +119,11 @@ internal class DriveConnection(
             return if (prefs.contains("name")) prefs.getString("name",null)?.ifBlank { null }
                 else GoogleSignIn.getLastSignedInAccount(ctx)?.email
         }
-        fun disconnect(ctx: Context) = ctx.getSharedPreferences(PREF,0).edit().putString("name","").apply()
+        fun disconnect(ctx: Context) {
+            ctx.getSharedPreferences(PREF,0).edit().putString("name","").apply()
+            DriveBackupWorker.schedule(ctx)
+            DriveBackupWorker.prefs(ctx).edit().remove("status").remove("snapshot").remove("digest").apply()
+        }
         private fun request(name: String) = AuthorizationRequest.builder().setAccount(Account(name,"com.google"))
             .setRequestedScopes(listOf(CloudBackupManager.DRIVE_SCOPE)).build()
         fun backgroundToken(ctx: Context, name: String): String? {
