@@ -1,32 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Siteboard" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-
-        <item name="colorPrimary">@color/orange_primary</item>
-        <item name="colorPrimaryVariant">@color/orange_deep</item>
-        <item name="colorOnPrimary">#10141B</item>
-
-        <item name="colorSecondary">@color/teal_accent</item>
-        <item name="colorSecondaryVariant">@color/teal_accent</item>
-        <item name="colorOnSecondary">#081118</item>
-
-        <item name="colorError">@color/danger_accent</item>
-
-        <item name="android:colorBackground">@color/bg_dark</item>
-        <item name="colorSurface">@color/surface_dark</item>
-
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:navigationBarColor">@color/bg_dark</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/bg_dark</item>
-        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@android:color/transparent</item>
-        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="s">0</item>
+    <style name="Theme.Siteboard" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="sbCanvas">@color/notebook_canvas</item>
+        <item name="sbSurface">@color/notebook_surface</item>
+        <item name="sbRaised">@color/notebook_raised</item>
+        <item name="sbText">@color/notebook_text</item>
+        <item name="sbMuted">@color/notebook_muted</item>
+        <item name="sbSubtle">@color/notebook_subtle</item>
+        <item name="sbStroke">@color/notebook_stroke</item>
+        <item name="sbSelectionOverlay">@color/notebook_selection_overlay</item>
+        <item name="sbAccent">@color/notebook_accent</item>
+        <item name="sbAccentStrong">@color/notebook_accent_strong</item>
+        <item name="sbAccentSoft">@color/notebook_accent_soft</item>
+        <item name="sbOnAccent">@color/notebook_on_accent</item>
+        <item name="sbDanger">@color/notebook_danger</item>
+        <item name="sbSuccess">@color/notebook_success</item>
+        <item name="sbOverlay">@color/notebook_overlay</item>
+        <item name="colorPrimary">?attr/sbAccent</item>
+        <item name="colorPrimaryVariant">?attr/sbAccentStrong</item>
+        <item name="colorOnPrimary">?attr/sbOnAccent</item>
+        <item name="colorSecondary">?attr/sbAccent</item>
+        <item name="colorSecondaryVariant">?attr/sbAccentStrong</item>
+        <item name="colorOnSecondary">?attr/sbOnAccent</item>
+        <item name="colorSurface">?attr/sbSurface</item>
+        <item name="colorOnSurface">?attr/sbText</item>
+        <item name="colorError">?attr/sbDanger</item>
+        <item name="materialButtonStyle">@style/Widget.Siteboard.Button</item>
+        <item name="snackbarStyle">@style/Widget.Siteboard.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.Siteboard.Snackbar.Text</item>
+        <item name="snackbarButtonStyle">@style/Widget.Siteboard.Snackbar.Button</item>
+        <item name="colorControlNormal">?attr/sbMuted</item>
+        <item name="android:colorBackground">?attr/sbCanvas</item>
+        <item name="android:windowBackground">?attr/sbCanvas</item>
+        <item name="android:textColorPrimary">?attr/sbText</item>
+        <item name="android:textColorSecondary">?attr/sbMuted</item>
+        <item name="android:statusBarColor">?attr/sbCanvas</item>
+        <item name="android:navigationBarColor">?attr/sbCanvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+        <item name="android:colorAccent">?attr/sbAccent</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@mipmap/ic_launcher</item>
     </style>
-
-    <style name="Theme.Siteboard.Splash" parent="Theme.Siteboard">
-        <item name="android:windowBackground">@drawable/bg_splash_screen</item>
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/bg_dark</item>
-        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="s">200</item>
+    <style name="Theme.Siteboard.Notebook" parent="Theme.Siteboard">
+        <item name="sbCanvas">@color/notebook_canvas</item>
+        <item name="sbSurface">@color/notebook_surface</item>
+        <item name="sbRaised">@color/notebook_raised</item>
+        <item name="sbText">@color/notebook_text</item>
+        <item name="sbMuted">@color/notebook_muted</item>
+        <item name="sbSubtle">@color/notebook_subtle</item>
+        <item name="sbStroke">@color/notebook_stroke</item>
+        <item name="sbSelectionOverlay">@color/notebook_selection_overlay</item>
+        <item name="sbAccent">@color/notebook_accent</item>
+        <item name="sbAccentStrong">@color/notebook_accent_strong</item>
+        <item name="sbAccentSoft">@color/notebook_accent_soft</item>
+        <item name="sbOnAccent">@color/notebook_on_accent</item>
+        <item name="sbDanger">@color/notebook_danger</item>
+        <item name="sbSuccess">@color/notebook_success</item>
+        <item name="sbOverlay">@color/notebook_overlay</item>
     </style>
+    <style name="Theme.Siteboard.Journal" parent="Theme.Siteboard">
+        <item name="sbCanvas">@color/journal_canvas</item>
+        <item name="sbSurface">@color/journal_surface</item>
+        <item name="sbRaised">@color/journal_raised</item>
+        <item name="sbText">@color/journal_text</item>
+        <item name="sbMuted">@color/journal_muted</item>
+        <item name="sbSubtle">@color/journal_subtle</item>
+        <item name="sbStroke">@color/journal_stroke</item>
+        <item name="sbSelectionOverlay">@color/journal_selection_overlay</item>
+        <item name="sbAccent">@color/journal_accent</item>
+        <item name="sbAccentStrong">@color/journal_accent_strong</item>
+        <item name="sbAccentSoft">@color/journal_accent_soft</item>
+        <item name="sbOnAccent">@color/journal_on_accent</item>
+        <item name="sbDanger">@color/journal_danger</item>
+        <item name="sbSuccess">@color/journal_success</item>
+        <item name="sbOverlay">@color/journal_overlay</item>
+    </style>
+    <style name="Theme.Siteboard.Inspection" parent="Theme.Siteboard">
+        <item name="sbCanvas">@color/inspection_canvas</item>
+        <item name="sbSurface">@color/inspection_surface</item>
+        <item name="sbRaised">@color/inspection_raised</item>
+        <item name="sbText">@color/inspection_text</item>
+        <item name="sbMuted">@color/inspection_muted</item>
+        <item name="sbSubtle">@color/inspection_subtle</item>
+        <item name="sbStroke">@color/inspection_stroke</item>
+        <item name="sbSelectionOverlay">@color/inspection_selection_overlay</item>
+        <item name="sbAccent">@color/inspection_accent</item>
+        <item name="sbAccentStrong">@color/inspection_accent_strong</item>
+        <item name="sbAccentSoft">@color/inspection_accent_soft</item>
+        <item name="sbOnAccent">@color/inspection_on_accent</item>
+        <item name="sbDanger">@color/inspection_danger</item>
+        <item name="sbSuccess">@color/inspection_success</item>
+        <item name="sbOverlay">@color/inspection_overlay</item>
+    </style>
+    <style name="Theme.Siteboard.Splash" parent="Theme.Siteboard"/>
 </resources>

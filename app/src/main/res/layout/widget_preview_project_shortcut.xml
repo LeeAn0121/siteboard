@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_preview_frame"
     android:padding="10dp">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_widget_preview_luxury"
         android:orientation="vertical"
         android:padding="18dp">
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -23,7 +22,6 @@
             android:textSize="11sp"
             android:textStyle="bold"
             android:letterSpacing="0.08" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -32,7 +30,6 @@
             android:textColor="@android:color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -40,7 +37,6 @@
             android:text="사진 24장 · 최근 기록 오늘 17:42"
             android:textColor="#D6DEE8"
             android:textSize="12sp" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -48,37 +44,33 @@
             android:text="고정 현장을 빠르게 열고 PDF까지 바로 처리"
             android:textColor="#D6DEE8"
             android:textSize="12sp" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
-
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_primary_button"
+                android:background="@drawable/bg_widget_action_tile_primary"
                 android:gravity="center"
                 android:text="열기"
                 android:textColor="#0F1115"
                 android:textSize="12sp"
                 android:textStyle="bold" />
-
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_secondary_button"
+                android:background="@drawable/bg_widget_action_tile_secondary"
                 android:gravity="center"
                 android:text="PDF"
                 android:textColor="#FFFFB36B"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

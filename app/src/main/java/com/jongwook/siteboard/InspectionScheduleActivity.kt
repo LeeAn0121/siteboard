@@ -24,7 +24,7 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 
-class InspectionScheduleActivity : AppCompatActivity() {
+class InspectionScheduleActivity : SiteboardActivity() {
     private lateinit var binding: ActivityInspectionScheduleBinding
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private var selectedDate = dateFormat.format(Calendar.getInstance().time)
@@ -169,18 +169,18 @@ class InspectionScheduleActivity : AppCompatActivity() {
                 text = snapshot.entry.projectTitle
                 textSize = 16f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@InspectionScheduleActivity, R.color.text_primary))
+                setTextColor(AppAppearance.color(this@InspectionScheduleActivity, R.color.text_primary))
             })
             row.addView(TextView(this).apply {
                 text = "${snapshot.entry.note} · ${InspectionScheduleStore.formatIntervalLabel(snapshot.entry.intervalMonths)}"
                 textSize = 12f
-                setTextColor(ContextCompat.getColor(this@InspectionScheduleActivity, R.color.orange_primary))
+                setTextColor(AppAppearance.color(this@InspectionScheduleActivity, R.color.orange_primary))
             })
             row.addView(TextView(this).apply {
                 text = "다음 일정 ${snapshot.nextDateText} · ${formatCountdown(snapshot.daysUntil)}"
                 textSize = 12f
                 setPadding(0, dp(4), 0, 0)
-                setTextColor(ContextCompat.getColor(this@InspectionScheduleActivity, R.color.text_secondary))
+                setTextColor(AppAppearance.color(this@InspectionScheduleActivity, R.color.text_secondary))
             })
             binding.layoutInspectionItems.addView(row)
         }

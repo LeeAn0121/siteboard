@@ -28,7 +28,7 @@ object InspectionScheduleStore {
     private const val KEY_ITEMS = "inspection_items"
     private const val KEY_LAST_ALERTS = "inspection_last_alerts"
     private const val ONE_DAY_MILLIS = 24L * 60L * 60L * 1000L
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private val dateFormat get() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
     fun nextId(): Long = System.currentTimeMillis()
 
@@ -158,6 +158,7 @@ object InspectionScheduleStore {
     }
 
     private fun resolveNextOccurrence(entry: InspectionScheduleEntry, today: Date): Date? {
+        if (entry.intervalMonths <= 0) return null
         val base = runCatching { dateFormat.parse(entry.baseDate) }.getOrNull() ?: return null
         val calendar = Calendar.getInstance().apply { time = startOfDay(base) }
         while (calendar.time.before(today)) {

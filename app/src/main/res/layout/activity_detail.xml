@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_app_canvas">
-
     <LinearLayout
         android:id="@+id/layoutHeader"
         android:layout_width="match_parent"
@@ -15,7 +14,6 @@
         android:paddingTop="16dp"
         android:paddingBottom="8dp"
         app:layout_constraintTop_toTopOf="parent">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,57 +22,51 @@
             android:orientation="horizontal"
             android:paddingHorizontal="12dp"
             android:paddingVertical="12dp">
-
             <ImageButton
                 android:id="@+id/btnBack"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
-                app:tint="@color/text_primary" />
-
+                app:tint="?attr/sbText" />
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="PHOTO DETAIL"
-                    android:textColor="@color/orange_primary"
+                    android:textColor="?attr/sbAccent"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="사진 상세"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/sbText"
                     android:textSize="28sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
             <TextView
                 android:id="@+id/btnOpenOriginal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_widget_preview_pill"
+                android:background="@drawable/bg_theme_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
                 android:text="원본 보기"
-                android:textColor="@color/orange_primary"
+                android:textColor="?attr/sbAccent"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollAll"
         android:layout_width="match_parent"
@@ -82,12 +74,10 @@
         android:fillViewport="true"
         app:layout_constraintTop_toBottomOf="@id/layoutHeader"
         app:layout_constraintBottom_toTopOf="@id/layoutBottom">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="300dp"
@@ -96,15 +86,13 @@
                 android:background="@drawable/bg_surface_card_soft"
                 android:clipChildren="true"
                 android:padding="10dp">
-
                 <ImageView
                     android:id="@+id/ivDetailImage"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_widget_actual_luxury"
+                    android:background="@drawable/bg_theme_tile"
                     android:scaleType="matrix" />
             </FrameLayout>
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -112,7 +100,6 @@
                 android:paddingHorizontal="20dp"
                 android:paddingTop="20dp"
                 android:paddingBottom="24dp">
-
                 <!-- 현장명 -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -120,26 +107,23 @@
                     android:background="@drawable/bg_hero_panel"
                     android:orientation="vertical"
                     android:padding="18dp">
-
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="PROJECT"
-                        android:textColor="@color/orange_primary"
+                        android:textColor="?attr/sbAccent"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.12" />
-
                     <TextView
                         android:id="@+id/tvDetailTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_primary"
+                        android:textColor="?attr/sbText"
                         android:textSize="25sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
                 <!-- 날짜 / 위치 -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -148,60 +132,53 @@
                     android:background="@drawable/bg_surface_card_soft"
                     android:orientation="horizontal"
                     android:padding="10dp">
-
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_widget_metric_tile"
+                        android:background="@drawable/bg_theme_tile"
                         android:orientation="vertical"
                         android:padding="12dp"
                         android:layout_marginEnd="6dp">
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="날짜"
-                            android:textColor="@color/text_tertiary"
+                            android:textColor="?attr/sbSubtle"
                             android:textSize="10sp" />
-
                         <TextView
                             android:id="@+id/tvDetailDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/sbText"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
-
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_widget_metric_tile"
+                        android:background="@drawable/bg_theme_tile"
                         android:orientation="vertical"
                         android:padding="12dp"
                         android:layout_marginStart="6dp">
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="위치"
-                            android:textColor="@color/text_tertiary"
+                            android:textColor="?attr/sbSubtle"
                             android:textSize="10sp" />
-
                         <TextView
                             android:id="@+id/tvDetailLocation"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/sbText"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
-
                 <!-- 상세 위치 -->
                 <LinearLayout
                     android:id="@+id/layoutDetailLocation"
@@ -212,25 +189,22 @@
                     android:orientation="vertical"
                     android:padding="14dp"
                     android:visibility="gone">
-
                     <TextView
                         android:id="@+id/tvDetailDetailLocationLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="상세 위치"
-                        android:textColor="@color/orange_primary"
+                        android:textColor="?attr/sbAccent"
                         android:textSize="11sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:id="@+id/tvDetailDetailLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="?attr/sbMuted"
                         android:textSize="14sp" />
                 </LinearLayout>
-
                 <!-- 작업 내용 -->
                 <LinearLayout
                     android:id="@+id/layoutDesc"
@@ -240,26 +214,23 @@
                     android:background="@drawable/bg_surface_card_soft"
                     android:orientation="vertical"
                     android:padding="14dp">
-
                     <TextView
                         android:id="@+id/tvDetailDescLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="작업 내용"
-                        android:textColor="@color/orange_primary"
+                        android:textColor="?attr/sbAccent"
                         android:textSize="11sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:id="@+id/tvDetailDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="6dp"
-                        android:textColor="@color/text_primary"
+                        android:textColor="?attr/sbText"
                         android:textSize="16sp" />
                 </LinearLayout>
-
                 <!-- 메모 -->
                 <LinearLayout
                     android:id="@+id/layoutMemo"
@@ -270,37 +241,32 @@
                     android:orientation="vertical"
                     android:padding="14dp"
                     android:visibility="gone">
-
                     <TextView
                         android:id="@+id/tvDetailMemoLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="메모"
-                        android:textColor="@color/orange_primary"
+                        android:textColor="?attr/sbAccent"
                         android:textSize="11sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:id="@+id/tvDetailMemo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="4dp"
-                        android:textColor="@color/text_primary"
+                        android:textColor="?attr/sbText"
                         android:textSize="15sp" />
                 </LinearLayout>
-
                 <!-- 커스텀 필드 컨테이너 -->
                 <LinearLayout
                     android:id="@+id/containerExtraFields"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
-
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
     <LinearLayout
         android:id="@+id/layoutBottom"
         android:layout_width="match_parent"
@@ -311,21 +277,19 @@
         android:paddingHorizontal="20dp"
         android:paddingVertical="14dp"
         app:layout_constraintBottom_toBottomOf="parent">
-
         <Button
             android:id="@+id/btnShare"
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_widget_metric_tile"
+            android:background="@drawable/bg_theme_tile"
             android:text="공유"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/sbText"
             android:textStyle="bold"
             app:cornerRadius="14dp"
             android:insetTop="0dp"
             android:insetBottom="0dp" />
-
         <Button
             android:id="@+id/btnEdit"
             android:layout_width="0dp"
@@ -334,12 +298,11 @@
             android:layout_marginHorizontal="8dp"
             android:background="@drawable/bg_primary_button"
             android:text="수정하기"
-            android:textColor="#10141B"
+            android:textColor="?attr/sbOnAccent"
             android:textStyle="bold"
             app:cornerRadius="14dp"
             android:insetTop="0dp"
             android:insetBottom="0dp" />
-
         <Button
             android:id="@+id/btnDelete"
             android:layout_width="0dp"
@@ -347,10 +310,10 @@
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="삭제"
-            android:textColor="#E05567"
+            android:textColor="?attr/sbDanger"
             android:backgroundTint="@android:color/transparent"
             android:textStyle="bold"
-            app:strokeColor="#E05567"
+            app:strokeColor="?attr/sbDanger"
             app:strokeWidth="1dp"
             app:cornerRadius="14dp"
             android:insetTop="0dp"

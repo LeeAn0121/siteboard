@@ -17,7 +17,9 @@ data class PostEntity(
     val memo: String? = null,             // 메모 (비고)
     val originalUri: String? = null,      // 원본 사진 URI
     val originalFileName: String? = null, // 원본 파일명
-    val extraFields: String? = null       // 커스텀 입력 항목 (JSON)
+    val extraFields: String? = null,
+    @ColumnInfo(defaultValue = "0") val deletedAt: Long = 0,
+    val updatedAt: String? = null
 )
 
 @Entity(tableName = "preference_snapshots")
@@ -28,32 +30,61 @@ data class PreferenceSnapshotEntity(
 
 @Dao
 interface PostDao {
-    @Query("SELECT * FROM site_posts ORDER BY id DESC")
+    @Query("SELECT * FROM site_posts WHERE title = :site AND deletedAt = 0 ORDER BY REPLACE(date, '.', '-') DESC, id DESC")
+    fun siteRecords(site: String): List<PostEntity>
+
+    @Query("SELECT DISTINCT title FROM site_posts WHERE deletedAt = 0 AND TRIM(title) != '' ORDER BY title COLLATE NOCASE, title")
+    fun activeRecordSites(): List<String>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM site_posts WHERE title = :site)")
+    fun hasSite(site: String): Boolean
+
+    @Query("UPDATE site_posts SET title = :newName, updatedAt = :updatedAt WHERE title = :oldName")
+    fun renameSite(oldName: String, newName: String, updatedAt: String): Int
+
+    @Query("SELECT * FROM site_posts WHERE deletedAt = 0 ORDER BY REPLACE(date, '.', '-') DESC, id DESC")
     fun getAllPosts(): kotlinx.coroutines.flow.Flow<List<PostEntity>>
 
-    @Query("SELECT * FROM site_posts ORDER BY id DESC")
+    @Query("SELECT * FROM site_posts WHERE deletedAt = 0 ORDER BY REPLACE(date, '.', '-') DESC, id DESC")
     fun getAllPostsOnce(): List<PostEntity>
 
-    @Query("SELECT * FROM site_posts WHERE id = :id LIMIT 1")
+    @Query("SELECT * FROM site_posts WHERE id = :id AND deletedAt = 0 LIMIT 1")
     fun getById(id: Int): PostEntity?
 
-    @Query("SELECT COUNT(*) FROM site_posts")
+    @Query("SELECT * FROM site_posts WHERE id IN (:ids) AND deletedAt = 0")
+    fun recordsByIds(ids: List<Int>): List<PostEntity>
+
+    @Query("SELECT COUNT(*) FROM site_posts WHERE deletedAt = 0")
     fun countPosts(): Int
 
     @Insert
-    fun insert(post: PostEntity)
+    fun insert(post: PostEntity): Long
+
+    @Insert
+    fun insertAll(posts: List<PostEntity>)
+
+    @Query("SELECT imageUri FROM site_posts UNION SELECT originalUri FROM site_posts WHERE originalUri IS NOT NULL")
+    fun recordImageReferences(): List<String>
 
     @Update
     fun update(post: PostEntity)
 
-    @Delete
-    fun delete(post: PostEntity)
+    @Query("UPDATE site_posts SET deletedAt = :time WHERE id IN (:ids) AND deletedAt = 0")
+    fun trashRecords(ids: List<Int>, time: Long): Int
 
-    @Query("DELETE FROM site_posts")
-    fun deleteAll()
+    @Query("UPDATE site_posts SET deletedAt = :time WHERE title = :site AND deletedAt = 0")
+    fun trashSite(site: String, time: Long): Int
 
-    @Delete
-    fun deleteList(posts: List<PostEntity>)
+    @Query("SELECT * FROM site_posts WHERE deletedAt > 0 ORDER BY deletedAt DESC, id DESC")
+    fun trashedRecords(): List<PostEntity>
+
+    @Query("UPDATE site_posts SET deletedAt = 0 WHERE id = :id AND deletedAt > 0")
+    fun restoreRecord(id: Int): Int
+
+    @Query("DELETE FROM site_posts WHERE deletedAt = 0")
+    fun deleteActiveRecords()
+
+
 }
 
 @Dao
@@ -90,7 +121,19 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-@Database(entities = [PostEntity::class, PreferenceSnapshotEntity::class], version = 4)
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE site_posts ADD COLUMN deletedAt INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE site_posts ADD COLUMN updatedAt TEXT")
+    }
+}
+
+@Database(entities = [PostEntity::class, PreferenceSnapshotEntity::class], version = 6)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun postDao(): PostDao
     abstract fun preferenceSnapshotDao(): PreferenceSnapshotDao
@@ -180,10 +223,10 @@ abstract class AppDatabase : RoomDatabase() {
         private fun primaryDbFile(context: android.content.Context): java.io.File =
             context.applicationContext.getDatabasePath("siteboard.db")
 
-        private fun buildDatabase(context: android.content.Context): AppDatabase {
+        private fun buildDatabase(context: android.content.Context, name: String = "siteboard.db"): AppDatabase {
             return Room.databaseBuilder(
-                context.applicationContext, AppDatabase::class.java, "siteboard.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                context.applicationContext, AppDatabase::class.java, name
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE) // WAL 비활성화 → .db 파일이 항상 최신 상태
             .build()
         }
@@ -493,31 +536,44 @@ abstract class AppDatabase : RoomDatabase() {
         // ── Downloads 백업에서 DB 복원
         fun restoreFromBackup(context: android.content.Context, backupUri: android.net.Uri): Boolean {
             val ctx = context.applicationContext
+            val dbFile = primaryDbFile(ctx)
+            val stagingName = "restore-${java.util.UUID.randomUUID()}.db"
+            val staging = ctx.getDatabasePath(stagingName)
             return try {
-                INSTANCE?.close(); INSTANCE = null
-                val dbFile = primaryDbFile(ctx)
-                dbFile.parentFile?.mkdirs()
-                val tmpFile = java.io.File(ctx.cacheDir, "siteboard_restore_tmp.db")
-                val copiedBytes = ctx.contentResolver.openInputStream(backupUri)?.use { input ->
-                    tmpFile.outputStream().use { out -> input.copyTo(out) }
-                } ?: -1L
-                if (copiedBytes <= 0L || !tmpFile.exists() || tmpFile.length() <= 0L) {
-                    tmpFile.delete()
-                    return false
+                staging.parentFile?.mkdirs()
+                val input = ctx.contentResolver.openInputStream(backupUri) ?: return false
+                input.use { source -> staging.outputStream().use { source.copyTo(it) } }
+
+                android.database.sqlite.SQLiteDatabase.openDatabase(
+                    staging.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                ).use { source ->
+                    source.rawQuery("PRAGMA quick_check", null).use {
+                        require(it.moveToFirst() && it.getString(0) == "ok")
+                    }
+                    source.rawQuery("SELECT id FROM site_posts LIMIT 1", null).use { it.moveToFirst() }
+                }
+                val candidate = buildDatabase(ctx, stagingName)
+                try {
+                    candidate.postDao().countPosts()
+                } finally {
+                    candidate.close()
+                }
+
+                synchronized(this) {
+                    // Automatic recovery is only for a fresh install. An existing database wins.
+                    if (INSTANCE != null || !isFirstInstall(ctx)) return false
+                    android.system.Os.rename(staging.path, dbFile.path)
+                    INSTANCE = buildDatabase(ctx)
                 }
                 rememberBackupUri(ctx, backupUri)
-                if (dbFile.exists()) dbFile.delete()
-                tmpFile.copyTo(dbFile, overwrite = true)
-                tmpFile.delete()
-                listOf("siteboard.db-wal", "siteboard.db-shm", "siteboard.db-journal").forEach {
-                    java.io.File(dbFile.parent!!, it).delete()
-                }
-                INSTANCE = buildDatabase(ctx)
                 restorePreferencesFromDb(ctx)
                 repairPreferences(ctx)
                 true
             } catch (e: Exception) {
-                android.util.Log.e("SiteboardDB", "Restore failed: ${e.message}"); false
+                android.util.Log.e("SiteboardDB", "Restore failed", e)
+                false
+            } finally {
+                ctx.deleteDatabase(stagingName)
             }
         }
 
@@ -537,6 +593,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         // ── 이번이 첫 설치(또는 재설치)인지 확인 — DB 파일 자체가 없으면 true
         fun isFirstInstall(context: android.content.Context): Boolean =
-            !primaryDbFile(context.applicationContext).exists()
+            !primaryDbFile(context.applicationContext).exists() &&
+                context.getExternalFilesDir(null)?.let { java.io.File(it, "siteboard.db").exists() } != true
     }
 }

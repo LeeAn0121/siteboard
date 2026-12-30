@@ -9,11 +9,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.auth.UserRecoverableAuthException
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInAccount
-import com.google.android.gms.auth.api.signin.GoogleSignInClient
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.jongwook.siteboard.databinding.ActivitySettingsBackupBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,10 +17,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class SettingsBackupActivity : AppCompatActivity() {
+class SettingsBackupActivity : SiteboardActivity() {
     private lateinit var binding: ActivitySettingsBackupBinding
-    private lateinit var googleSignInClient: GoogleSignInClient
-    private var pendingDriveAction: (() -> Unit)? = null
+    private val drive = DriveConnection(this) { action, token ->
+        if (action == "export") exportSettingsToDrive(token) else importSettingsFromDrive(token)
+    }
 
     private val exportSettingsLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -39,21 +35,6 @@ class SettingsBackupActivity : AppCompatActivity() {
         if (uri != null) importSettingsFromUri(uri)
     }
 
-    private val signInLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        GoogleSignIn.getSignedInAccountFromIntent(result.data)
-            .addOnSuccessListener { _: GoogleSignInAccount ->
-                pendingDriveAction?.invoke()
-                pendingDriveAction = null
-            }
-            .addOnFailureListener { e ->
-                pendingDriveAction = null
-                val message = GoogleSignInErrorFormatter.format(e)
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBackupBinding.inflate(layoutInflater)
@@ -65,37 +46,20 @@ class SettingsBackupActivity : AppCompatActivity() {
             insets
         }
 
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestEmail()
-            .requestScopes(CloudBackupManager.DRIVE_SCOPE)
-            .build()
-        googleSignInClient = GoogleSignIn.getClient(this, gso)
-
+        drive.restore()
         binding.btnBack.setOnClickListener { finish() }
         binding.btnExportSettings.setOnClickListener {
             val name = "siteboard_settings_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
             exportSettingsLauncher.launch(name)
         }
         binding.btnDriveExportSettings.setOnClickListener {
-            ensureSignedInThen { exportSettingsToDrive() }
+            drive.start("export")
         }
         binding.btnImportSettings.setOnClickListener {
             importSettingsLauncher.launch(arrayOf("application/json", "*/*"))
         }
         binding.btnDriveImportSettings.setOnClickListener {
-            ensureSignedInThen { importSettingsFromDrive() }
-        }
-    }
-
-    private fun ensureSignedInThen(action: () -> Unit) {
-        val account = GoogleSignIn.getLastSignedInAccount(this)
-        if (account != null && GoogleSignIn.hasPermissions(account, CloudBackupManager.DRIVE_SCOPE)) {
-            action()
-            return
-        }
-        pendingDriveAction = action
-        googleSignInClient.signOut().addOnCompleteListener {
-            signInLauncher.launch(googleSignInClient.signInIntent)
+            drive.start("import")
         }
     }
 
@@ -134,12 +98,9 @@ class SettingsBackupActivity : AppCompatActivity() {
         }
     }
 
-    private fun exportSettingsToDrive() {
-        val account = GoogleSignIn.getLastSignedInAccount(this) ?: return
+    private fun exportSettingsToDrive(token: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val token = CloudBackupManager.getToken(applicationContext, account)
-                    ?: throw IllegalStateException("토큰을 가져올 수 없습니다.")
                 val folders = CloudBackupManager.findOrCreateBackupFolders(applicationContext, token)
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                 CloudBackupManager.upload(
@@ -151,11 +112,6 @@ class SettingsBackupActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@SettingsBackupActivity, "Drive에 설정을 백업했습니다.", Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: UserRecoverableAuthException) {
-                withContext(Dispatchers.Main) {
-                    pendingDriveAction = { exportSettingsToDrive() }
-                    signInLauncher.launch(e.intent)
-                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@SettingsBackupActivity, "Drive 백업 실패: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -164,23 +120,15 @@ class SettingsBackupActivity : AppCompatActivity() {
         }
     }
 
-    private fun importSettingsFromDrive() {
-        val account = GoogleSignIn.getLastSignedInAccount(this) ?: return
+    private fun importSettingsFromDrive(token: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val token = CloudBackupManager.getToken(applicationContext, account)
-                    ?: throw IllegalStateException("토큰을 가져올 수 없습니다.")
                 val latest = CloudBackupManager.findLatestSettingsBackup(applicationContext, token)
                     ?: throw IllegalStateException("Drive 설정 백업 파일이 없습니다.")
                 val raw = CloudBackupManager.downloadFile(token, latest.id)
                 applyImportedSettings(raw)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@SettingsBackupActivity, "Drive에서 최신 설정을 복원했습니다.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: UserRecoverableAuthException) {
-                withContext(Dispatchers.Main) {
-                    pendingDriveAction = { importSettingsFromDrive() }
-                    signInLauncher.launch(e.intent)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {

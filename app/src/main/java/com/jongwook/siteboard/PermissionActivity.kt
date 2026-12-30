@@ -15,7 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityPermissionBinding
 
-class PermissionActivity : AppCompatActivity() {
+class PermissionActivity : SiteboardActivity() {
     private lateinit var binding: ActivityPermissionBinding
 
     // 💡 1. 필수 권한 리스트 (버전별 분리)
@@ -32,7 +32,8 @@ class PermissionActivity : AppCompatActivity() {
     )
 
     // 요청할 전체 권한 합치기
-    private val allPermissionsToRequest = mandatoryPermissions + optionalPermissions
+    private val allPermissionsToRequest = mandatoryPermissions + optionalPermissions +
+        if (Build.VERSION.SDK_INT <= 28) arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE) else emptyArray()
 
     // 💡 3. 권한 요청 결과 처리
     private val requestPermissionLauncher = registerForActivityResult(
@@ -51,7 +52,8 @@ class PermissionActivity : AppCompatActivity() {
             startMainActivity()
         } else {
             // ❌ 필수 권한 실패: 사용자에게 알림
-            Toast.makeText(this, "카메라와 저장공간 권한(필수)을 허용해야 앱을 사용할 수 있습니다.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "기록을 먼저 둘러보세요. 촬영할 때 카메라 권한을 요청합니다.", Toast.LENGTH_LONG).show()
+            startMainActivity()
         }
     }
 

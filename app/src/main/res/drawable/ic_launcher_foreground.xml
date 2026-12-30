@@ -1,79 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:top="18dp"
-        android:bottom="18dp"
-        android:left="18dp"
-        android:right="18dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="22dp" />
-            <gradient
-                android:angle="270"
-                android:endColor="#D81A2431"
-                android:startColor="#F0273445"
-                android:type="linear" />
-            <stroke
-                android:width="1dp"
-                android:color="#50FFB36B" />
-        </shape>
-    </item>
-
-    <item
-        android:top="24dp"
-        android:left="26dp"
-        android:right="52dp"
-        android:height="10dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="5dp" />
-            <solid android:color="#FFFFB36B" />
-        </shape>
-    </item>
-
-    <item
-        android:top="42dp"
-        android:left="26dp"
-        android:right="26dp"
-        android:height="28dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <gradient
-                android:angle="0"
-                android:endColor="#28FFFFFF"
-                android:startColor="#16FFFFFF"
-                android:type="linear" />
-        </shape>
-    </item>
-
-    <item
-        android:top="48dp"
-        android:bottom="28dp"
-        android:left="34dp"
-        android:right="34dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="3dp" />
-            <solid android:color="#FFF7F8FB" />
-        </shape>
-    </item>
-
-    <item
-        android:top="78dp"
-        android:left="26dp"
-        android:right="64dp"
-        android:height="6dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="3dp" />
-            <solid android:color="#66F7F8FB" />
-        </shape>
-    </item>
-
-    <item
-        android:top="78dp"
-        android:left="70dp"
-        android:right="26dp"
-        android:height="6dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="3dp" />
-            <solid android:color="#CCFFB36B" />
-        </shape>
-    </item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.81" android:scaleY="0.81">
+        <path android:fillColor="#A1B3ED" android:pathData="M75,288 L255,191 437,285 257,383 Z" />
+        <path android:fillColor="#E4E9FF" android:pathData="M75,247 L255,150 437,244 257,342 Z" />
+        <path android:fillColor="#FAFBFF" android:pathData="M75,208 L255,111 437,205 257,303 Z" />
+        <path android:fillColor="#28385F" android:pathData="M149,206 L253,150 354,203 327,217 254,180 176,221 Z" />
+        <path android:fillColor="#487258" android:pathData="M207,238 L240,220 275,238 242,256 Z" />
+    </group>
+</vector>

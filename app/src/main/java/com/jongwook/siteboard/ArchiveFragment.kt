@@ -1,53 +1,36 @@
 package com.jongwook.siteboard
 
-import android.graphics.Color
-import android.graphics.ImageDecoder
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.pdf.PdfDocument
-import android.os.Build
+import android.content.Intent
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
-import android.widget.Toast
-import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.transition.AutoTransition
-import androidx.transition.TransitionManager
-import com.google.android.material.chip.Chip
-import com.google.android.material.snackbar.Snackbar
 import com.jongwook.siteboard.databinding.FragmentArchiveBinding
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
+/** Site workspace: resume a job, add a photo, or open its history. */
 class ArchiveFragment : Fragment() {
     private var _binding: FragmentArchiveBinding? = null
     private val binding get() = _binding!!
-    private lateinit var db: AppDatabase
-    private lateinit var archiveAdapter: ArchiveProjectAdapter
-
-    private var allProjects: List<ProjectSummary> = emptyList()
-    private var currentFilter = ArchiveFilter.ALL
-    private var currentSort = ArchiveSort.RECENT
-    private var pendingInitialFilter: ArchiveFilter? = null
-    private var isFilterExpanded = false
+    private lateinit var projectAdapter: ArchiveProjectAdapter
+    private lateinit var headerAdapter: WorkspaceHeaderAdapter
+    private var projects = emptyList<ProjectSummary>()
+    private var currentFilter = "ALL"
+    private var sort = 0
+    private var loaded = false
+    private val recent get() = projects.maxByOrNull { it.recentPostId }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentArchiveBinding.inflate(inflater, container, false)
@@ -55,314 +38,125 @@ class ArchiveFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
+        currentFilter = savedInstanceState?.getString("filter") ?: arguments?.getString(ARG_INITIAL_FILTER) ?: "ALL"
+        sort = savedInstanceState?.getInt("sort") ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutHeader) { v, insets ->
-            val sb = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            v.updatePadding(top = sb.top + (20 * resources.displayMetrics.density).toInt())
+            v.updatePadding(top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top + (16 * resources.displayMetrics.density).toInt())
             insets
         }
-
-        db = AppDatabase.getDatabase(requireContext())
-        archiveAdapter = ArchiveProjectAdapter(
-            onOpenProject = { summary ->
-                val intent = android.content.Intent(requireContext(), ProjectDetailActivity::class.java)
-                intent.putExtra("PROJECT_TITLE", summary.title)
-                startActivity(intent)
-            },
-            onExportPdf = { summary ->
-                if (summary.posts.isEmpty()) {
-                    Toast.makeText(requireContext(), "내보낼 기록이 없습니다.", Toast.LENGTH_SHORT).show()
-                } else {
-                    exportToPdf(summary.title, summary.posts)
-                }
-            }
+        projectAdapter = ArchiveProjectAdapter(
+            onOpenProject = { openProject(it) },
+            onAddRecord = { capture(it.title, SubActivity.SOURCE_CAMERA) }
         )
-
+        projectAdapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+        headerAdapter = WorkspaceHeaderAdapter(
+            onCapture = { capture(null, it, true) },
+            onContinue = { capture(recent?.title, SubActivity.SOURCE_CAMERA) },
+            onDetails = { recent?.let(::openProject) },
+            onFilter = { currentFilter = it; render() },
+            onSort = { showSort() },
+            onReset = { binding.etSearch.text.clear(); currentFilter = "ALL"; render() }
+        )
         binding.rvProjects.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvProjects.adapter = archiveAdapter
-        binding.rvProjects.layoutAnimation =
-            AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_rise_stagger)
-
-        binding.btnClearSearch.setOnClickListener { binding.etSearch.text?.clear() }
-        setupArchiveFilters()
-        setupArchiveSort()
-        setupFilterPanel()
-        pendingInitialFilter = when (arguments?.getString(ARG_INITIAL_FILTER)) {
-            ArchiveFilter.FAVORITE.name -> ArchiveFilter.FAVORITE
-            else -> ArchiveFilter.ALL
-        }
-        pendingInitialFilter?.let { setArchiveFilter(it) }
+        binding.rvProjects.adapter = ConcatAdapter(headerAdapter, projectAdapter)
+        binding.btnNewSite.setOnClickListener { capture(null, null, true) }
         binding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                binding.btnClearSearch.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
-                applyFilter(s?.toString().orEmpty())
-            }
             override fun afterTextChanged(s: Editable?) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = render()
         })
-
         viewLifecycleOwner.lifecycleScope.launch {
-            db.postDao().getAllPosts().collect { postList ->
-                allProjects = postList
-                    .groupBy { it.title }
-                    .map { (title, posts) ->
-                        val recentPost = posts.maxByOrNull { it.id }!!
-                        val projectMeta = ProjectMetaStore.get(requireContext(), title)
-                        ProjectSummary(
-                            title = title,
-                            count = posts.size,
-                            recentDate = recentPost.date,
-                            recentLocation = recentPost.detailLocation?.takeIf { it.isNotBlank() }
-                                ?: recentPost.location?.takeIf { it.isNotBlank() }
-                                ?: "위치 미입력",
-                            recentPostId = recentPost.id,
-                            posts = posts.sortedByDescending { it.id },
-                            favorite = projectMeta.favorite,
-                            status = projectMeta.status
-                        )
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                AppDatabase.getDatabase(requireContext()).postDao().getAllPosts().collect { posts ->
+                    projects = posts.groupBy { it.title }.map { (title, items) ->
+                        val latest = items.maxBy { it.id }
+                        val meta = ProjectMetaStore.get(requireContext(), title)
+                        ProjectSummary(title, items.size, latest.date,
+                            latest.detailLocation?.takeIf(String::isNotBlank) ?: latest.location.orEmpty(),
+                            latest.id, items.sortedByDescending { it.id }, meta.favorite, meta.status)
                     }
-                    .sortedWith(
-                        compareByDescending<ProjectSummary> { it.favorite }
-                            .thenByDescending { it.recentPostId }
-                            .thenBy { it.title.lowercase(Locale.getDefault()) }
-                    )
-
-                binding.tvProjectCount.text = allProjects.size.toString()
-                binding.tvArchiveCount.text = postList.size.toString()
-                applyFilter(binding.etSearch.text?.toString().orEmpty())
+                    loaded = true
+                    render()
+                }
             }
         }
     }
 
-    private fun setupArchiveFilters() {
-        binding.chipArchiveAll.setOnClickListener { setArchiveFilter(ArchiveFilter.ALL) }
-        binding.chipArchiveFavorite.setOnClickListener { setArchiveFilter(ArchiveFilter.FAVORITE) }
-        setArchiveFilter(ArchiveFilter.ALL)
-    }
-
-    private fun setupFilterPanel() {
-        binding.layoutFilterHeader.setOnClickListener {
-            isFilterExpanded = !isFilterExpanded
-            renderFilterPanel()
-        }
-        renderFilterPanel()
-    }
-
-    private fun setupArchiveSort() {
-        binding.toggleArchiveSort.check(R.id.btnArchiveSortRecent)
-        binding.toggleArchiveSort.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            currentSort = when (checkedId) {
-                R.id.btnArchiveSortRecent -> ArchiveSort.RECENT
-                R.id.btnArchiveSortName -> ArchiveSort.NAME
-                R.id.btnArchiveSortOldest -> ArchiveSort.OLDEST
-                else -> ArchiveSort.RECENT
-            }
-            applyFilter(binding.etSearch.text?.toString().orEmpty())
-        }
-    }
-
-    private fun setArchiveFilter(filter: ArchiveFilter) {
-        currentFilter = filter
-        updateChipState(binding.chipArchiveAll, filter == ArchiveFilter.ALL)
-        updateChipState(binding.chipArchiveFavorite, filter == ArchiveFilter.FAVORITE)
-        applyFilter(binding.etSearch.text?.toString().orEmpty())
-    }
-
-    private fun updateChipState(chip: Chip, checked: Boolean) {
-        chip.isChecked = checked
-        val bgColor = if (checked) R.color.orange_primary else R.color.surface_dark
-        val textColor = if (checked) R.color.bg_dark else R.color.text_primary
-        chip.setChipBackgroundColorResource(bgColor)
-        chip.setTextColor(resources.getColor(textColor, null))
-    }
-
-    private fun renderFilterPanel() {
-        TransitionManager.beginDelayedTransition(binding.layoutHeader, AutoTransition().apply {
-            duration = 220
+    private fun capture(title: String?, source: String?, newSite: Boolean = false) {
+        startActivity(Intent(requireContext(), SubActivity::class.java).apply {
+            title?.let { putExtra(SubActivity.EXTRA_PREFILL_TITLE, it) }
+            source?.let { putExtra(SubActivity.EXTRA_SOURCE, it) }
+            putExtra(SubActivity.EXTRA_NEW_SITE, newSite)
         })
-        binding.layoutFilterContent.visibility = if (isFilterExpanded) View.VISIBLE else View.GONE
-        binding.tvFilterToggle.text = if (isFilterExpanded) "접기" else "펼치기"
     }
 
-    private fun applyFilter(query: String) {
-        val trimmed = query.trim()
-        val searchFiltered = if (trimmed.isBlank()) {
-            allProjects
-        } else {
-            allProjects.filter {
-                it.title.contains(trimmed, ignoreCase = true) ||
-                    it.recentLocation.contains(trimmed, ignoreCase = true)
+    private fun openProject(project: ProjectSummary) {
+        startActivity(Intent(requireContext(), ProjectDetailActivity::class.java).putExtra("PROJECT_TITLE", project.title))
+    }
+
+    private fun showSort() {
+        val labels = arrayOf("최근 기록순", "현장 이름순", "오래된 기록순")
+        AlertDialog.Builder(requireContext()).setTitle("현장 정렬").setSingleChoiceItems(labels, sort) { dialog, which ->
+            sort = which
+            render()
+            dialog.dismiss()
+        }.setNegativeButton("닫기", null).show()
+    }
+
+    private fun render() {
+        if (!::headerAdapter.isInitialized) return
+        val query = binding.etSearch.text.toString().trim()
+        val matches = projects.filter { project ->
+            (query.isEmpty() || project.title.contains(query, true) || project.recentLocation.contains(query, true)) && when (currentFilter) {
+                "FAVORITE" -> project.favorite
+                "REPAIR" -> project.status == ProjectMeta.STATUS_REPAIR
+                "CHECK" -> project.status == ProjectMeta.STATUS_CHECK
+                else -> true
             }
         }
-        val filtered = searchFiltered.filter {
-            when (currentFilter) {
-                ArchiveFilter.ALL -> true
-                ArchiveFilter.FAVORITE -> it.favorite
+        val sorted = when (sort) {
+            1 -> matches.sortedBy { it.title.lowercase() }
+            2 -> matches.sortedBy { it.recentPostId }
+            else -> matches.sortedByDescending { it.recentPostId }
+        }
+        with(headerAdapter) {
+            hasSites = projects.isNotEmpty()
+            recent = this@ArchiveFragment.recent
+            count = sorted.size
+            filter = currentFilter
+            sortLabel = listOf("최근 기록순", "현장 이름순", "오래된 기록순")[sort.coerceIn(0, 2)]
+            showRecent = query.isEmpty() && currentFilter == "ALL"
+            emptyTitle = when {
+                !loaded || matches.isNotEmpty() -> ""
+                query.isNotEmpty() -> "일치하는 현장이 없어요"
+                currentFilter == "FAVORITE" -> "즐겨찾기한 현장이 없어요"
+                currentFilter != "ALL" -> "해당 상태의 현장이 없어요"
+                else -> "사진 한 장으로 시작하세요"
             }
-        }
-        val sorted = when (currentSort) {
-            ArchiveSort.RECENT -> filtered.sortedByDescending { it.recentPostId }
-            ArchiveSort.NAME -> filtered.sortedBy { it.title.lowercase(Locale.getDefault()) }
-            ArchiveSort.OLDEST -> filtered.sortedBy { it.recentPostId }
-        }
-
-        archiveAdapter.submitList(sorted)
-        binding.tvResultSummary.text = "${sorted.size}개 현장 · ${currentFilter.label} · ${currentSort.label}"
-        binding.layoutEmpty.visibility = if (sorted.isEmpty()) View.VISIBLE else View.GONE
-        binding.rvProjects.visibility = if (sorted.isEmpty()) View.GONE else View.VISIBLE
-        renderEmptyState(sorted.isEmpty(), trimmed)
-        if (sorted.isNotEmpty()) {
-            binding.rvProjects.scheduleLayoutAnimation()
-        }
-    }
-
-    private fun renderEmptyState(isEmpty: Boolean, query: String) {
-        if (!isEmpty) return
-        binding.tvEmptyTitle.text = "아직 저장된 기록이 없습니다"
-    }
-
-    private fun exportToPdf(siteTitle: String, posts: List<PostEntity>) {
-        Toast.makeText(requireContext(), "PDF 보고서를 생성 중입니다...", Toast.LENGTH_SHORT).show()
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val pdfDocument = PdfDocument()
-                val pageWidth = 595
-                val pageHeight = 842
-                val margin = 50f
-
-                val titlePaint = Paint().apply {
-                    textSize = 24f
-                    isFakeBoldText = true
-                    color = Color.BLACK
-                }
-                val textPaint = Paint().apply {
-                    textSize = 14f
-                    color = Color.DKGRAY
-                }
-
-                for ((index, post) in posts.withIndex()) {
-                    val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
-                    val page = pdfDocument.startPage(pageInfo)
-                    val canvas = page.canvas
-
-                    canvas.drawText("SITEBOARD 현장 보고서  |  $siteTitle", margin, margin, textPaint)
-                    canvas.drawLine(margin, margin + 10f, pageWidth - margin, margin + 10f, textPaint)
-                    canvas.drawText(post.title, margin, margin + 50f, titlePaint)
-
-                    var y = margin + 90f
-                    canvas.drawText("• 위치 : ${post.location ?: "미입력"}", margin, y, textPaint)
-                    y += 25f
-                    canvas.drawText("• 일시 : ${post.date}", margin, y, textPaint)
-                    y += 25f
-                    canvas.drawText("• 작업 내용 : ${post.description.replace("\n", " ")}", margin, y, textPaint)
-                    y += 25f
-                    if (!post.detailLocation.isNullOrBlank()) {
-                        canvas.drawText("• 상세 위치 : ${post.detailLocation}", margin, y, textPaint)
-                        y += 25f
-                    }
-                    if (!post.memo.isNullOrBlank()) {
-                        canvas.drawText("• 메모 : ${post.memo.replace("\n", " ")}", margin, y, textPaint)
-                        y += 25f
-                    }
-                    y += 8f
-
-                    try {
-                        val uri = android.net.Uri.parse(post.imageUri)
-                        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                            ImageDecoder.decodeBitmap(ImageDecoder.createSource(requireContext().contentResolver, uri)) { dec, _, _ ->
-                                dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                            }
-                        } else {
-                            @Suppress("DEPRECATION")
-                            MediaStore.Images.Media.getBitmap(requireContext().contentResolver, uri)
-                        }
-                        val availableWidth = pageWidth - margin * 2
-                        val availableHeight = pageHeight - margin - y
-                        val scale = minOf(
-                            availableWidth / bitmap.width.toFloat(),
-                            availableHeight / bitmap.height.toFloat()
-                        )
-                        if (scale <= 0f) {
-                            canvas.drawText("[이미지 배치 공간 부족]", margin, y, textPaint)
-                            pdfDocument.finishPage(page)
-                            continue
-                        }
-                        val targetW = bitmap.width * scale
-                        val targetH = bitmap.height * scale
-                        val imageLeft = margin + ((availableWidth - targetW) / 2f)
-                        canvas.drawBitmap(
-                            bitmap,
-                            null,
-                            RectF(imageLeft, y, imageLeft + targetW, y + targetH),
-                            Paint().apply {
-                                isAntiAlias = true
-                                isFilterBitmap = true
-                            }
-                        )
-                    } catch (_: Exception) {
-                        canvas.drawText("[이미지 로드 실패]", margin, y, textPaint)
-                    }
-
-                    pdfDocument.finishPage(page)
-                }
-
-                val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SITEBOARD")
-                if (!dir.exists()) dir.mkdirs()
-                val file = File(dir, "Siteboard_${siteTitle}_$stamp.pdf")
-                pdfDocument.writeTo(FileOutputStream(file))
-                pdfDocument.close()
-
-                withContext(Dispatchers.Main) {
-                    val snackbar = Snackbar.make(requireView(), "[$siteTitle] PDF 저장 완료 📄", Snackbar.LENGTH_LONG)
-                    snackbar.setAction("폴더 열기") {
-                        try {
-                            val intent = android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)
-                            intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                            startActivity(intent)
-                        } catch (_: Exception) {
-                            Toast.makeText(requireContext(), "파일 관리자를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    snackbar.setActionTextColor(ContextCompat.getColor(requireContext(), R.color.orange_primary))
-                    snackbar.show()
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(requireContext(), "PDF 생성 실패: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
+            emptyDescription = when {
+                query.isNotEmpty() -> "현장 이름이나 위치를 바꿔 검색해보세요."
+                currentFilter != "ALL" -> "전체 현장을 보거나 현장 상세에서 상태를 변경할 수 있어요."
+                else -> "위에서 사진을 찍거나 불러온 뒤 현장 이름만 입력하면 돼요.\n저장한 기록은 현장별로 모아집니다."
             }
+            showReset = query.isNotEmpty() || currentFilter != "ALL"
+            notifyItemChanged(0)
+        }
+        binding.etSearch.visibility = if (loaded && projects.isEmpty()) View.GONE else View.VISIBLE
+        projectAdapter.submitList(sorted) {
+            if (loaded) projectAdapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.ALLOW
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("filter", currentFilter)
+        outState.putInt("sort", sort)
     }
-
+    override fun onDestroyView() { binding.rvProjects.adapter = null; _binding = null; super.onDestroyView() }
     companion object {
         private const val ARG_INITIAL_FILTER = "initial_filter"
-
-        fun newInstance(filter: String?): ArchiveFragment {
-            return ArchiveFragment().apply {
-                arguments = Bundle().apply {
-                    putString(ARG_INITIAL_FILTER, filter)
-                }
-            }
+        fun newInstance(filter: String?) = ArchiveFragment().apply {
+            arguments = Bundle().apply { putString(ARG_INITIAL_FILTER, filter) }
         }
     }
-}
-
-private enum class ArchiveFilter(val label: String) {
-    ALL("전체"),
-    FAVORITE("즐겨찾기")
-}
-
-private enum class ArchiveSort(val label: String) {
-    RECENT("최신순"),
-    NAME("이름순"),
-    OLDEST("오래된순")
 }

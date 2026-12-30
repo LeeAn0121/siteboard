@@ -2,9 +2,6 @@ package com.jongwook.siteboard
 
 import android.content.Context
 import android.util.Log
-import com.google.android.gms.auth.GoogleAuthUtil
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import com.google.android.gms.common.api.Scope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,24 +49,16 @@ object CloudBackupManager {
             .apply()
     }
 
-    private fun getCachedFolderId(context: Context): String? =
-        prefs(context).getString(KEY_BACKUP_FOLDER_ID, null)
-
-    private fun setCachedFolderId(context: Context, id: String) {
-        prefs(context).edit().putString(KEY_BACKUP_FOLDER_ID, id).apply()
-    }
-
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     // ── 자동 백업 트리거 (JSON + 사진 모두 업로드) ──────────────────────────────
     fun triggerAutoBackup(context: Context) {
-        val account = GoogleSignIn.getLastSignedInAccount(context) ?: return
-        if (!GoogleSignIn.hasPermissions(account, DRIVE_SCOPE)) return
+        val account = DriveConnection.account(context) ?: return
 
         bgScope.launch {
             try {
-                val token = getToken(context, account) ?: return@launch
+                val token = DriveConnection.backgroundToken(context, account) ?: return@launch
                 
                 // 용량 체크
                 if (isStorageFull(token)) {
@@ -81,10 +70,10 @@ object CloudBackupManager {
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
 
                 // 1. 이미지 업로드
-                val imageIdMap = uploadImages(context, token, folders.imagesId)
+                val images = uploadImages(context, token, folders.imagesId)
 
                 // 2. JSON 업로드 (이미지 ID 포함)
-                upload(token, "siteboard_sites_$ts.json", buildSiteListJson(context, imageIdMap), folders.settingsId)
+                upload(token, "siteboard_sites_$ts.json", buildSiteListJson(images), folders.settingsId)
                 upload(token, "siteboard_settings_$ts.json",
                     SettingsBackupManager.buildSettingsBackupJson(context), folders.settingsId)
 
@@ -123,16 +112,7 @@ object CloudBackupManager {
     // ── 폴더 찾기 / 생성 ──────────────────────────────────────────────────────
     suspend fun findOrCreateFolder(context: Context, token: String): String {
         val folderName = getBackupFolderName(context)
-        val cached = getCachedFolderId(context)
-        if (cached != null) return cached
-        val existing = findFolder(token, folderName)
-        if (existing != null) {
-            setCachedFolderId(context, existing)
-            return existing
-        }
-        val created = createFolderOnDrive(token, folderName)
-        setCachedFolderId(context, created)
-        return created
+        return findFolder(token, folderName) ?: createFolderOnDrive(token, folderName)
     }
 
     private fun findFolder(token: String, name: String): String? {
@@ -156,14 +136,11 @@ object CloudBackupManager {
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("Authorization", "Bearer $token")
-            if (conn.responseCode !in 200..299) return null
+            if (conn.responseCode !in 200..299) throw java.io.IOException("Drive HTTP ${conn.responseCode}")
             val files = JSONObject(conn.inputStream.bufferedReader().readText())
                 .optJSONArray("files")
             if (files != null && files.length() > 0) files.getJSONObject(0).getString("id")
             else null
-        } catch (e: Exception) {
-            Log.e("CloudBackup", "findFolder failed: ${e.message}")
-            null
         } finally {
             conn.disconnect()
         }
@@ -350,38 +327,43 @@ object CloudBackupManager {
     }
 
     // ── 이미지 업로드 (postId → driveFileId 맵 반환) ─────────────────────────
+    data class BackupImages(val posts: List<PostEntity>, val driveIds: Map<Int, String>, val missing: Int)
+
+    private fun readBackupPhoto(context: Context, uri: String): ByteArray? {
+        return try {
+            context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { it.readBytes() }
+                ?.takeIf { it.isNotEmpty() }
+        } catch (_: java.io.FileNotFoundException) {
+            null
+        } catch (e: RuntimeException) {
+            // MediaProvider may wrap a missing item when passing the exception through Binder.
+            if (e.cause is java.io.FileNotFoundException ||
+                e.message.orEmpty().startsWith("java.io.FileNotFoundException:")) null else throw e
+        }
+    }
+
     fun uploadImages(
         context: Context,
         token: String,
         parentFolderId: String,
+        posts: List<PostEntity> = AppDatabase.getDatabase(context).postDao().getAllPostsOnce(),
         onProgress: ((current: Int, total: Int) -> Unit)? = null
-    ): Map<Int, String> {
-        val posts = AppDatabase.getDatabase(context).postDao().getAllPostsOnce()
+    ): BackupImages {
         val result = mutableMapOf<Int, String>()
         val total = posts.count { it.imageUri.isNotEmpty() }
         var current = 0
         posts.forEach { post ->
             if (post.imageUri.isEmpty()) return@forEach
-            try {
-                val uri = android.net.Uri.parse(post.imageUri)
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null && bytes.isNotEmpty()) {
-                    val driveId = uploadBinaryFile(
-                        token, "img_${post.id}.jpg", "image/jpeg", bytes, parentFolderId
-                    )
-                    result[post.id] = driveId
-                }
-            } catch (e: Exception) {
-                Log.w("CloudBackup", "Image upload failed for post ${post.id}: ${e.message}")
-                if (e.message?.contains("quota", ignoreCase = true) == true || 
-                    e.message?.contains("full", ignoreCase = true) == true) {
-                    throw e // 중단하고 상위에서 알림 처리
-                }
+            val bytes = readBackupPhoto(context, post.imageUri)
+            if (bytes != null) {
+                result[post.id] = uploadBinaryFile(
+                    token, "img_${post.id}.jpg", "image/jpeg", bytes, parentFolderId
+                )
             }
             current++
             onProgress?.invoke(current, total)
         }
-        return result
+        return BackupImages(posts, result, total - result.size)
     }
 
     // ── 바이너리 파일 Drive 업로드 (이미지용) ────────────────────────────────
@@ -429,7 +411,7 @@ object CloudBackupManager {
     ): Int {
         val arr = JSONArray(json)
         val db = AppDatabase.getDatabase(context)
-        db.postDao().deleteAll()
+        val restored = mutableListOf<PostEntity>()
         var count = 0
         for (i in 0 until arr.length()) {
             val obj = arr.getJSONObject(i)
@@ -446,18 +428,19 @@ object CloudBackupManager {
                     val driveId = obj.optString("driveImageFileId", "")
                     if (driveId.isNotEmpty()) {
                         imageUri = restoreImageFromDrive(context, token, driveId, "restore_${count}.jpg")
-                            ?: imageUri
+                            ?: throw java.io.IOException("백업 사진을 복원할 수 없습니다.")
                     }
                 }
             }
 
-            db.postDao().insert(
+            restored.add(
                 PostEntity(
                     title = obj.getString("title"),
                     description = obj.getString("description"),
                     location = obj.optString("location").ifEmpty { null },
                     imageUri = imageUri,
                     date = obj.getString("date"),
+                    updatedAt = obj.optString("updatedAt", "").takeUnless { it.isBlank() || it == "null" },
                     detailLocation = obj.optString("detailLocation").ifEmpty { null },
                     memo = obj.optString("memo").ifEmpty { null },
                     originalUri = obj.optString("originalUri").ifEmpty { null },
@@ -466,6 +449,10 @@ object CloudBackupManager {
                 )
             )
             count++
+        }
+        db.runInTransaction {
+            db.postDao().deleteActiveRecords()
+            restored.forEach(db.postDao()::insert)
         }
         AppDatabase.backupNow(context)
         SiteboardWidgetManager.refreshAll(context)
@@ -514,16 +501,6 @@ object CloudBackupManager {
     }
 
     // ── 내부 유틸 ─────────────────────────────────────────────────────────────
-    fun getToken(context: Context, account: GoogleSignInAccount): String? = try {
-        GoogleAuthUtil.getToken(
-            context, account.account!!,
-            "oauth2:https://www.googleapis.com/auth/drive.file"
-        )
-    } catch (e: Exception) {
-        Log.e("CloudBackup", "Token error: ${e.message}")
-        null
-    }
-
     fun upload(
         token: String,
         fileName: String,
@@ -575,25 +552,22 @@ object CloudBackupManager {
         }
     }
 
-    fun buildSiteListJson(
-        context: Context,
-        imageIdMap: Map<Int, String> = emptyMap()
-    ): String {
-        val posts = AppDatabase.getDatabase(context).postDao().getAllPostsOnce()
+    fun buildSiteListJson(images: BackupImages): String {
         val arr = JSONArray()
-        posts.forEach { post ->
+        images.posts.forEach { post ->
             arr.put(JSONObject().apply {
                 put("title", post.title)
                 put("description", post.description)
                 put("location", post.location ?: "")
                 put("date", post.date)
+                put("updatedAt", post.updatedAt)
                 put("detailLocation", post.detailLocation ?: "")
                 put("memo", post.memo ?: "")
                 put("imageUri", post.imageUri)
                 put("originalUri", post.originalUri ?: "")
                 put("originalFileName", post.originalFileName ?: "")
                 put("extraFields", post.extraFields ?: "")
-                put("driveImageFileId", imageIdMap[post.id] ?: "")
+                put("driveImageFileId", images.driveIds[post.id] ?: "")
             })
         }
         return arr.toString(2)

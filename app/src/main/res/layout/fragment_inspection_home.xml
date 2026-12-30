@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/sbCanvas">
+    <LinearLayout
+        android:id="@+id/layoutTop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="6dp"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="사이트보드"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:textColor="?attr/sbText" />
+        <ImageButton
+            android:id="@+id/btnSearch"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_search_outline"
+            android:padding="13dp"
+            android:contentDescription="기록 검색"
+            app:tint="?attr/sbText"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+    </LinearLayout>
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/inspectionScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="20dp"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toBottomOf="@id/layoutTop"
+        app:layout_constraintBottom_toBottomOf="parent">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvHeading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="오늘 할 일"
+                android:textSize="32sp"
+                android:textColor="?attr/sbText"
+                android:textStyle="bold"
+                android:accessibilityHeading="true" />
+            <TextView
+                android:id="@+id/tvDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="14sp"
+                android:textColor="?attr/sbMuted"
+                android:layout_marginTop="6dp" />
+            <LinearLayout
+                android:id="@+id/weekDays"
+                android:orientation="horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/sbStroke"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="20dp" />
+            <LinearLayout
+                android:id="@+id/dueSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvDueHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="오늘 점검할 현장"
+                    android:textSize="20sp"
+                    android:textColor="?attr/sbText"
+                    android:textStyle="bold"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="16dp" />
+                <LinearLayout
+                    android:id="@+id/dueItems"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <LinearLayout
+                    android:id="@+id/layoutEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingVertical="24dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tvEmptyTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="예정된 점검이 없어요"
+                        android:textSize="20sp"
+                        android:textColor="?attr/sbText"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="일정을 등록하면 점검할 현장을 바로 확인할 수 있어요."
+                        android:textSize="14sp"
+                        android:textColor="?attr/sbMuted"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddSchedule"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="16dp"
+                        android:text="점검 일정 등록"
+                        android:textColor="?attr/sbOnAccent"
+                        app:backgroundTint="?attr/sbAccent"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/upcomingSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="다음 일정"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/sbText"
+                        android:accessibilityHeading="true" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAllSchedules"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="전체 보기"
+                        android:textColor="?attr/sbAccent" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/upcomingItems"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <TextView
+                    android:id="@+id/tvNoUpcoming"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="다음 일정이 아직 없어요."
+                    android:textSize="14sp"
+                    android:textColor="?attr/sbMuted"
+                    android:paddingVertical="12dp" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManageSchedules"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="점검 일정 관리"
+                android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOtherRecord"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="0dp"
+                android:text="다른 현장에 기록 남기기"
+                android:textColor="?attr/sbAccent" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

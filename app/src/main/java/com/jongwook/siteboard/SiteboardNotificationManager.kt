@@ -18,6 +18,12 @@ object SiteboardNotificationManager {
     const val REMINDER_NOTIFICATION_ID = 2001
     const val INSPECTION_NOTIFICATION_ID = 2011
 
+    private fun post(context: Context, id: Int, notification: android.app.Notification) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
@@ -82,7 +88,7 @@ object SiteboardNotificationManager {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        NotificationManagerCompat.from(context).notify(REMINDER_NOTIFICATION_ID, notification)
+        post(context, REMINDER_NOTIFICATION_ID, notification)
     }
 
     fun showInspectionReminderNotifications(context: Context) {
@@ -113,7 +119,7 @@ object SiteboardNotificationManager {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        NotificationManagerCompat.from(context).notify(INSPECTION_NOTIFICATION_ID, notification)
+        post(context, INSPECTION_NOTIFICATION_ID, notification)
     }
 
     fun showStatusNotification(context: Context, title: String, message: String, notificationId: Int) {
@@ -140,7 +146,7 @@ object SiteboardNotificationManager {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        post(context, notificationId, notification)
     }
 
     fun showSaveSuccessNotification(context: Context, message: String, notificationId: Int) {

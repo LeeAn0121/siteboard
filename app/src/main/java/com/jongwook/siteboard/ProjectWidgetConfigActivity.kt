@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ProjectWidgetConfigActivity : AppCompatActivity() {
+class ProjectWidgetConfigActivity : SiteboardActivity() {
     private lateinit var binding: ActivityProjectWidgetConfigBinding
     private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
     private var titles: List<String> = emptyList()

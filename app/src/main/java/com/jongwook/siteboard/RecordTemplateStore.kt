@@ -10,8 +10,22 @@ data class RecordTemplate(
     val title: String,
     val description: String,
     val detailLocation: String,
-    val memo: String
-)
+    val memo: String,
+    val extraValues: Map<String, String> = emptyMap()
+) {
+    fun values(): Map<String, String> = extraValues + mapOf(
+        FieldDefManager.ID_TITLE to title, FieldDefManager.ID_DESC to description,
+        FieldDefManager.ID_DETAIL_LOC to detailLocation, FieldDefManager.ID_MEMO to memo
+    )
+
+    fun withValues(values: Map<String, String>) = copy(
+        title = values[FieldDefManager.ID_TITLE].orEmpty(),
+        description = values[FieldDefManager.ID_DESC].orEmpty(),
+        detailLocation = values[FieldDefManager.ID_DETAIL_LOC].orEmpty(),
+        memo = values[FieldDefManager.ID_MEMO].orEmpty(),
+        extraValues = values.filterKeys { !FieldDefManager.isBuiltIn(it) }
+    )
+}
 
 object RecordTemplateStore {
     private const val PREF_NAME = "SiteboardTemplates"
@@ -32,7 +46,8 @@ object RecordTemplateStore {
                         title = item.optString("title"),
                         description = item.optString("description"),
                         detailLocation = item.optString("detailLocation"),
-                        memo = item.optString("memo")
+                        memo = item.optString("memo"),
+                        extraValues = FieldDefManager.readExtraValues(item.optJSONObject("extraValues")?.toString())
                     )
                 )
             }
@@ -61,6 +76,7 @@ object RecordTemplateStore {
                     put("description", template.description)
                     put("detailLocation", template.detailLocation)
                     put("memo", template.memo)
+                    put("extraValues", JSONObject(template.extraValues))
                 }
             )
         }

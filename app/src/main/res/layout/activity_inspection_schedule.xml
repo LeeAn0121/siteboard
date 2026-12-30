@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_app_canvas">
-
     <LinearLayout
         android:id="@+id/layoutTop"
         android:layout_width="match_parent"
@@ -15,7 +14,6 @@
         android:paddingTop="16dp"
         android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,51 +22,45 @@
             android:orientation="horizontal"
             android:paddingHorizontal="12dp"
             android:paddingVertical="12dp">
-
             <ImageButton
                 android:id="@+id/btnBack"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
-                app:tint="@color/text_primary" />
-
+                app:tint="?attr/sbText" />
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="INSPECTION"
-                    android:textColor="@color/orange_primary"
+                    android:textColor="?attr/sbAccent"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="점검 일정"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/sbText"
                     android:textSize="28sp"
                     android:textStyle="bold" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="월별, 분기별, 반기별, 연간 점검 주기를 관리합니다."
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/sbMuted"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -76,29 +68,25 @@
         android:paddingBottom="32dp"
         app:layout_constraintTop_toBottomOf="@id/layoutTop"
         app:layout_constraintBottom_toBottomOf="parent">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingTop="8dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_action_row"
                 android:orientation="vertical"
                 android:padding="18dp">
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="새 점검 일정"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/sbText"
                     android:textSize="18sp"
                     android:textStyle="bold" />
-
                 <Spinner
                     android:id="@+id/spinnerInspectionProject"
                     android:layout_width="match_parent"
@@ -107,13 +95,11 @@
                     android:background="@drawable/bg_input_panel"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="10dp" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:orientation="horizontal">
-
                     <TextView
                         android:id="@+id/tvInspectionDateValue"
                         android:layout_width="0dp"
@@ -123,9 +109,8 @@
                         android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
                         android:text="2026-03-29"
-                        android:textColor="@color/text_primary"
+                        android:textColor="?attr/sbText"
                         android:textSize="14sp" />
-
                     <Spinner
                         android:id="@+id/spinnerInspectionCycle"
                         android:layout_width="0dp"
@@ -135,7 +120,6 @@
                         android:background="@drawable/bg_input_panel"
                         android:paddingHorizontal="12dp" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/etInspectionNote"
                     android:layout_width="match_parent"
@@ -144,9 +128,8 @@
                     android:background="@drawable/bg_input_panel"
                     android:hint="예: 소방 점검"
                     android:paddingHorizontal="14dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_tertiary" />
-
+                    android:textColor="?attr/sbText"
+                    android:textColorHint="?attr/sbSubtle" />
                 <TextView
                     android:id="@+id/btnSaveInspection"
                     android:layout_width="match_parent"
@@ -155,41 +138,37 @@
                     android:background="@drawable/bg_primary_button"
                     android:gravity="center"
                     android:text="점검 일정 저장"
-                    android:textColor="#10141B"
+                    android:textColor="?attr/sbOnAccent"
                     android:textSize="13sp"
                     android:textStyle="bold" />
-
                 <TextView
                     android:id="@+id/btnOpenInspectionCalendar"
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_widget_preview_pill"
+                    android:background="@drawable/bg_theme_pill"
                     android:gravity="center"
                     android:text="점검 캘린더 보기"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/sbText"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:text="등록된 일정"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/sbMuted"
                 android:textSize="11sp"
                 android:textStyle="bold" />
-
             <TextView
                 android:id="@+id/tvInspectionEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="등록된 점검 일정이 없습니다."
-                android:textColor="@color/text_tertiary"
+                android:textColor="?attr/sbSubtle"
                 android:textSize="13sp" />
-
             <LinearLayout
                 android:id="@+id/layoutInspectionItems"
                 android:layout_width="match_parent"

@@ -1,110 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="6dp"
-    android:layout_marginVertical="5dp"
-    app:cardBackgroundColor="@color/surface_elevated"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/stroke_subtle"
-    app:strokeWidth="1dp">
-
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="18dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="18dp">
-
-        <LinearLayout
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:background="@drawable/bg_widget_metric_tile"
-            android:gravity="center">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_folder_outline"
-                app:tint="@color/text_primary" />
-        </LinearLayout>
-
+        android:background="?attr/selectableItemBackground">
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PROJECT"
-                android:textColor="@color/orange_primary"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08"
-                android:layout_marginBottom="4dp" />
-
             <TextView
                 android:id="@+id/tvProjectItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/sbText"
                 android:textSize="17sp"
-                android:textStyle="bold" />
-
+                android:textStyle="bold"
+                android:maxLines="2"
+                android:ellipsize="end" />
             <TextView
                 android:id="@+id/tvProjectMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvProjectRecent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/orange_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
+                android:layout_marginTop="6dp"
+                android:textColor="?attr/sbMuted"
+                android:textSize="13sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
             <TextView
                 android:id="@+id/tvProjectBadge"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_widget_preview_pill"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="6dp"
-                android:text="즐겨찾기 · 정상"
-                android:textColor="@color/text_primary"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:layout_marginTop="6dp"
+                android:textColor="?attr/sbAccent"
+                android:textSize="12sp" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/btnExportPdf"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddRecord"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_marginStart="12dp"
-            android:background="@drawable/bg_primary_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:text="PDF"
-            android:textColor="#0F1115"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:contentDescription="이 현장에 사진 추가"
+            app:icon="@drawable/ic_add_outline"
+            app:iconTint="?attr/sbAccent"
+            app:iconPadding="0dp"
+            app:iconGravity="textStart"
+            android:padding="16dp"
+            android:minWidth="0dp" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/sbStroke"
+        android:alpha="0.5" />
+</LinearLayout>

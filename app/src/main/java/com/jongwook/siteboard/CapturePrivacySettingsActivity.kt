@@ -8,7 +8,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityCapturePrivacySettingsBinding
 
-class CapturePrivacySettingsActivity : AppCompatActivity() {
+class CapturePrivacySettingsActivity : SiteboardActivity() {
     private lateinit var binding: ActivityCapturePrivacySettingsBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {

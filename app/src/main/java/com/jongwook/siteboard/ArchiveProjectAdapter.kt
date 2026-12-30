@@ -20,7 +20,7 @@ data class ProjectSummary(
 
 class ArchiveProjectAdapter(
     private val onOpenProject: (ProjectSummary) -> Unit,
-    private val onExportPdf: (ProjectSummary) -> Unit
+    private val onAddRecord: (ProjectSummary) -> Unit
 ) : ListAdapter<ProjectSummary, ArchiveProjectAdapter.ViewHolder>(DiffCallback) {
 
     inner class ViewHolder(private val binding: ItemProjectSummaryBinding) :
@@ -29,15 +29,15 @@ class ArchiveProjectAdapter(
         fun bind(item: ProjectSummary) {
             binding.tvProjectItem.text = item.title
             binding.tvProjectMeta.text = "사진 ${item.count}장 · ${item.recentLocation}"
-            binding.tvProjectRecent.text = "최근 기록 ${item.recentDate}"
             binding.tvProjectBadge.text = buildList {
                 if (item.favorite) add("즐겨찾기")
                 add(item.status)
             }.joinToString(" · ")
             binding.tvProjectBadge.visibility = android.view.View.VISIBLE
 
+            binding.btnAddRecord.contentDescription = "${item.title}에 사진 추가"
             binding.root.setOnClickListener { onOpenProject(item) }
-            binding.btnExportPdf.setOnClickListener { onExportPdf(item) }
+            binding.btnAddRecord.setOnClickListener { onAddRecord(item) }
         }
     }
 

@@ -13,7 +13,7 @@ import com.jongwook.siteboard.databinding.ActivityInspectionCalendarBinding
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-class InspectionCalendarActivity : AppCompatActivity() {
+class InspectionCalendarActivity : SiteboardActivity() {
     private lateinit var binding: ActivityInspectionCalendarBinding
     private val monthFormat = SimpleDateFormat("yyyy년 MM월", Locale.getDefault())
 
@@ -64,7 +64,7 @@ class InspectionCalendarActivity : AppCompatActivity() {
             this.text = text
             textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(this@InspectionCalendarActivity, R.color.orange_primary))
+            setTextColor(AppAppearance.color(this@InspectionCalendarActivity, R.color.orange_primary))
             setPadding(0, dp(16), 0, dp(8))
         }
     }
@@ -107,25 +107,25 @@ class InspectionCalendarActivity : AppCompatActivity() {
                 text = title
                 textSize = 16f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                setTextColor(AppAppearance.color(context, R.color.text_primary))
             })
             addView(TextView(context).apply {
                 text = line1
                 textSize = 12f
                 setPadding(0, dp(4), 0, 0)
-                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setTextColor(AppAppearance.color(context, R.color.text_secondary))
             })
             addView(TextView(context).apply {
                 text = line2
                 textSize = 11f
                 setPadding(0, dp(4), 0, 0)
-                setTextColor(ContextCompat.getColor(context, R.color.orange_primary))
+                setTextColor(AppAppearance.color(context, R.color.orange_primary))
             })
             addView(TextView(context).apply {
                 text = "탭: 완료 처리 · 길게 누름: 삭제"
                 textSize = 10f
                 setPadding(0, dp(6), 0, 0)
-                setTextColor(ContextCompat.getColor(context, R.color.text_tertiary))
+                setTextColor(AppAppearance.color(context, R.color.text_tertiary))
             })
         }
     }

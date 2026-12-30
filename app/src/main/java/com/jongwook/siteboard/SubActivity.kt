@@ -3,6 +3,7 @@ package com.jongwook.siteboard
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.*
 import android.location.Geocoder
@@ -18,13 +19,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -42,7 +47,7 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
-class SubActivity : AppCompatActivity() {
+class SubActivity : SiteboardActivity() {
     private lateinit var binding: ActivitySubBinding
 
     // 동적 필드 EditText – binding 대신 직접 참조
@@ -53,7 +58,61 @@ class SubActivity : AppCompatActivity() {
     private val customFieldEdits = mutableMapOf<String, EditText>()
 
     private var currentPhotoUri: Uri? = null
+    private var selectedPhotoUri: Uri? = null
+    private var composerSource: Bitmap? = null
+    private var lastWatermarkPreview: WatermarkPreviewState? = null
+    private var watermarkTime = System.currentTimeMillis()
+    private data class WatermarkPreviewState(
+        val source: Bitmap, val fields: Map<String, String>, val position: String, val settings: Map<String, *>
+    )
+
+    internal fun refreshPhotoWatermarkPreview() {
+        val source = composerSource ?: return
+        if (isSaving) return
+        val fields = collectFieldValues()
+        val location = locationForSave()
+        val settings = getSharedPreferences("WatermarkPrefs", MODE_PRIVATE).all
+        val state = WatermarkPreviewState(source, fields, location, settings)
+        if (state == lastWatermarkPreview) return
+        val rendered = stampTextOnBitmap(source, fields, location, watermarkTime)
+        lastWatermarkPreview = state
+        binding.ivPhotoPreview.setImageBitmap(rendered)
+    }
+
+    private fun gpsEnabled() = getSharedPreferences("SiteboardPrefs", MODE_PRIVATE).getBoolean("gps_enabled", false)
+    private fun locationForSave() = currentLocation.takeIf { gpsEnabled() }.orEmpty()
+
+    private var isSaving = false
+    private var photoReady = false
+    private var previewJob: kotlinx.coroutines.Job? = null
+    private var initialFieldValues: Map<String, String> = emptyMap()
     private val db by lazy { AppDatabase.getDatabase(this) }
+
+    private val draftPrefs by lazy { getSharedPreferences("record_drafts_v1", MODE_PRIVATE) }
+    private var draftKey = ""
+    private var draftClosed = false
+
+    private fun persistDraft() {
+        if (isEditMode || draftClosed || !::etTitle.isInitialized) return
+        val fields = collectFieldValues()
+        if (fields == initialFieldValues && selectedPhotoUri == null) {
+            draftPrefs.edit().remove(draftKey).apply()
+            return
+        }
+        val draft = JSONObject().put("fields", JSONObject(fields))
+            .put("photo", selectedPhotoUri?.toString().orEmpty()).put("camera", isCameraPhoto)
+        draftPrefs.edit().putString(draftKey, draft.toString()).apply()
+    }
+
+    override fun onPause() {
+        persistDraft()
+        super.onPause()
+    }
+
+    private fun clearDraft() {
+        if (!isEditMode) draftPrefs.edit().remove(draftKey).apply()
+        draftClosed = true
+    }
 
     private var isEditMode = false
     private var editPostId = 0
@@ -73,32 +132,44 @@ class SubActivity : AppCompatActivity() {
     }
 
     private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
-        if (isSuccess) currentPhotoUri?.let { processAndSaveImage(it) }
+        if (isSuccess) currentPhotoUri?.let { selectPhoto(it, true) }
     }
 
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            isCameraPhoto = false
-            processAndSaveImage(it)
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument(), ::useGalleryPhoto)
+    private val importPhotoLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia(), ::useGalleryPhoto)
+    private val pickAlbumLauncher = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        when (uris.size) {
+            0 -> Unit
+            1 -> useGalleryPhoto(uris.single())
+            else -> openBatchEditor(uris)
         }
     }
+    private val pickMultipleImagesLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), ::openBatchEditor)
 
-    private val pickMultipleImagesLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) {
-            uris.forEach { uri ->
-                try { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { }
-            }
-            val intent = android.content.Intent(this, BatchEditActivity::class.java)
-            intent.putParcelableArrayListExtra("selected_uris", ArrayList(uris))
-            intent.putExtra("edit_title", etTitle.text.toString().trim())
-            intent.putExtra("edit_desc", etDesc.text.toString().trim())
-            intent.putExtra("edit_loc", currentLocation)
-            intent.putExtra("edit_detail_loc", etDetailLocation.text.toString().trim())
-            intent.putExtra("edit_memo", etMemo.text.toString().trim())
-            intent.putExtra("edit_extra_fields", buildCustomFieldsJson(collectFieldValues()))
-            startActivity(intent)
-        }
+    private fun useGalleryPhoto(uri: Uri?) {
+        if (uri == null) return
+        retainPhotoAccess(uri)
+        selectPhoto(uri, false)
+    }
+
+    private fun retainPhotoAccess(uri: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) { }
+    }
+
+    private fun openBatchEditor(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        uris.forEach(::retainPhotoAccess)
+        val batchIntent = Intent(this, BatchEditActivity::class.java)
+        batchIntent.putParcelableArrayListExtra("selected_uris", ArrayList(uris))
+        batchIntent.putExtra("edit_title", etTitle.text.toString().trim())
+        batchIntent.putExtra("edit_desc", etDesc.text.toString().trim())
+        batchIntent.putExtra("edit_loc", locationForSave())
+        batchIntent.putExtra("edit_detail_loc", etDetailLocation.text.toString().trim())
+        batchIntent.putExtra("edit_memo", etMemo.text.toString().trim())
+        batchIntent.putExtra("edit_extra_fields", buildCustomFieldsJson(collectFieldValues()))
+        startActivity(batchIntent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,7 +186,7 @@ class SubActivity : AppCompatActivity() {
         }
         // 하단 네비게이션바 패딩
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutBottom) { v, insets ->
-            val nb = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val nb = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime())
             v.updatePadding(bottom = nb.bottom + (16 * resources.displayMetrics.density).toInt())
             insets
         }
@@ -149,24 +220,24 @@ class SubActivity : AppCompatActivity() {
                         bmp = try { loadOrientedBitmapFromUri(Uri.parse(editImageUri)) } catch (e: Exception) { null }
                     }
                     withContext(Dispatchers.Main) {
-                        if (bmp != null) { previewBitmap = bmp }
+                        if (bmp != null) {
+                            previewBitmap = bmp
+                            if (selectedPhotoUri == null) {
+                                val width = minOf(720, bmp.width)
+                                val height = maxOf(1, (bmp.height.toLong() * width / bmp.width).toInt())
+                                composerSource = Bitmap.createScaledBitmap(bmp, width, height, true)
+                                refreshPhotoWatermarkPreview()
+                                renderPhotoState()
+                            }
+                        }
                     }
                 }
             }
 
-            // 수정 모드: "현재 사진으로 저장" 버튼 표시
-            binding.btnSaveKeepPhoto.visibility = View.VISIBLE
-            binding.btnSaveKeepPhoto.setOnClickListener {
-                if (validateInputs()) saveWithExistingPhoto()
-            }
         } else {
             val prefs = getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE)
             val savedSiteName = prefs.getString("last_site_name", "")
-            if (!savedSiteName.isNullOrEmpty()) etTitle.setText(savedSiteName)
-            val savedWorkContent = prefs.getString("last_work_content", "")
-            if (!savedWorkContent.isNullOrEmpty()) etDesc.setText(savedWorkContent)
-            val savedDetailLoc = prefs.getString("last_detail_loc", "")
-            if (!savedDetailLoc.isNullOrEmpty()) etDetailLocation.setText(savedDetailLoc)
+            if (!intent.getBooleanExtra(EXTRA_NEW_SITE, false) && !savedSiteName.isNullOrEmpty()) etTitle.setText(savedSiteName)
             val prefillTitle = intent.getStringExtra(EXTRA_PREFILL_TITLE).orEmpty()
             if (prefillTitle.isNotBlank()) {
                 etTitle.setText(prefillTitle)
@@ -189,56 +260,196 @@ class SubActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnDetailSettings.setOnClickListener {
-            startActivity(android.content.Intent(this, WatermarkSettingsActivity::class.java))
+        binding.tvHeader.text = if (isEditMode) "기록 수정" else "새 기록"
+        initialFieldValues = collectFieldValues()
+        draftKey = intent.getStringExtra(EXTRA_PREFILL_TITLE) ?: etTitle.text.toString()
+        if (!isEditMode && savedInstanceState == null) {
+            val draft = draftPrefs.getString(draftKey, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            draft?.optJSONObject("fields")?.let(::restoreFieldValues)
+            draft?.optString("photo")?.takeIf { it.isNotBlank() }?.let { selectPhoto(Uri.parse(it), draft.optBoolean("camera")) }
         }
+        savedInstanceState?.let { state ->
+            currentPhotoUri = state.getString("camera_uri")?.let(Uri::parse)
+            currentLocation = state.getString("location").orEmpty()
+            watermarkTime = state.getLong("watermark_time", watermarkTime)
+            state.getString("draft_fields")?.let { restoreFieldValues(JSONObject(it)) }
+            val selected = state.getString("selected_uri")
+            if (selected != null) selectPhoto(Uri.parse(selected), state.getBoolean("selected_camera"))
+        }
+        binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.btnApplyTemplate.setOnClickListener { showTemplatePicker() }
-        binding.btnSaveTemplate.setOnClickListener { saveCurrentAsTemplate() }
-        binding.btnSaveTemplate.setOnLongClickListener {
-            startActivity(android.content.Intent(this, TemplateManagerActivity::class.java))
-            true
-        }
-
-        binding.btnCamera.setOnClickListener {
-            if (validateInputs()) {
-                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchCamera()
-                else requestCameraPermission.launch(Manifest.permission.CAMERA)
-            }
-        }
-
+        binding.btnMore.setOnClickListener { showRecordTools() }
+        binding.btnCamera.setOnClickListener { if (validateInputs()) { persistDraft(); requestCamera() } }
         binding.btnGallery.setOnClickListener {
-            if (validateInputs()) {
-                isCameraPhoto = false
+            if (!validateInputs()) return@setOnClickListener
+            if (isEditMode) {
                 pickImageLauncher.launch(arrayOf("image/*"))
+            } else {
+                pickAlbumLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
         }
-
-        binding.btnBatch.setOnClickListener {
-            if (validateInputs()) pickMultipleImagesLauncher.launch(arrayOf("image/*"))
+        binding.btnSaveKeepPhoto.setOnClickListener {
+            if (!validateInputs() || isSaving) return@setOnClickListener
+            val selected = selectedPhotoUri
+            when {
+                selected != null -> processAndSaveImage(selected)
+                isEditMode -> saveWithExistingPhoto()
+            }
         }
-
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isSaving) return
+                if (selectedPhotoUri == null && collectFieldValues() == initialFieldValues) {
+                    finish()
+                } else {
+                    AlertDialog.Builder(this@SubActivity).setTitle("작성 중인 기록을 닫을까요?")
+                        .setMessage(if (isEditMode) "저장하지 않은 수정 사항을 버릴까요?" else "이 현장에서 나중에 작성을 이어갈 수 있습니다.")
+                        .apply { if (!isEditMode) setNeutralButton("초안 보관") { _, _ -> persistDraft(); finish() } }
+                        .setPositiveButton("변경 버리기") { _, _ -> clearDraft(); finish() }
+                        .setNegativeButton("계속 작성", null).show()
+                }
+            }
+        })
+        renderPhotoState()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val metadata = ProjectMetaStore.exportStatusSummary(this@SubActivity)
+            val names = (db.postDao().getAllPostsOnce().map { it.title } +
+                (0 until metadata.length()).map { metadata.getJSONObject(it).getString("title") })
+                .distinct().sorted().toTypedArray()
+            withContext(Dispatchers.Main) {
+                (etTitle as? android.widget.AutoCompleteTextView)?.setAdapter(
+                    android.widget.ArrayAdapter(this@SubActivity, android.R.layout.simple_dropdown_item_1line, names)
+                )
+            }
+        }
         applyGpsSetting()
         fetchCurrentLocationAndAddress()
+        if (savedInstanceState == null && !isEditMode && intent.getStringExtra(EXTRA_SOURCE) == SOURCE_IMPORT_PHOTO) {
+            importPhotoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+    }
+
+    private fun requestCamera() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchCamera()
+        else requestCameraPermission.launch(Manifest.permission.CAMERA)
+    }
+
+    private fun selectPhoto(uri: Uri, fromCamera: Boolean) {
+        selectedPhotoUri = uri
+        composerSource = null
+        lastWatermarkPreview = null
+        photoReady = false
+        isCameraPhoto = fromCamera
+        binding.tvPhotoState.text = "사진을 불러오고 있어요…"
+        renderPhotoState()
+        previewJob?.cancel()
+        previewJob = lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { decoder, info, _ ->
+                            val longest = maxOf(info.size.width, info.size.height)
+                            if (longest > 1000) decoder.setTargetSampleSize(maxOf(1, longest / 1000))
+                        }
+                    } else {
+                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+                    val sample = maxOf(1, maxOf(options.outWidth, options.outHeight) / 1000)
+                    val decoded = contentResolver.openInputStream(uri).use {
+                        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(sample) })
+                    }
+                    val orientation = runCatching { contentResolver.openInputStream(uri).use {
+                        android.media.ExifInterface(it!!).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+                    } }.getOrDefault(1)
+                    val matrix = Matrix().apply {
+                        when (orientation) {
+                            2 -> setScale(-1f, 1f)
+                            3 -> setRotate(180f)
+                            4 -> setScale(1f, -1f)
+                            5 -> { setRotate(90f); postScale(-1f, 1f) }
+                            6 -> setRotate(90f)
+                            7 -> { setRotate(270f); postScale(-1f, 1f) }
+                            8 -> setRotate(270f)
+                        }
+                    }
+                    decoded?.let { Bitmap.createBitmap(it, 0, 0, it.width, it.height, matrix, true) }
+                    }
+                }.getOrNull()
+            }
+            if (selectedPhotoUri != uri) return@launch
+            if (bitmap == null) {
+                selectedPhotoUri = null
+                binding.tvPhotoState.text = "사진을 불러오지 못했어요. 다시 선택해주세요."
+            } else {
+                photoReady = true
+                composerSource = bitmap
+                refreshPhotoWatermarkPreview()
+            }
+            renderPhotoState()
+        }
+    }
+
+    private fun renderPhotoState() {
+        val hasPhoto = if (selectedPhotoUri != null) photoReady else (isEditMode && previewBitmap != null)
+        binding.ivPhotoPreview.visibility = if (hasPhoto) View.VISIBLE else View.GONE
+        binding.layoutPhotoPlaceholder.visibility = if (hasPhoto) View.GONE else View.VISIBLE
+        binding.btnSaveKeepPhoto.isEnabled = hasPhoto && !isSaving
+        binding.btnSaveKeepPhoto.alpha = if (hasPhoto) 1f else 0.45f
+        binding.btnCamera.text = if (hasPhoto) "다시 촬영" else "사진 촬영"
+        binding.btnGallery.text = if (hasPhoto) "사진 바꾸기" else "사진 선택"
+        if (hasPhoto) binding.tvPhotoState.text = "아직 저장 전이에요. 내용을 확인하고 저장하세요."
+    }
+
+    private fun showRecordTools() {
+        val actions = arrayOf("템플릿 적용", "입력 내용을 템플릿으로 저장", "템플릿 관리", "워터마크 설정", "여러 사진 한 번에 추가")
+        AlertDialog.Builder(this).setTitle("기록 도구").setItems(actions) { _, which ->
+            when (which) {
+                0 -> showTemplatePicker()
+                1 -> saveCurrentAsTemplate()
+                2 -> startActivity(android.content.Intent(this, TemplateManagerActivity::class.java))
+                3 -> startActivity(android.content.Intent(this, WatermarkSettingsActivity::class.java))
+                4 -> if (validateInputs()) pickMultipleImagesLauncher.launch(arrayOf("image/*"))
+            }
+        }.setNegativeButton("닫기", null).show()
+    }
+
+    private fun restoreFieldValues(values: JSONObject) {
+        mapOf(FieldDefManager.ID_TITLE to etTitle, FieldDefManager.ID_DESC to etDesc,
+            FieldDefManager.ID_DETAIL_LOC to etDetailLocation, FieldDefManager.ID_MEMO to etMemo)
+            .plus(customFieldEdits).forEach { (id, edit) ->
+                if (values.has(id)) edit.setText(values.optString(id))
+            }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("draft_fields", JSONObject(collectFieldValues()).toString())
+        outState.putString("selected_uri", selectedPhotoUri?.toString())
+        outState.putString("camera_uri", currentPhotoUri?.toString())
+        outState.putBoolean("selected_camera", isCameraPhoto)
+        outState.putString("location", locationForSave())
+        outState.putLong("watermark_time", watermarkTime)
     }
 
     private fun applyFieldLabels() {
         val fields = FieldDefManager.getFields(this)
         val container = binding.containerFields
         container.removeAllViews()
+        binding.containerExtraFields.removeAllViews()
         val dp4  = dpToPx(4)
         val dp12 = dpToPx(12)
         var visibleCount = 0
 
         for (field in fields) {
-            if (!field.enabled) continue
+            if (!field.enabled && !FieldDefManager.isRequired(field.id)) continue
 
             val labelView = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                text = field.label
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@SubActivity, R.color.text_secondary))
+                text = field.label + if (FieldDefManager.isRequired(field.id)) " · 필수" else " · 선택"
+                setTextColor(AppAppearance.color(this@SubActivity, R.color.text_secondary))
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
@@ -253,6 +464,9 @@ class SubActivity : AppCompatActivity() {
                 }
             }
 
+            if (editView.id == View.NO_ID) editView.id = View.generateViewId()
+            labelView.labelFor = editView.id
+            editView.tag = field.id
             // 기존 부모에서 먼저 분리 (IllegalStateException 방지)
             (editView.parent as? android.view.ViewGroup)?.removeView(editView)
 
@@ -275,17 +489,20 @@ class SubActivity : AppCompatActivity() {
     }
 
     private fun initFieldViews() {
-        etTitle = createSingleLineEditText("여기에 입력하세요")
-        etDesc  = createMultiLineEditText("여기에 입력하세요", 96, 3)
+        etTitle = createSingleLineEditText("예: ○○아파트 신축 현장", true)
+        etDesc  = createMultiLineEditText("무슨 작업을 했나요? 비워둬도 괜찮아요", 80, 3)
         etDetailLocation = createSingleLineEditText("동/호수, 층, 구역 등 상세 위치")
         etMemo  = createMultiLineEditText("특이사항, 참고내용 등", 96, 4)
         setupClearButton(etTitle)
+        etTitle.doAfterTextChanged { if (!it.isNullOrBlank()) etTitle.error = null }
         setupClearButton(etDesc)
         setupClearButton(etDetailLocation)
         setupClearButton(etMemo)
     }
 
-    private fun createSingleLineEditText(hint: String): EditText = EditText(this).apply {
+    private fun createSingleLineEditText(hint: String, suggestSites: Boolean = false): EditText =
+        (if (suggestSites) androidx.appcompat.widget.AppCompatAutoCompleteTextView(this).apply { threshold = 1 }
+        else EditText(this)).apply {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(52)
         ).also { it.topMargin = dpToPx(4) }
@@ -295,8 +512,8 @@ class SubActivity : AppCompatActivity() {
         isSingleLine = true
         setPadding(dpToPx(14), 0, dpToPx(14), 0)
         gravity = android.view.Gravity.CENTER_VERTICAL
-        setTextColor(androidx.core.content.ContextCompat.getColor(this@SubActivity, R.color.text_primary))
-        setHintTextColor(androidx.core.content.ContextCompat.getColor(this@SubActivity, R.color.text_tertiary))
+        setTextColor(AppAppearance.color(this@SubActivity, R.color.text_primary))
+        setHintTextColor(AppAppearance.color(this@SubActivity, R.color.text_tertiary))
         textSize = 15f
     }
 
@@ -310,16 +527,15 @@ class SubActivity : AppCompatActivity() {
         maxLines   = maxLinesCount
         gravity    = android.view.Gravity.TOP
         setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(14))
-        setTextColor(androidx.core.content.ContextCompat.getColor(this@SubActivity, R.color.text_primary))
-        setHintTextColor(androidx.core.content.ContextCompat.getColor(this@SubActivity, R.color.text_tertiary))
+        setTextColor(AppAppearance.color(this@SubActivity, R.color.text_primary))
+        setHintTextColor(AppAppearance.color(this@SubActivity, R.color.text_tertiary))
         textSize = 15f
     }
 
     private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     private fun applyGpsSetting() {
-        val gpsEnabled = getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE)
-            .getBoolean("gps_enabled", false)
+        val gpsEnabled = gpsEnabled()
         binding.layoutGpsSection.visibility = if (gpsEnabled) View.VISIBLE else View.GONE
         if (!gpsEnabled) {
             currentLocation = ""
@@ -329,6 +545,8 @@ class SubActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyFieldLabels()
+        applyGpsSetting()
+        refreshPhotoWatermarkPreview()
     }
 
     private fun resolveTypeface(fontType: String): Typeface = when (fontType) {
@@ -356,9 +574,12 @@ class SubActivity : AppCompatActivity() {
     private fun validateInputs(): Boolean {
         if (etTitle.text.toString().trim().isEmpty()) {
             val label = FieldDefManager.getLabel(this, FieldDefManager.ID_TITLE)
-            Toast.makeText(this, "${label}을(를) 입력해주세요.", Toast.LENGTH_SHORT).show()
+            etTitle.error = "${label}을 입력해주세요"
+            etTitle.requestFocus()
+            Toast.makeText(this, etTitle.error, Toast.LENGTH_SHORT).show()
             return false
         }
+        etTitle.error = null
         return true
     }
 
@@ -373,7 +594,8 @@ class SubActivity : AppCompatActivity() {
     }
 
     private fun buildCustomFieldsJson(values: Map<String, String>): String? {
-        val entries = values.entries.filter { !FieldDefManager.isBuiltIn(it.key) && it.value.isNotEmpty() }
+        val previous = if (isEditMode) FieldDefManager.readExtraValues(intent.getStringExtra("edit_extraFields")) else emptyMap()
+        val entries = (previous + values).entries.filter { !FieldDefManager.isBuiltIn(it.key) && it.value.isNotEmpty() }
         if (entries.isEmpty()) return null
         val obj = JSONObject()
         entries.forEach { (k, v) -> obj.put(k, v) }
@@ -382,8 +604,7 @@ class SubActivity : AppCompatActivity() {
 
     private fun launchCamera() {
         try {
-            isCameraPhoto = true
-            val tempFile = java.io.File(cacheDir, "temp_camera.jpg")
+            val tempFile = java.io.File(cacheDir, "capture_${System.currentTimeMillis()}.jpg")
             currentPhotoUri = androidx.core.content.FileProvider.getUriForFile(this, "com.jongwook.siteboard.fileprovider", tempFile)
             currentPhotoUri?.let { takePictureLauncher.launch(it) }
         } catch (e: Exception) {
@@ -392,10 +613,13 @@ class SubActivity : AppCompatActivity() {
     }
 
     private fun processAndSaveImage(uri: Uri) {
+        if (isSaving) return
+        isSaving = true
+        binding.btnSaveKeepPhoto.isEnabled = false
         val fieldValues = collectFieldValues()
         val title     = fieldValues[FieldDefManager.ID_TITLE]      ?: ""
         val desc      = fieldValues[FieldDefManager.ID_DESC]        ?: ""
-        val loc       = currentLocation
+        val loc       = locationForSave()
         val detailLoc = fieldValues[FieldDefManager.ID_DETAIL_LOC] ?: ""
         val memo      = fieldValues[FieldDefManager.ID_MEMO]        ?: ""
         // 원본 삭제 여부는 설정에서 읽어옴
@@ -433,7 +657,7 @@ class SubActivity : AppCompatActivity() {
                 } else orientedBitmap
 
                 // 4. 워터마크 적용 (복사본에만)
-                val stampedBitmap = stampTextOnBitmap(bitmapToStamp, fieldValues, loc)
+                val stampedBitmap = stampTextOnBitmap(bitmapToStamp, fieldValues, loc, watermarkTime)
                 if (bitmapToStamp != stampedBitmap && !bitmapToStamp.isRecycled) bitmapToStamp.recycle()
 
                 // 5. 워터마크 복사본 갤러리 저장
@@ -446,23 +670,27 @@ class SubActivity : AppCompatActivity() {
                 }
 
                 // 7. DB 저장
-                val currentDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+                val currentDate = RecordDates.now()
                 val post = PostEntity(
                     id = if (isEditMode) editPostId else 0,
                     title = title, description = desc,
                     location = loc.ifEmpty { null },
-                    imageUri = newSavedUri.toString(), date = currentDate,
+                    imageUri = newSavedUri.toString(),
+                    date = if (isEditMode) intent.getStringExtra("edit_date") ?: currentDate else currentDate,
+                    updatedAt = currentDate.takeIf { isEditMode },
                     detailLocation = detailLoc.ifEmpty { null },
                     memo = memo.ifEmpty { null },
                     originalUri = if (shouldDeleteOriginal) null else originalUri?.toString(),
                     originalFileName = originalFileName.ifEmpty { null },
                     extraFields = buildCustomFieldsJson(fieldValues)
                 )
-                if (isEditMode) db.postDao().update(post) else db.postDao().insert(post)
+                val savedPost = if (isEditMode) { db.postDao().update(post); post }
+                    else post.copy(id = db.postDao().insert(post).toInt())
                 AppDatabase.backupNow(applicationContext)
                 SiteboardWidgetManager.refreshAll(applicationContext)
 
                 getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE).edit()
+                    .putString("current_site", title)
                     .putString("last_site_name", title)
                     .putString("last_work_content", desc)
                     .putString("last_detail_loc", detailLoc)
@@ -470,14 +698,19 @@ class SubActivity : AppCompatActivity() {
 
                 withContext(Dispatchers.Main) {
                     binding.layoutLoading.visibility = View.GONE
-                    Toast.makeText(this@SubActivity, "현장 기록이 안전하게 저장되었습니다.", Toast.LENGTH_SHORT).show()
+                    clearDraft()
                     setResult(RESULT_OK)
-                    finish()
+                    AlertDialog.Builder(this@SubActivity).setTitle("기기에 저장했습니다")
+                        .setMessage("$title · ${RecordActions.caption(savedPost)}")
+                        .setPositiveButton("저장한 기록 보기") { _, _ -> RecordActions.open(this@SubActivity, savedPost); finish() }
+                        .setNegativeButton("완료") { _, _ -> finish() }.setOnCancelListener { finish() }.show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@SubActivity, "오류: ${e.message}", Toast.LENGTH_SHORT).show()
                     binding.layoutLoading.visibility = View.GONE
+                    isSaving = false
+                    renderPhotoState()
                 }
             }
         }
@@ -485,15 +718,18 @@ class SubActivity : AppCompatActivity() {
 
     // 수정 모드: 새 사진 없이 현재 미리보기 사진으로 워터마크를 새로 찍어 저장
     private fun saveWithExistingPhoto() {
-        val bmp = previewBitmap
-        if (bmp == null) {
+        if (isSaving) return
+        val source = previewBitmap
+        if (source == null) {
             Toast.makeText(this, "미리보기 사진이 없습니다. 사진을 촬영하거나 선택해주세요.", Toast.LENGTH_SHORT).show()
             return
         }
+        isSaving = true
+        binding.btnSaveKeepPhoto.isEnabled = false
         val fieldValues = collectFieldValues()
         val title     = fieldValues[FieldDefManager.ID_TITLE]      ?: ""
         val desc      = fieldValues[FieldDefManager.ID_DESC]        ?: ""
-        val loc       = currentLocation
+        val loc       = locationForSave()
         val detailLoc = fieldValues[FieldDefManager.ID_DETAIL_LOC] ?: ""
         val memo      = fieldValues[FieldDefManager.ID_MEMO]        ?: ""
 
@@ -502,6 +738,7 @@ class SubActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     binding.layoutLoading.visibility = View.VISIBLE
                 }
+                val bmp = source.copy(Bitmap.Config.ARGB_8888, true) ?: error("사진을 준비하지 못했어요")
                 // 원본 사진인 경우 개인정보 블러 재적용, 이미 워터마크된 이미지면 건너뜀
                 val isPrivacyBlurEnabled = getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE)
                     .getBoolean("privacy_blur_mode", false)
@@ -512,7 +749,7 @@ class SubActivity : AppCompatActivity() {
                 } else bmp
 
                 // 워터마크 적용 후 갤러리 저장
-                val stampedBitmap = stampTextOnBitmap(bitmapToStamp, fieldValues, loc)
+                val stampedBitmap = stampTextOnBitmap(bitmapToStamp, fieldValues, loc, watermarkTime)
                 if (bitmapToStamp != stampedBitmap && !bitmapToStamp.isRecycled) bitmapToStamp.recycle()
 
                 val newSavedUri = saveBitmapToGallery(stampedBitmap, title) ?: throw Exception("저장 실패")
@@ -524,12 +761,14 @@ class SubActivity : AppCompatActivity() {
                 }
 
                 // DB 업데이트
-                val currentDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+                val currentDate = RecordDates.now()
                 val post = PostEntity(
                     id = editPostId,
                     title = title, description = desc,
                     location = loc.ifEmpty { null },
-                    imageUri = newSavedUri.toString(), date = currentDate,
+                    imageUri = newSavedUri.toString(),
+                    date = intent.getStringExtra("edit_date") ?: currentDate,
+                    updatedAt = currentDate,
                     detailLocation = detailLoc.ifEmpty { null },
                     memo = memo.ifEmpty { null },
                     originalUri = editOriginalUri.ifEmpty { null },
@@ -541,6 +780,7 @@ class SubActivity : AppCompatActivity() {
                 SiteboardWidgetManager.refreshAll(applicationContext)
 
                 getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE).edit()
+                    .putString("current_site", title)
                     .putString("last_site_name", title)
                     .putString("last_work_content", desc)
                     .putString("last_detail_loc", detailLoc)
@@ -556,6 +796,8 @@ class SubActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@SubActivity, "오류: ${e.message}", Toast.LENGTH_SHORT).show()
                     binding.layoutLoading.visibility = View.GONE
+                    isSaving = false
+                    renderPhotoState()
                 }
             }
         }
@@ -570,11 +812,28 @@ class SubActivity : AppCompatActivity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                     put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/SITEBOARD_ORIGINALS")
             }
-            val destUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-            destUri?.let { dest ->
-                contentResolver.openInputStream(srcUri)?.use { input ->
-                    contentResolver.openOutputStream(dest)?.use { out -> input.copyTo(out) }
+            val destUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues) ?: return null
+            try {
+                requireNotNull(contentResolver.openInputStream(srcUri)).use { input ->
+                    requireNotNull(contentResolver.openOutputStream(destUri)).use { out -> input.copyTo(out) }
                 }
+                if (!gpsEnabled()) {
+                    requireNotNull(contentResolver.openFileDescriptor(destUri, "rw")).use { descriptor ->
+                        val exif = android.media.ExifInterface(descriptor.fileDescriptor)
+                        val gpsTags = listOf("GPSVersionID", "GPSLatitude", "GPSLatitudeRef", "GPSLongitude",
+                            "GPSLongitudeRef", "GPSAltitude", "GPSAltitudeRef", "GPSTimeStamp", "GPSSatellites",
+                            "GPSStatus", "GPSMeasureMode", "GPSDOP", "GPSSpeed", "GPSSpeedRef", "GPSTrack",
+                            "GPSTrackRef", "GPSImgDirection", "GPSImgDirectionRef", "GPSMapDatum", "GPSDestLatitude",
+                            "GPSDestLatitudeRef", "GPSDestLongitude", "GPSDestLongitudeRef", "GPSDestBearing",
+                            "GPSDestBearingRef", "GPSDestDistance", "GPSDestDistanceRef", "GPSProcessingMethod",
+                            "GPSAreaInformation", "GPSDateStamp", "GPSDifferential", "GPSHPositioningError")
+                        gpsTags.forEach { exif.setAttribute(it, null) }
+                        exif.saveAttributes()
+                    }
+                }
+            } catch (e: Exception) {
+                contentResolver.delete(destUri, null, null)
+                throw e
             }
             destUri
         } catch (e: Exception) { Log.e("SubActivity", "원본 저장 실패", e); null }
@@ -629,7 +888,7 @@ class SubActivity : AppCompatActivity() {
     }
 
     private fun stampTextOnBitmap(
-        bitmap: Bitmap, fieldValues: Map<String, String>, loc: String
+        bitmap: Bitmap, fieldValues: Map<String, String>, loc: String, watermarkTime: Long
     ): Bitmap {
         val resultBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(resultBitmap)
@@ -653,18 +912,18 @@ class SubActivity : AppCompatActivity() {
         val fields = FieldDefManager.getFields(this)
         val lines = mutableListOf<String>()
         for (field in fields) {
-            if (!field.enabled) continue
+            if (!field.enabled && !FieldDefManager.isRequired(field.id)) continue
             val value = fieldValues[field.id] ?: ""
             if (value.isNotEmpty()) lines.add("${field.label} : ${value.replace("\n", " ")}")
         }
         if (loc.isNotEmpty()) lines.add("위치(GPS) : $loc")
         if (lines.isEmpty()) lines.add(fieldValues[FieldDefManager.ID_TITLE] ?: "")
-        lines.add("날짜 : " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()))
+        lines.add("날짜 : " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(watermarkTime)))
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textColorCode; textSize = actualFontSize
             typeface = resolveTypeface(fontType)
-            setShadowLayer(5f, 3f, 3f, Color.BLACK)
+            setShadowLayer(5f * scaleX, 3f * scaleX, 3f * scaleX, Color.BLACK)
         }
         val fm = textPaint.fontMetrics
         val singleH   = fm.descent - fm.ascent
@@ -691,7 +950,7 @@ class SubActivity : AppCompatActivity() {
             Toast.makeText(this, "저장된 템플릿이 없습니다.", Toast.LENGTH_SHORT).show()
             return
         }
-        val names = templates.map { it.name }.toTypedArray()
+        val names = templates.map { it.name + it.description.lineSequence().firstOrNull()?.take(40).orEmpty().let { line -> if (line.isBlank()) "" else "\n$line" } }.toTypedArray()
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("템플릿 적용")
             .setItems(names) { _, which ->
@@ -704,16 +963,44 @@ class SubActivity : AppCompatActivity() {
     }
 
     private fun applyTemplate(template: RecordTemplate) {
-        if (etTitle.text.isNullOrBlank()) etTitle.setText(template.title)
-        etDesc.setText(template.description)
-        etDetailLocation.setText(template.detailLocation)
-        etMemo.setText(template.memo)
+        val editors = mapOf(
+            FieldDefManager.ID_TITLE to etTitle, FieldDefManager.ID_DESC to etDesc,
+            FieldDefManager.ID_DETAIL_LOC to etDetailLocation, FieldDefManager.ID_MEMO to etMemo
+        ) + customFieldEdits
+        val values = template.values()
+        val entries = FieldDefManager.activeFields(this).mapNotNull { field ->
+            val editor = editors[field.id] ?: return@mapNotNull null
+            val value = values[field.id]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            Triple(field.label, editor, value)
+        }
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "현재 입력 항목에 적용할 값이 없습니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val selected = BooleanArray(entries.size) { i -> entries[i].second !== etTitle && entries[i].second.text.isBlank() }
+        val labels = entries.map { (label, field, value) ->
+            val current = field.text.toString()
+            if (current.isBlank()) "$label · $value" else "$label · $current → $value"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("${template.name} · 적용할 항목")
+            .setMultiChoiceItems(labels, selected) { _, i, checked -> selected[i] = checked }
+            .setNegativeButton("취소", null).setPositiveButton("선택 항목 적용") { _, _ ->
+                val changes = entries.filterIndexed { index, _ -> selected[index] }
+                    .map { (_, field, value) -> Triple(field, field.text.toString(), value) }
+                changes.forEach { (field, _, value) -> field.setText(value) }
+                if (changes.isNotEmpty()) com.google.android.material.snackbar.Snackbar
+                    .make(findViewById(android.R.id.content), "템플릿을 적용했습니다.", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                    .setAction("실행 취소") { changes.forEach { (field, previous, applied) ->
+                        if (field.text.toString() == applied) field.setText(previous)
+                    } }.show()
+            }.show()
     }
 
     private fun saveCurrentAsTemplate() {
-        val description = etDesc.text.toString().trim()
-        if (description.isBlank()) {
-            Toast.makeText(this, "작업 내용을 먼저 입력해 주세요.", Toast.LENGTH_SHORT).show()
+        val current = collectFieldValues()
+        val templateValues = FieldDefManager.activeFields(this).associate { it.id to current[it.id].orEmpty() }
+        if (templateValues.values.none { it.isNotBlank() }) {
+            Toast.makeText(this, "템플릿에 넣을 내용을 먼저 입력해 주세요.", Toast.LENGTH_SHORT).show()
             return
         }
         val input = EditText(this).apply {
@@ -727,14 +1014,7 @@ class SubActivity : AppCompatActivity() {
                 val name = input.text.toString().trim().ifBlank { "새 템플릿" }
                 RecordTemplateStore.save(
                     this,
-                    RecordTemplate(
-                        id = RecordTemplateStore.nextId(),
-                        name = name,
-                        title = etTitle.text.toString().trim(),
-                        description = description,
-                        detailLocation = etDetailLocation.text.toString().trim(),
-                        memo = etMemo.text.toString().trim()
-                    )
+                    RecordTemplate(RecordTemplateStore.nextId(), name, "", "", "", "").withValues(templateValues)
                 )
                 Toast.makeText(this, "템플릿을 저장했습니다.", Toast.LENGTH_SHORT).show()
             }
@@ -746,9 +1026,7 @@ class SubActivity : AppCompatActivity() {
         if (isEditMode) return
 
         // 설정에서 GPS 수집이 꺼져 있으면 스킵
-        val gpsEnabled = getSharedPreferences("SiteboardPrefs", Context.MODE_PRIVATE)
-            .getBoolean("gps_enabled", false)
-        if (!gpsEnabled) {
+        if (!gpsEnabled()) {
             binding.tvGpsLocation.text = "GPS 수집 꺼짐 (설정에서 켜기)"
             currentLocation = ""
             return
@@ -762,6 +1040,7 @@ class SubActivity : AppCompatActivity() {
         binding.tvGpsLocation.text = "위치를 가져오는 중..."
         val fusedClient = LocationServices.getFusedLocationProviderClient(this)
         fusedClient.lastLocation.addOnSuccessListener { lastLoc ->
+            if (!gpsEnabled() || isDestroyed) return@addOnSuccessListener
             if (lastLoc != null) {
                 if (isMockLocation(lastLoc)) { setGpsLocation("위치 조작 감지됨"); Toast.makeText(this, "가짜 위치(Fake GPS) 앱 사용이 감지되었습니다.", Toast.LENGTH_LONG).show() }
                 else convertLocationToAddress(lastLoc.latitude, lastLoc.longitude)
@@ -777,9 +1056,11 @@ class SubActivity : AppCompatActivity() {
         }.addOnFailureListener { setGpsLocation("GPS 오류") }
     }
 
-    private fun setGpsLocation(loc: String) {
-        currentLocation = loc
+    private fun setGpsLocation(loc: String, address: Boolean = false) {
+        if (isDestroyed || !gpsEnabled()) return
+        currentLocation = if (address) loc else ""
         binding.tvGpsLocation.text = loc
+        refreshPhotoWatermarkPreview()
     }
 
     private fun convertLocationToAddress(lat: Double, lng: Double) {
@@ -790,7 +1071,7 @@ class SubActivity : AppCompatActivity() {
                     override fun onGeocode(addresses: MutableList<android.location.Address>) {
                         if (addresses.isNotEmpty()) {
                             val clean = addresses[0].getAddressLine(0).replace("대한민국 ", "")
-                            runOnUiThread { setGpsLocation(clean) }
+                            runOnUiThread { setGpsLocation(clean, address = true) }
                         }
                     }
                     override fun onError(errorMessage: String?) { runOnUiThread { setGpsLocation("주소 변환 실패") } }
@@ -798,7 +1079,7 @@ class SubActivity : AppCompatActivity() {
             } else {
                 val addresses = geocoder.getFromLocation(lat, lng, 1)
                 if (!addresses.isNullOrEmpty()) {
-                    setGpsLocation(addresses[0].getAddressLine(0).replace("대한민국 ", ""))
+                    setGpsLocation(addresses[0].getAddressLine(0).replace("대한민국 ", ""), address = true)
                 }
             }
         } catch (e: Exception) { Log.e("SubActivity", "주소 변환 실패", e) }
@@ -931,5 +1212,10 @@ class SubActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PREFILL_TITLE = "prefill_title"
+        const val EXTRA_SOURCE = "capture_source"
+        const val EXTRA_NEW_SITE = "start_new_site"
+        const val SOURCE_CAMERA = "camera"
+        const val SOURCE_GALLERY = "gallery"
+        const val SOURCE_IMPORT_PHOTO = "import_photo"
     }
 }

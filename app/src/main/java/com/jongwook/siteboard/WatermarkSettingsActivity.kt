@@ -17,7 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityWatermarkSettingsBinding
 
-class WatermarkSettingsActivity : AppCompatActivity() {
+class WatermarkSettingsActivity : SiteboardActivity() {
     private lateinit var binding: ActivityWatermarkSettingsBinding
     private var selectedTheme = 0
 
@@ -248,7 +248,7 @@ class WatermarkSettingsActivity : AppCompatActivity() {
             (view as com.google.android.material.card.MaterialCardView).strokeWidth = if (index == selectedIndex) strokePx else 0
         }
         labels.forEachIndexed { index, label ->
-            label.setTextColor(if (index == selectedIndex) getColor(R.color.orange_primary) else Color.parseColor("#A0A0A5"))
+            label.setTextColor(if (index == selectedIndex) AppAppearance.attr(this, R.attr.sbAccent) else AppAppearance.attr(this, R.attr.sbMuted))
         }
     }
 

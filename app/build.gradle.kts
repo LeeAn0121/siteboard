@@ -45,12 +45,12 @@ val autoVersionName = "$vMajor.$vMinor.$vPatch"
 
 android {
     namespace = "com.jongwook.siteboard"
-    compileSdk = 35 // 에러 9번 줄 수정: 블록{}이 아니라 대입(=)입니다.
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.jongwook.siteboard"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
 
         versionCode = autoVersionCode
         versionName = autoVersionName
@@ -64,7 +64,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -89,6 +89,9 @@ android {
 }
 
 dependencies {
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")
@@ -97,12 +100,11 @@ dependencies {
     // 💡 GPS 위치 정보를 가져오기 위한 구글 플레이 서비스 라이브러리
     implementation("com.google.android.gms:play-services-location:21.2.0")
 
-    implementation("com.google.mlkit:face-detection:16.1.5")
 
     // 🚀 [추가] Google ML Kit 개인정보 보호용 라이브러리
-    implementation("com.google.mlkit:face-detection:16.1.5")
+    implementation("com.google.mlkit:face-detection:16.1.7")
     // 얼굴 감지
-    implementation("com.google.mlkit:text-recognition-korean:16.0.0")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // 한글/숫자 인식 (번호판용)
 
     // 🚀 [추가] Task를 코루틴에서 await()로 쓸 수 있게 해주는 라이브러리

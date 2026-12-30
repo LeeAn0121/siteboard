@@ -15,22 +15,24 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SplashActivity : AppCompatActivity() {
+class SplashActivity : SiteboardActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Reopening the launcher returns to the current task, including an unsaved record.
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish()
+            return
+        }
         setContentView(R.layout.activity_splash)
         setupIntroMotion()
 
         lifecycleScope.launch {
             val isFirstInstall = AppDatabase.isFirstInstall(applicationContext)
-            // 1.5초 대기와 백업 확인을 동시에 실행
-            val delayJob = async(Dispatchers.Default) { kotlinx.coroutines.delay(1500) }
             val backupJob = async(Dispatchers.IO) {
                 if (isFirstInstall)
                     AppDatabase.findDownloadsBackup(applicationContext)
                 else null
             }
-            delayJob.await()
             val backupUri = backupJob.await()
 
             if (isFinishing) return@launch
@@ -89,12 +91,17 @@ class SplashActivity : AppCompatActivity() {
     private fun checkPermissionsAndNavigate() {
         val requiredPermissions = arrayOf(
             Manifest.permission.CAMERA,
-            Manifest.permission.READ_MEDIA_IMAGES
+            if (android.os.Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
         )
         val allGranted = requiredPermissions.all {
             ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
-        startActivity(Intent(this, if (allGranted) MainActivity::class.java else PermissionActivity::class.java))
+        val destination = Intent(this, if (allGranted || getPreferences(MODE_PRIVATE).getBoolean("permissionsIntroduced", false)) MainActivity::class.java else PermissionActivity::class.java)
+        if (allGranted) {
+            destination.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        if (destination.component?.className == PermissionActivity::class.java.name) getPreferences(MODE_PRIVATE).edit().putBoolean("permissionsIntroduced", true).apply()
+        startActivity(destination)
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()
     }

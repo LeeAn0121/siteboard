@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_splash_screen"
     android:fitsSystemWindows="true">
-
     <LinearLayout
         android:id="@+id/layoutSplashCard"
         android:layout_width="0dp"
@@ -23,34 +22,30 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.58">
-
         <ImageView
             android:layout_width="88dp"
             android:layout_height="88dp"
-            android:src="@drawable/ic_launcher_foreground"
+            android:src="@mipmap/ic_launcher"
             android:contentDescription="@string/app_name" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/pretendard"
             android:letterSpacing="0.22"
             android:text="@string/splash_label"
             android:textAllCaps="true"
-            android:textColor="@color/orange_primary"
+            android:textColor="?attr/sbAccent"
             android:textSize="11sp" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/pretendard_bold"
             android:gravity="center"
             android:text="@string/app_name"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/sbText"
             android:textSize="30sp" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -58,10 +53,9 @@
             android:gravity="center"
             android:lineSpacingExtra="3dp"
             android:text="@string/splash_tagline"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/sbMuted"
             android:textSize="14sp" />
     </LinearLayout>
-
     <TextView
         android:id="@+id/tvSplashCaption"
         android:layout_width="wrap_content"
@@ -69,7 +63,7 @@
         android:layout_marginBottom="40dp"
         android:letterSpacing="0.12"
         android:text="@string/splash_footer"
-        android:textColor="@color/text_tertiary"
+        android:textColor="?attr/sbSubtle"
         android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="@id/layoutSplashCard"

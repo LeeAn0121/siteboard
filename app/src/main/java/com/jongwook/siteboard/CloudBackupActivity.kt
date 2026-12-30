@@ -13,11 +13,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.auth.UserRecoverableAuthException
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInAccount
-import com.google.android.gms.auth.api.signin.GoogleSignInClient
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.jongwook.siteboard.databinding.ActivityCloudBackupBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,20 +22,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-class CloudBackupActivity : AppCompatActivity() {
+class CloudBackupActivity : SiteboardActivity() {
 
     private lateinit var binding: ActivityCloudBackupBinding
-    private lateinit var googleSignInClient: GoogleSignInClient
-
-    private val signInLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        GoogleSignIn.getSignedInAccountFromIntent(result.data)
-            .addOnSuccessListener { account -> updateUI(account) }
-            .addOnFailureListener { e ->
-                val message = GoogleSignInErrorFormatter.format(e)
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            }
+    private var listRequest = 0
+    private val drive = DriveConnection(this) { action, token ->
+        updateUI(DriveConnection.account(this))
+        if (action == "upload") performUpload(token) else loadBackupList(token)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,37 +42,34 @@ class CloudBackupActivity : AppCompatActivity() {
             insets
         }
 
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestEmail()
-            .requestScopes(CloudBackupManager.DRIVE_SCOPE)
-            .build()
-        googleSignInClient = GoogleSignIn.getClient(this, gso)
-
+        drive.restore()
         binding.btnBack.setOnClickListener { finish() }
-        binding.btnSignIn.setOnClickListener {
-            signInLauncher.launch(googleSignInClient.signInIntent)
+        binding.btnSignIn.setOnClickListener { drive.start("list", choose = true) }
+        binding.btnSignOut.setOnClickListener { DriveConnection.disconnect(this); updateUI(null) }
+        binding.btnUpload.setOnClickListener { drive.start("upload") }
+        binding.btnRefreshList.setOnClickListener { drive.start("list") }
+        binding.etFolderName.setText(CloudBackupManager.getBackupFolderName(this))
+        binding.btnSaveFolder.setOnClickListener {
+            CloudBackupManager.setBackupFolderName(this,binding.etFolderName.text.toString())
+            if (DriveConnection.account(this) != null) drive.start("list")
         }
-        binding.btnSignOut.setOnClickListener {
-            googleSignInClient.signOut().addOnCompleteListener { updateUI(null) }
-        }
-        binding.btnUpload.setOnClickListener { startUpload() }
-        binding.btnRefreshList.setOnClickListener {
-            val account = GoogleSignIn.getLastSignedInAccount(this) ?: return@setOnClickListener
-            loadBackupList(account)
-        }
-        updateUI(GoogleSignIn.getLastSignedInAccount(this))
+        val name = DriveConnection.account(this)
+        updateUI(name)
+        if (name != null && savedInstanceState == null) drive.start("list")
     }
 
-    private fun updateUI(account: GoogleSignInAccount?) {
+    private fun updateUI(account: String?) {
+        binding.layoutFolderSetting.visibility = if (account == null) View.GONE else View.VISIBLE
         if (account != null) {
             binding.layoutSignedOut.visibility = View.GONE
             binding.layoutSignedIn.visibility = View.VISIBLE
             binding.layoutUpload.visibility = View.VISIBLE
             binding.layoutBackupList.visibility = View.VISIBLE
-            binding.tvDisplayName.text = account.displayName ?: account.email ?: ""
-            binding.tvEmail.text = account.email ?: ""
-            loadBackupList(account)
+            binding.tvDisplayName.text = account
+            binding.tvEmail.text = "Google Drive"
         } else {
+            listRequest++
+            binding.containerBackupItems.removeAllViews()
             binding.layoutSignedOut.visibility = View.VISIBLE
             binding.layoutSignedIn.visibility = View.GONE
             binding.layoutUpload.visibility = View.GONE
@@ -92,30 +77,17 @@ class CloudBackupActivity : AppCompatActivity() {
         }
     }
 
-    private fun startUpload() {
-        val account = GoogleSignIn.getLastSignedInAccount(this)
-        if (account == null || !GoogleSignIn.hasPermissions(account, CloudBackupManager.DRIVE_SCOPE)) {
-            googleSignInClient.signOut().addOnCompleteListener {
-                signInLauncher.launch(googleSignInClient.signInIntent)
-            }
-            return
-        }
-        performUpload(account)
-    }
-
-    private fun performUpload(account: GoogleSignInAccount) {
+    private fun performUpload(token: String) {
         binding.layoutProgress.visibility = View.VISIBLE
         binding.tvProgressMessage.text = "업로드 중..."
         binding.btnUpload.isEnabled = false
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val token = CloudBackupManager.getToken(applicationContext, account)
-                    ?: throw Exception("토큰을 가져올 수 없습니다.")
                 
                 // 1. 이미지 업로드 (진행률 표시 가능)
                 val folders = CloudBackupManager.findOrCreateBackupFolders(applicationContext, token)
-                val imageIdMap = CloudBackupManager.uploadImages(applicationContext, token, folders.imagesId) { current, total ->
+                val images = CloudBackupManager.uploadImages(applicationContext, token, folders.imagesId) { current, total ->
                     lifecycleScope.launch(Dispatchers.Main) {
                         binding.tvProgressMessage.text = "이미지 업로드 중... ($current/$total)"
                     }
@@ -123,22 +95,22 @@ class CloudBackupActivity : AppCompatActivity() {
 
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                 CloudBackupManager.upload(token, "siteboard_sites_$ts.json",
-                    CloudBackupManager.buildSiteListJson(applicationContext, imageIdMap), folders.settingsId)
+                    CloudBackupManager.buildSiteListJson(images), folders.settingsId)
                 CloudBackupManager.upload(token, "siteboard_settings_$ts.json",
                     SettingsBackupManager.buildSettingsBackupJson(applicationContext), folders.settingsId)
 
                 withContext(Dispatchers.Main) {
                     binding.layoutProgress.visibility = View.GONE
                     binding.btnUpload.isEnabled = true
-                    Toast.makeText(this@CloudBackupActivity,
-                        "Google Drive 업로드 완료!", Toast.LENGTH_LONG).show()
-                    loadBackupList(account)
-                }
-            } catch (e: UserRecoverableAuthException) {
-                withContext(Dispatchers.Main) {
-                    binding.layoutProgress.visibility = View.GONE
-                    binding.btnUpload.isEnabled = true
-                    signInLauncher.launch(e.intent)
+                    if (images.missing > 0) {
+                        AlertDialog.Builder(this@CloudBackupActivity)
+                            .setTitle("일부 사진을 제외하고 백업했습니다")
+                            .setMessage("기록 ${images.posts.size}건과 사진 ${images.driveIds.size}장을 저장했습니다. 기기에서 읽을 수 없는 사진 ${images.missing}장은 이번 백업으로 복구할 수 없습니다.")
+                            .setPositiveButton("확인", null).show()
+                    } else {
+                        Toast.makeText(this@CloudBackupActivity, "Google Drive 백업 완료", Toast.LENGTH_LONG).show()
+                    }
+                    loadBackupList(token)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -156,18 +128,19 @@ class CloudBackupActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadBackupList(account: GoogleSignInAccount) {
+    private fun loadBackupList(token: String) {
+        val request = ++listRequest
         binding.containerBackupItems.removeAllViews()
         binding.tvNoBackups.visibility = View.GONE
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val token = CloudBackupManager.getToken(applicationContext, account)
-                    ?: return@launch
                 val files = CloudBackupManager.listSiteBackups(applicationContext, token)
 
                 withContext(Dispatchers.Main) {
+                    if (request != listRequest) return@withContext
                     if (files.isEmpty()) {
+                        binding.tvNoBackups.text = "저장된 백업이 없습니다."
                         binding.tvNoBackups.visibility = View.VISIBLE
                     } else {
                         files.forEach { file -> addBackupItem(file, token) }
@@ -175,7 +148,8 @@ class CloudBackupActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    binding.tvNoBackups.text = "목록을 불러오지 못했습니다."
+                    if (request != listRequest) return@withContext
+                    binding.tvNoBackups.text = "목록을 불러오지 못했습니다. ${e.localizedMessage.orEmpty().take(160)}"
                     binding.tvNoBackups.visibility = View.VISIBLE
                 }
             }
@@ -200,7 +174,7 @@ class CloudBackupActivity : AppCompatActivity() {
 
         val nameView = TextView(this).apply {
             text = file.name
-            setTextColor(androidx.core.content.ContextCompat.getColor(this@CloudBackupActivity, R.color.text_primary))
+            setTextColor(AppAppearance.color(this@CloudBackupActivity, R.color.text_primary))
             textSize = 13f
         }
 
@@ -208,7 +182,7 @@ class CloudBackupActivity : AppCompatActivity() {
 
         val dateView = TextView(this).apply {
             text = dateStr
-            setTextColor(androidx.core.content.ContextCompat.getColor(this@CloudBackupActivity, R.color.text_secondary))
+            setTextColor(AppAppearance.color(this@CloudBackupActivity, R.color.text_secondary))
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -222,7 +196,7 @@ class CloudBackupActivity : AppCompatActivity() {
         val restoreBtn = Button(this).apply {
             text = "복원"
             textSize = 12f
-            setTextColor(androidx.core.content.ContextCompat.getColor(this@CloudBackupActivity, R.color.orange_primary))
+            setTextColor(AppAppearance.color(this@CloudBackupActivity, R.color.orange_primary))
             background = null
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -234,7 +208,7 @@ class CloudBackupActivity : AppCompatActivity() {
         val deleteBtn = Button(this).apply {
             text = "삭제"
             textSize = 12f
-            setTextColor(androidx.core.content.ContextCompat.getColor(this@CloudBackupActivity, android.R.color.holo_red_light))
+            setTextColor(AppAppearance.color(this@CloudBackupActivity, android.R.color.holo_red_light))
             background = null
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -371,8 +345,7 @@ class CloudBackupActivity : AppCompatActivity() {
                     binding.btnUpload.isEnabled = true
                     Toast.makeText(this@CloudBackupActivity,
                         "백업 파일 삭제 완료: ${file.name}", Toast.LENGTH_LONG).show()
-                    val account = GoogleSignIn.getLastSignedInAccount(this@CloudBackupActivity)
-                    if (account != null) loadBackupList(account)
+                    drive.start("list")
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {

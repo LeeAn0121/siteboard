@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">사이트보드</string>
     <string name="splash_label">Field Workflow Suite</string>
@@ -8,4 +9,39 @@
     <string name="widget_project_name">현장 바로가기</string>
     <string name="widget_inspection_name">점검 일정</string>
     <string name="widget_today_board_name">오늘 해야 할 일</string>
+    <string name="home_title">현장 기록</string>
+    <string name="archive_title">보관함</string>
+    <string name="settings_title">설정</string>
+    <string name="home_subtitle">현장의 순간을 기록하고, 한눈에 확인하세요</string>
+    <string name="archive_subtitle">현장별 기록을 모아 간편하게 관리하세요</string>
+    <string name="settings_subtitle">기록부터 백업까지, 내 작업에 맞게</string>
+    <string name="add_record">기록 추가</string>
+    <string name="first_record_title">첫 현장 기록을 남겨보세요</string>
+    <string name="first_record_desc">사진과 작업 내용을 저장하면\n이곳에서 한눈에 확인할 수 있어요.</string>
+    <string name="archive_empty_title">현장별로 차곡차곡</string>
+    <string name="archive_empty_desc">기록을 추가하면 현장별로 자동 정리돼요.</string>
+    <string name="search_empty_title">검색 결과가 없어요</string>
+    <string name="search_empty_desc">다른 현장명이나 위치로 검색해보세요.</string>
+    <string name="favorite_empty_title">즐겨찾기한 현장이 없어요</string>
+    <string name="favorite_empty_desc">현장 상세에서 즐겨찾기를 추가해보세요.</string>
+    <string name="reset_filters">전체 보기</string>
+    <string name="search_reset">검색·필터 초기화</string>
+    <string name="filter_label">필터 및 정렬</string>
+    <string name="filter_open">변경</string>
+    <string name="filter_close">닫기</string>
+    <string name="empty_action_add">첫 기록 추가</string>
+    <string name="selection_cancel">선택 취소</string>
+    <string name="export_pdf">PDF 내보내기</string>
+    <string name="records_summary">%1$d개 기록 · %2$s</string>
+    <string name="projects_summary">%1$d개 현장 · %2$s</string>
+    <string name="filter_active">필터 적용 중</string>
+    <string name="site_count">전체 현장</string>
+    <string name="record_count">전체 기록</string>
+    <string name="settings_description_1">Google Drive에 기록을 안전하게 보관</string>
+    <string name="settings_description_2">내 설정을 저장하고 다시 불러오기</string>
+    <string name="settings_description_3">엑셀에서 사용할 CSV 파일로 저장</string>
+    <string name="settings_description_4">현장 기록에 필요한 항목 구성</string>
+    <string name="settings_description_5">사진에 표시할 정보와 스타일 설정</string>
+    <string name="settings_description_6">사진 속 개인정보 보호 옵션</string>
+    <string name="settings_description_7">버전과 앱 이용 정보 확인</string>
 </resources>

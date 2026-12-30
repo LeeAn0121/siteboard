@@ -7,7 +7,6 @@
     android:background="@drawable/bg_app_canvas"
     android:paddingHorizontal="24dp"
     android:paddingBottom="24dp">
-
     <LinearLayout
         android:id="@+id/layoutPermissionHero"
         android:layout_width="0dp"
@@ -19,43 +18,38 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="WELCOME"
-            android:textColor="@color/orange_primary"
+            android:textColor="?attr/sbAccent"
             android:textSize="10sp"
             android:textStyle="bold"
             android:letterSpacing="0.12" />
-
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="원활한 앱 사용을 위해\n권한 동의가 필요합니다."
+            android:text="현장 기록에 사용할 권한"
             android:textSize="26sp"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/sbText"
             android:textStyle="bold"
             android:lineSpacingExtra="8dp" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="촬영, 저장, 위치 기록에 필요한 항목만 요청합니다."
             android:textSize="12sp"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/sbMuted" />
     </LinearLayout>
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:layout_marginTop="28dp"
         app:layout_constraintTop_toBottomOf="@id/layoutPermissionHero">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -64,15 +58,38 @@
             android:layout_marginBottom="20dp"
             android:background="@drawable/bg_action_row"
             android:padding="16dp">
-            <LinearLayout android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_widget_metric_tile" android:gravity="center">
-                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_image_outline" />
+            <LinearLayout
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_theme_tile"
+                android:gravity="center">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_image_outline"
+                    app:tint="?attr/sbMuted" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="카메라 (필수)" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현장 사진을 촬영하기 위해 필요합니다." android:textSize="14sp" android:textColor="@color/text_secondary" android:layout_marginTop="4dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="16dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="카메라"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/sbText" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="현장 사진을 촬영하기 위해 필요합니다."
+                    android:textSize="14sp"
+                    android:textColor="?attr/sbMuted"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -81,15 +98,38 @@
             android:layout_marginBottom="20dp"
             android:background="@drawable/bg_action_row"
             android:padding="16dp">
-            <LinearLayout android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_widget_metric_tile" android:gravity="center">
-                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_download_outline" />
+            <LinearLayout
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_theme_tile"
+                android:gravity="center">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_download_outline"
+                    app:tint="?attr/sbMuted" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="저장공간 (필수)" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="사진에 워터마크를 합성하고 기기에 저장합니다." android:textSize="14sp" android:textColor="@color/text_secondary" android:layout_marginTop="4dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="16dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="사진 접근"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/sbText" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="사진에 워터마크를 합성하고 기기에 저장합니다."
+                    android:textSize="14sp"
+                    android:textColor="?attr/sbMuted"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -97,27 +137,49 @@
             android:gravity="center_vertical"
             android:background="@drawable/bg_action_row"
             android:padding="16dp">
-            <LinearLayout android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_widget_metric_tile" android:gravity="center">
-                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_location_outline" />
+            <LinearLayout
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_theme_tile"
+                android:gravity="center">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_location_outline"
+                    app:tint="?attr/sbMuted" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="위치 (선택)" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현재 현장의 주소를 사진에 자동으로 기록합니다." android:textSize="14sp" android:textColor="@color/text_secondary" android:layout_marginTop="4dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="16dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="위치 (선택)"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/sbText" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="현재 현장의 주소를 사진에 자동으로 기록합니다."
+                    android:textSize="14sp"
+                    android:textColor="?attr/sbMuted"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-
     <Button
         android:id="@+id/btnAgree"
         android:layout_width="match_parent"
         android:layout_height="64dp"
-        android:text="동의하고 시작하기"
+        android:text="권한 확인하고 시작하기"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:textColor="#0F1115"
+        android:textColor="?attr/sbOnAccent"
         android:background="@drawable/bg_primary_button"
         app:cornerRadius="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        android:layout_marginBottom="16dp"/>
-
+        android:layout_marginBottom="16dp" />
 </androidx.constraintlayout.widget.ConstraintLayout>

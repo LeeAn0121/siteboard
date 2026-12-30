@@ -13,7 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityPermissionInfoBinding
 
-class PermissionInfoActivity : AppCompatActivity() {
+class PermissionInfoActivity : SiteboardActivity() {
     private lateinit var binding: ActivityPermissionInfoBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,7 +89,7 @@ class PermissionInfoActivity : AppCompatActivity() {
     ) {
         titleView.text = if (isGranted) "허용됨" else "허용 안 됨"
         titleView.setTextColor(
-            if (isGranted) getColor(R.color.mint_accent) else getColor(R.color.danger_accent)
+            if (isGranted) AppAppearance.color(this, R.color.mint_accent) else AppAppearance.color(this, R.color.danger_accent)
         )
         detailView.text = if (isGranted) grantedText else deniedText
     }

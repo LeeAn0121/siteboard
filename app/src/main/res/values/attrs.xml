@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="sbCanvas" format="color"/>
+    <attr name="sbSurface" format="color"/>
+    <attr name="sbRaised" format="color"/>
+    <attr name="sbText" format="color"/>
+    <attr name="sbMuted" format="color"/>
+    <attr name="sbSubtle" format="color"/>
+    <attr name="sbStroke" format="color"/>
+    <attr name="sbAccent" format="color"/>
+    <attr name="sbAccentStrong" format="color"/>
+    <attr name="sbAccentSoft" format="color"/>
+    <attr name="sbOnAccent" format="color"/>
+    <attr name="sbDanger" format="color"/>
+    <attr name="sbSuccess" format="color"/>
+    <attr name="sbOverlay" format="color"/>
+    <attr name="sbSelectionOverlay" format="color"/>
+</resources>

@@ -6,7 +6,12 @@ import android.content.Intent
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        SiteboardNotificationManager.showReminderNotification(context)
-        SiteboardNotificationManager.showInspectionReminderNotifications(context)
+        val result = goAsync()
+        Thread {
+            try {
+                SiteboardNotificationManager.showReminderNotification(context.applicationContext)
+                SiteboardNotificationManager.showInspectionReminderNotifications(context.applicationContext)
+            } finally { result.finish() }
+        }.start()
     }
 }

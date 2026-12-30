@@ -1,9 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Icon: BarChartOutlined, distributed under Apache-2.0. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#F7F8FB"
-        android:pathData="M5,9h3v10H5zM10.5,5h3v14h-3zM16,12h3v7h-3zM4,21h16v-2H4z"/>
+    <path android:fillColor="#F7F8FB" android:pathData="M4 9h4v11H4zm12 4h4v7h-4zm-6-9h4v16h-4z" />
 </vector>

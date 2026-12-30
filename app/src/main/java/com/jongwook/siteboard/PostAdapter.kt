@@ -17,6 +17,8 @@ import com.jongwook.siteboard.databinding.ItemPostBinding
 
 class PostAdapter(
     // 💡 [추가] 선택 상태가 변할 때 HomeFragment에 개수를 알려주는 콜백
+    private val selectionEnabled: Boolean = true,
+    private val onStatusChanged: () -> Unit = {},
     private val onSelectionChanged: (Int) -> Unit
 ) : ListAdapter<PostEntity, PostAdapter.ViewHolder>(DiffCallback) {
 
@@ -60,21 +62,7 @@ class PostAdapter(
                     toggleSelection(post)
                 } else {
                     // 일반 모드일 때는 기존처럼 상세 화면(DetailActivity)으로 이동
-                    val context = itemView.context
-                    val intent = Intent(context, DetailActivity::class.java).apply {
-                        putExtra("id", post.id)
-                        putExtra("title", post.title)
-                        putExtra("desc", post.description)
-                        putExtra("loc", post.location)
-                        putExtra("imageUri", post.imageUri)
-                        putExtra("date", post.date)
-                        putExtra("detailLoc", post.detailLocation)
-                        putExtra("memo", post.memo)
-                        putExtra("originalFileName", post.originalFileName)
-                        putExtra("originalUri", post.originalUri ?: "")
-                        putExtra("extraFields", post.extraFields ?: "")
-                    }
-                    context.startActivity(intent)
+                    RecordActions.open(itemView.context,post)
                 }
             }
 
@@ -85,6 +73,7 @@ class PostAdapter(
 
             // 💡 [추가] 3. 꾹~ 길게 눌렀을 때 (다중 선택 모드 진입)
             itemView.setOnLongClickListener {
+                if (!selectionEnabled) return@setOnLongClickListener false
                 if (!isSelectionMode) {
                     isSelectionMode = true
                     toggleSelection(post)
@@ -101,29 +90,29 @@ class PostAdapter(
                 ProjectMeta.STATUS_DONE -> R.color.mint_accent to R.color.bg_dark
                 else -> R.color.teal_accent to R.color.bg_dark
             }
-            binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bg))
-            binding.tvStatusBadge.setTextColor(ContextCompat.getColor(context, text))
+            binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(AppAppearance.color(context, bg))
+            binding.tvStatusBadge.setTextColor(AppAppearance.color(context, text))
             if (binding.tvFavoriteLabel.visibility == View.VISIBLE) {
-                binding.tvFavoriteLabel.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bg))
-                binding.tvFavoriteLabel.setTextColor(ContextCompat.getColor(context, text))
+                binding.tvFavoriteLabel.backgroundTintList = ColorStateList.valueOf(AppAppearance.color(context, bg))
+                binding.tvFavoriteLabel.setTextColor(AppAppearance.color(context, text))
             } else {
-                binding.tvFavoriteLabel.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.orange_primary))
-                binding.tvFavoriteLabel.setTextColor(ContextCompat.getColor(context, R.color.bg_dark))
+                binding.tvFavoriteLabel.backgroundTintList = ColorStateList.valueOf(AppAppearance.color(context, R.color.orange_primary))
+                binding.tvFavoriteLabel.setTextColor(AppAppearance.color(context, R.color.bg_dark))
             }
         }
 
         private fun cycleStatus(projectTitle: String) {
             val context = itemView.context
-            val statuses = ProjectMeta.ALL_STATUSES
+            val statuses = ProjectMeta.ALL_STATUSES.toTypedArray()
             val current = ProjectMetaStore.get(context, projectTitle).status
-            val nextIndex = (statuses.indexOf(current).takeIf { it >= 0 } ?: 0) + 1
-            val next = statuses[nextIndex % statuses.size]
-            ProjectMetaStore.setStatus(context, projectTitle, next)
-            binding.tvStatusBadge.text = next
-            applyStatusStyle(next)
-            CoroutineScope(Dispatchers.IO).launch {
-                SiteboardWidgetManager.refreshAll(context.applicationContext)
-            }
+            androidx.appcompat.app.AlertDialog.Builder(context).setTitle("현장 상태 변경")
+                .setSingleChoiceItems(statuses, statuses.indexOf(current)) { dialog, which ->
+                    ProjectMetaStore.setStatus(context, projectTitle, statuses[which])
+                    notifyDataSetChanged()
+                    onStatusChanged()
+                    CoroutineScope(Dispatchers.IO).launch { SiteboardWidgetManager.refreshAll(context.applicationContext) }
+                    dialog.dismiss()
+                }.setNegativeButton("취소", null).show()
         }
     }
 

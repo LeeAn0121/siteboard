@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# WebFormPage dispatches on the activity's simple class name.
+-keepnames class * extends com.jongwook.siteboard.SiteboardActivity

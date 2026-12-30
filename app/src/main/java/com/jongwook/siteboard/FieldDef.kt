@@ -76,6 +76,18 @@ object FieldDefManager {
             .edit().putString(KEY_FIELDS, arr.toString()).apply()
     }
 
+    fun activeFields(context: Context) = getFields(context).filter { it.enabled || isRequired(it.id) }
+
+    fun readExtraValues(raw: String?): Map<String, String> {
+        val json = runCatching { JSONObject(raw.orEmpty()) }.getOrNull() ?: return emptyMap()
+        return json.keys().asSequence().filterNot(::isBuiltIn).associateWith { json.optString(it) }
+    }
+
+    fun recordValues(record: PostEntity): Map<String, String> = readExtraValues(record.extraFields) + mapOf(
+        ID_TITLE to record.title, ID_DESC to record.description,
+        ID_DETAIL_LOC to record.detailLocation.orEmpty(), ID_MEMO to record.memo.orEmpty()
+    )
+
     fun getLabel(context: Context, id: String): String =
         getFields(context).find { it.id == id }?.label
             ?: DEFAULTS.find { it.id == id }?.label ?: id

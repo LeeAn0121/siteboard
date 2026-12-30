@@ -8,7 +8,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityAppInfoBinding
 
-class AppInfoActivity : AppCompatActivity() {
+class AppInfoActivity : SiteboardActivity() {
     private lateinit var binding: ActivityAppInfoBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {

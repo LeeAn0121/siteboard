@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -17,7 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DetailActivity : AppCompatActivity() {
+class DetailActivity : SiteboardActivity() {
     private lateinit var binding: ActivityDetailBinding
     private val db by lazy { AppDatabase.getDatabase(this) }
 
@@ -56,63 +57,18 @@ class DetailActivity : AppCompatActivity() {
         val extraFields     = intent.getStringExtra("extraFields") ?: ""
 
         binding.tvDetailTitle.text    = title
-        binding.tvDetailDate.text     = "📅 $date"
-        binding.tvDetailLocation.text = if (loc.isBlank()) "📍 위치 미입력" else "📍 $loc"
+        val updatedAt = intent.getStringExtra("updatedAt").orEmpty()
+        binding.tvDetailDate.text = "등록일 · $date\n마지막 수정일 · ${updatedAt.ifBlank { "기록 없음" }}"
+        bindCaptureLocation(loc)
 
-        val fields    = FieldDefManager.getFields(this)
-        val fieldMap  = fields.associateBy { it.id }
-
-        // 작업 내용
-        val descField = fieldMap[FieldDefManager.ID_DESC]
-        if (descField != null && descField.enabled) {
-            binding.layoutDesc.visibility = android.view.View.VISIBLE
-            binding.tvDetailDescLabel.text = descField.label
-            binding.tvDetailDesc.text = if (desc.isBlank()) "${descField.label} 없음" else desc
-        } else {
-            binding.layoutDesc.visibility = android.view.View.GONE
-        }
-
-        // 상세 위치
-        val detailLocField = fieldMap[FieldDefManager.ID_DETAIL_LOC]
-        if (detailLocField != null && detailLocField.enabled && detailLoc.isNotBlank()) {
-            binding.layoutDetailLocation.visibility = android.view.View.VISIBLE
-            binding.tvDetailDetailLocationLabel.text = detailLocField.label
-            binding.tvDetailDetailLocation.text = "📌 $detailLoc"
-        } else {
-            binding.layoutDetailLocation.visibility = android.view.View.GONE
-        }
-
-        // 메모
-        val memoField = fieldMap[FieldDefManager.ID_MEMO]
-        if (memoField != null && memoField.enabled && memo.isNotBlank()) {
-            binding.layoutMemo.visibility = android.view.View.VISIBLE
-            binding.tvDetailMemoLabel.text = memoField.label
-            binding.tvDetailMemo.text = memo
-        } else {
-            binding.layoutMemo.visibility = android.view.View.GONE
-        }
-
-        // 커스텀 필드 표시
-        if (extraFields.isNotBlank()) {
-            try {
-                val extraObj = org.json.JSONObject(extraFields)
-                for (field in fields) {
-                    if (FieldDefManager.isBuiltIn(field.id) || !field.enabled) continue
-                    val value = extraObj.optString(field.id, "")
-                    if (value.isBlank()) continue
-                    addExtraFieldCard(field.label, value)
-                }
-            } catch (_: Exception) { }
-        }
-
-        binding.tvDetailLocation.setOnClickListener {
-            if (loc.isNotBlank()) {
-                val geoUri = Uri.parse("geo:0,0?q=${Uri.encode(loc)}")
-                try { startActivity(Intent(Intent.ACTION_VIEW, geoUri)) }
-                catch (e: Exception) { Toast.makeText(this, "실행할 수 있는 지도 앱이 없습니다.", Toast.LENGTH_SHORT).show() }
-            } else {
-                Toast.makeText(this, "저장된 위치 정보가 없습니다.", Toast.LENGTH_SHORT).show()
-            }
+        binding.layoutDesc.visibility = android.view.View.GONE
+        binding.layoutDetailLocation.visibility = android.view.View.GONE
+        binding.layoutMemo.visibility = android.view.View.GONE
+        val values = FieldDefManager.readExtraValues(extraFields) + mapOf(
+            FieldDefManager.ID_DESC to desc, FieldDefManager.ID_DETAIL_LOC to detailLoc, FieldDefManager.ID_MEMO to memo
+        )
+        for (field in FieldDefManager.activeFields(this)) {
+            values[field.id]?.takeIf { it.isNotBlank() }?.let { addExtraFieldCard(field.label, it) }
         }
 
         if (imageUri.isNotEmpty()) {
@@ -180,23 +136,38 @@ class DetailActivity : AppCompatActivity() {
 
         binding.btnDelete.setOnClickListener {
             if (id == -1) return@setOnClickListener
-            lifecycleScope.launch(Dispatchers.IO) {
-                // 워터마크 이미지 삭제
-                try { if (imageUri.isNotEmpty()) contentResolver.delete(Uri.parse(imageUri), null, null) }
-                catch (e: Exception) { e.printStackTrace() }
-                // DB에서 레코드 삭제 (getById로 전체 엔티티 조회 후 삭제)
-                try {
-                    val post = db.postDao().getById(id)
-                    if (post != null) {
-                        db.postDao().delete(post)
-                        AppDatabase.backupNow(applicationContext)
-                        SiteboardWidgetManager.refreshAll(applicationContext)
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("사진을 휴지통으로 옮길까요?")
+                .setMessage("설정의 사진 휴지통에서 이 기록을 복구할 수 있습니다.")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("옮기기") { _, _ ->
+                    lifecycleScope.launch {
+                        val moved = withContext(Dispatchers.IO) {
+                            db.postDao().trashRecords(listOf(id), System.currentTimeMillis())
+                        }
+                        if (moved > 0) withContext(Dispatchers.IO) {
+                            AppDatabase.backupNow(applicationContext)
+                            SiteboardWidgetManager.refreshAll(applicationContext)
+                        }
+                        finish()
                     }
-                } catch (e: Exception) { e.printStackTrace() }
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@DetailActivity, "워터마크 기록이 삭제되었습니다. 원본은 갤러리에 유지됩니다.", Toast.LENGTH_SHORT).show()
-                    finish()
-                }
+                }.show()
+        }
+    }
+
+    private fun bindCaptureLocation(location: String) {
+        val enabled = getSharedPreferences("SiteboardPrefs", MODE_PRIVATE).getBoolean("gps_enabled", false)
+        val address = RecordLocation.addressOrNull(location)
+        binding.tvDetailLocation.visibility = if (enabled && address != null) View.VISIBLE else View.GONE
+        if (!enabled || address == null) return
+
+        binding.tvDetailLocation.text = address
+        binding.tvDetailLocation.setOnClickListener {
+            val geoUri = Uri.parse("geo:0,0?q=${Uri.encode(address)}")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+            } catch (_: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, "실행할 수 있는 지도 앱이 없습니다.", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -216,14 +187,14 @@ class DetailActivity : AppCompatActivity() {
         }
         val labelView = android.widget.TextView(this).apply {
             text = label
-            setTextColor(androidx.core.content.ContextCompat.getColor(
+            setTextColor(AppAppearance.color(
                 this@DetailActivity, R.color.orange_primary))
             textSize = 11f
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         val valueView = android.widget.TextView(this).apply {
             this.text = value
-            setTextColor(androidx.core.content.ContextCompat.getColor(
+            setTextColor(AppAppearance.color(
                 this@DetailActivity, R.color.text_primary))
             textSize = 15f
             layoutParams = android.widget.LinearLayout.LayoutParams(

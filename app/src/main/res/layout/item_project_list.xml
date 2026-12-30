@@ -8,10 +8,9 @@
     android:layout_marginVertical="5dp"
     app:cardCornerRadius="22dp"
     app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/surface_dark"
+    app:cardBackgroundColor="?attr/sbSurface"
     app:strokeWidth="1dp"
-    app:strokeColor="@color/stroke_subtle">
-
+    app:strokeColor="?attr/sbStroke">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -21,72 +20,64 @@
         android:paddingEnd="16dp"
         android:paddingVertical="16dp"
         android:background="?attr/selectableItemBackground">
-
-    <!-- 아이콘 -->
-    <LinearLayout
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:gravity="center"
-        android:background="@drawable/bg_chip_neutral">
+        <!-- 아이콘 -->
+        <LinearLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:gravity="center"
+            android:background="@drawable/bg_chip_neutral">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📁"
+                android:textSize="20sp" />
+        </LinearLayout>
+        <!-- 텍스트 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+            <TextView
+                android:id="@+id/tvProjectItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="15sp"
+                android:textColor="?attr/sbText"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/tvProjectCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="12sp"
+                android:textColor="?attr/sbMuted"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+        <!-- PDF 내보내기 버튼 -->
+        <TextView
+            android:id="@+id/btnExportPdf"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:text="PDF"
+            android:textColor="?attr/sbOnAccent"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:background="@drawable/bg_primary_button"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📁"
-            android:textSize="20sp" />
+            android:text="›"
+            android:textSize="20sp"
+            android:textColor="?attr/sbSubtle" />
     </LinearLayout>
-
-    <!-- 텍스트 -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginStart="12dp">
-
-        <TextView
-            android:id="@+id/tvProjectItem"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="15sp"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/tvProjectCount"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="@color/text_secondary"
-            android:layout_marginTop="2dp" />
-    </LinearLayout>
-
-    <!-- PDF 내보내기 버튼 -->
-    <TextView
-        android:id="@+id/btnExportPdf"
-        android:layout_width="wrap_content"
-        android:layout_height="34dp"
-        android:text="PDF"
-        android:textColor="#0F1115"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:paddingHorizontal="12dp"
-        android:background="@drawable/bg_primary_button"
-        android:layout_marginEnd="8dp"
-        android:clickable="true"
-        android:focusable="true" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="›"
-        android:textSize="20sp"
-        android:textColor="@color/text_tertiary" />
-
-    </LinearLayout>
-
 </com.google.android.material.card.MaterialCardView>

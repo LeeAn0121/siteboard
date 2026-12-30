@@ -32,6 +32,20 @@ object ProjectMetaStore {
         )
     }
 
+    fun rename(context: Context, old: String, new: String) {
+        val root = readRoot(context)
+        root.put(new, root.remove(old.trim()) ?: JSONObject())
+        prefs(context).edit().putString(KEY_ITEMS, root.toString()).apply()
+    }
+
+    fun contains(context: Context, title: String) = readRoot(context).has(title.trim())
+
+    fun remove(context: Context, title: String) {
+        val root = readRoot(context)
+        root.remove(title.trim())
+        prefs(context).edit().putString(KEY_ITEMS, root.toString()).apply()
+    }
+
     fun setFavorite(context: Context, projectTitle: String, favorite: Boolean) {
         update(context, projectTitle) { current -> current.copy(favorite = favorite) }
     }

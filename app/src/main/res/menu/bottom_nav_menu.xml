@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/nav_home"
-        android:icon="@android:drawable/ic_menu_gallery"
-        android:title="홈" />
-    <item
-        android:id="@+id/nav_archive"
-        android:icon="@android:drawable/ic_menu_agenda"
-        android:title="보관함" />
-    <item
-        android:id="@+id/nav_settings"
-        android:icon="@android:drawable/ic_menu_manage"
-        android:title="설정" />
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_folder_outline" android:title="현장"/>
+    <item android:id="@+id/nav_archive" android:icon="@drawable/ic_board_outline" android:title="전체 기록"/>
+    <item android:id="@+id/nav_settings" android:icon="@drawable/ic_settings_outline" android:title="설정"/>
 </menu>

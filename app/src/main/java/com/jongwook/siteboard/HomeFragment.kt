@@ -24,6 +24,8 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
@@ -62,6 +64,11 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        savedInstanceState?.let { state ->
+            currentFilter = runCatching { HomeFilter.valueOf(state.getString("filter").orEmpty()) }.getOrDefault(HomeFilter.ALL)
+            currentSort = runCatching { HomeSort.valueOf(state.getString("sort").orEmpty()) }.getOrDefault(HomeSort.RECENT)
+            isFilterExpanded = state.getBoolean("filters_expanded")
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutTop) { v, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
@@ -89,7 +96,7 @@ class HomeFragment : Fragment() {
             openSubActivity()
         }
         binding.btnExportPdf.setOnClickListener {
-            if (allPosts.isEmpty()) {
+            if (filteredPosts.isEmpty()) {
                 Toast.makeText(requireContext(), "추출할 현장 기록이 없습니다.", Toast.LENGTH_SHORT).show()
             } else {
                 exportToPdf()
@@ -114,9 +121,12 @@ class HomeFragment : Fragment() {
         setupFilterPanel()
 
         viewLifecycleOwner.lifecycleScope.launch {
-            db.postDao().getAllPosts().collect { postList ->
-                allPosts = postList
-                applyFilters()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                postAdapter.notifyDataSetChanged()
+                db.postDao().getAllPosts().collect { postList ->
+                    allPosts = postList
+                    applyFilters()
+                }
             }
         }
     }
@@ -132,11 +142,15 @@ class HomeFragment : Fragment() {
     private fun setupFilterChips() {
         binding.chipFilterAll.setOnClickListener { setFilter(HomeFilter.ALL) }
         binding.chipFilterFavorite.setOnClickListener { setFilter(HomeFilter.FAVORITE) }
-        setFilter(HomeFilter.ALL)
+        setFilter(currentFilter)
     }
 
     private fun setupSortControls() {
-        binding.toggleSort.check(R.id.btnSortRecent)
+        binding.toggleSort.check(when (currentSort) {
+            HomeSort.NAME -> R.id.btnSortName
+            HomeSort.OLDEST -> R.id.btnSortOldest
+            else -> R.id.btnSortRecent
+        })
         binding.toggleSort.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             currentSort = when (checkedId) {
@@ -159,8 +173,8 @@ class HomeFragment : Fragment() {
         chip.isChecked = checked
         val bgColor = if (checked) R.color.orange_primary else R.color.surface_dark
         val textColor = if (checked) R.color.bg_dark else R.color.text_primary
-        chip.setChipBackgroundColorResource(bgColor)
-        chip.setTextColor(resources.getColor(textColor, null))
+        chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(AppAppearance.color(chip.context, bgColor))
+        chip.setTextColor(AppAppearance.color(requireContext(), textColor))
     }
 
     private fun renderFilterPanel() {
@@ -168,7 +182,12 @@ class HomeFragment : Fragment() {
             duration = 220
         })
         binding.layoutFilterContent.visibility = if (isFilterExpanded) View.VISIBLE else View.GONE
-        binding.tvFilterToggle.text = if (isFilterExpanded) "접기" else "펼치기"
+        binding.tvFilterToggle.setText(when {
+            isFilterExpanded -> R.string.filter_close
+            currentFilter != HomeFilter.ALL -> R.string.filter_active
+            else -> R.string.filter_open
+        })
+        binding.layoutFilterHeader.contentDescription = getString(R.string.filter_label) + ", " + binding.tvFilterToggle.text
     }
 
     private fun applyFilters() {
@@ -200,32 +219,54 @@ class HomeFragment : Fragment() {
         postAdapter.submitList(filteredPosts)
 
         val isEmpty = filteredPosts.isEmpty()
+        binding.btnOpenSub.visibility = if (isEmpty || postAdapter.isSelectionMode) View.GONE else View.VISIBLE
         binding.layoutEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
         binding.rvPostList.visibility = if (isEmpty) View.GONE else View.VISIBLE
         renderEmptyState(isEmpty, query)
-        if (!isEmpty) {
-            binding.rvPostList.scheduleLayoutAnimation()
-        }
+        binding.tvFilterToggle.setText(when {
+            isFilterExpanded -> R.string.filter_close
+            currentFilter != HomeFilter.ALL -> R.string.filter_active
+            else -> R.string.filter_open
+        })
+        binding.layoutFilterHeader.contentDescription = getString(R.string.filter_label) + ", " + binding.tvFilterToggle.text
         binding.tvResultSummary.text =
-            "${filteredPosts.size}개 기록 · ${currentFilter.label} · ${currentSort.label}"
+            getString(R.string.records_summary, filteredPosts.size, currentSort.label)
     }
 
     private fun renderEmptyState(isEmpty: Boolean, query: String) {
         if (!isEmpty) return
-        binding.tvEmptyTitle.text = "아직 저장된 기록이 없습니다"
+        val hasQuery = query.isNotBlank()
+        val hasFilter = currentFilter != HomeFilter.ALL
+        binding.tvEmptyTitle.setText(when {
+            hasQuery -> R.string.search_empty_title
+            hasFilter -> R.string.favorite_empty_title
+            else -> R.string.first_record_title
+        })
+        binding.tvEmptyDescription.setText(when {
+            hasQuery -> R.string.search_empty_desc
+            hasFilter -> R.string.favorite_empty_desc
+            else -> R.string.first_record_desc
+        })
+        binding.btnEmptyAction.setText(if (hasQuery || hasFilter) R.string.reset_filters else R.string.empty_action_add)
+        binding.btnEmptyAction.setOnClickListener {
+            if (hasQuery || hasFilter) {
+                binding.etSearch.text?.clear()
+                setFilter(HomeFilter.ALL)
+            } else { openSubActivity() }
+        }
     }
 
     private fun updateSelectionUi(selectedCount: Int) {
         if (selectedCount > 0) {
             binding.layoutSelectionMode.visibility = View.VISIBLE
             binding.layoutTop.visibility = View.INVISIBLE
-            binding.btnOpenSub.hide()
+            binding.btnOpenSub.visibility = View.GONE
             binding.tvSelectedCount.text = "${selectedCount}개 선택됨"
             binding.btnSelectAll.text = if (selectedCount == filteredPosts.size && filteredPosts.isNotEmpty()) "해제" else "전체"
         } else {
             binding.layoutSelectionMode.visibility = View.GONE
             binding.layoutTop.visibility = View.VISIBLE
-            binding.btnOpenSub.show()
+            binding.btnOpenSub.visibility = if (filteredPosts.isEmpty()) View.GONE else View.VISIBLE
         }
     }
 
@@ -235,27 +276,18 @@ class HomeFragment : Fragment() {
 
         val dialog = android.app.AlertDialog.Builder(requireContext())
             .setTitle("일괄 삭제")
-            .setMessage("선택한 ${postsToDelete.size}개의 기록과 원본 사진을 완전히 삭제하시겠습니까?")
+            .setMessage("선택한 ${postsToDelete.size}개의 사진 기록을 휴지통으로 옮길까요? 설정에서 복구할 수 있습니다.")
             .setPositiveButton("삭제") { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    postsToDelete.forEach { post ->
-                        if (post.imageUri.isNotEmpty()) {
-                            try {
-                                requireContext().contentResolver.delete(android.net.Uri.parse(post.imageUri), null, null)
-                            } catch (_: Exception) {
-                            }
-                        }
+                    val ids = postsToDelete.map { it.id }
+                    val moved = db.runInTransaction<Int> {
+                        ids.chunked(500).sumOf { db.postDao().trashRecords(it, System.currentTimeMillis()) }
                     }
-                    try {
-                        db.postDao().deleteList(postsToDelete)
-                        AppDatabase.backupNow(requireContext().applicationContext)
-                        SiteboardWidgetManager.refreshAll(requireContext().applicationContext)
-                    } catch (_: Exception) {
-                    }
-
+                    AppDatabase.backupNow(requireContext().applicationContext)
+                    SiteboardWidgetManager.refreshAll(requireContext().applicationContext)
                     withContext(Dispatchers.Main) {
                         postAdapter.exitSelectionMode()
-                        Toast.makeText(requireContext(), "${postsToDelete.size}개가 삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "${moved}개를 휴지통으로 옮겼습니다.", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -263,7 +295,7 @@ class HomeFragment : Fragment() {
             .create()
 
         dialog.setOnShowListener {
-            val accentColor = ContextCompat.getColor(requireContext(), R.color.orange_primary)
+            val accentColor = AppAppearance.color(requireContext(), R.color.orange_primary)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(accentColor)
             dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(accentColor)
         }
@@ -273,105 +305,17 @@ class HomeFragment : Fragment() {
     private fun exportToPdf() {
         Toast.makeText(requireContext(), "PDF 보고서를 생성 중입니다. 잠시만 기다려주세요...", Toast.LENGTH_LONG).show()
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        val posts = filteredPosts.toList()
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val pdfDocument = PdfDocument()
-                val pageWidth = 595
-                val pageHeight = 842
-                val margin = 50f
-
-                val titlePaint = Paint().apply {
-                    textSize = 24f
-                    isFakeBoldText = true
-                    color = Color.BLACK
-                }
-                val textPaint = Paint().apply {
-                    textSize = 14f
-                    color = Color.DKGRAY
-                }
-
-                for ((index, post) in allPosts.withIndex()) {
-                    val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
-                    val page = pdfDocument.startPage(pageInfo)
-                    val canvas = page.canvas
-
-                    canvas.drawText("SITEBOARD 현장 보고서", margin, margin, textPaint)
-                    canvas.drawLine(margin, margin + 10f, pageWidth - margin, margin + 10f, textPaint)
-                    canvas.drawText(post.title, margin, margin + 50f, titlePaint)
-
-                    var currentY = margin + 90f
-                    canvas.drawText("• 위치 : ${post.location ?: "미입력"}", margin, currentY, textPaint)
-                    currentY += 25f
-                    canvas.drawText("• 일시 : ${post.date}", margin, currentY, textPaint)
-                    currentY += 25f
-                    canvas.drawText("• 작업 내용 : ${post.description.replace("\n", " ")}", margin, currentY, textPaint)
-                    currentY += 25f
-                    if (!post.detailLocation.isNullOrBlank()) {
-                        canvas.drawText("• 상세 위치 : ${post.detailLocation}", margin, currentY, textPaint)
-                        currentY += 25f
-                    }
-                    if (!post.memo.isNullOrBlank()) {
-                        canvas.drawText("• 메모 : ${post.memo.replace("\n", " ")}", margin, currentY, textPaint)
-                        currentY += 25f
-                    }
-                    currentY += 8f
-
-                    try {
-                        val bitmap = loadBitmap(post.imageUri)
-                        if (bitmap != null) {
-                            val availableWidth = pageWidth - (margin * 2)
-                            val availableHeight = pageHeight - margin - currentY
-                            val scale = minOf(
-                                availableWidth / bitmap.width.toFloat(),
-                                availableHeight / bitmap.height.toFloat()
-                            )
-
-                            if (scale <= 0f) {
-                                canvas.drawText("[! 페이지 여백이 부족하여 이미지를 배치할 수 없습니다 !]", margin, currentY, textPaint)
-                                pdfDocument.finishPage(page)
-                                continue
-                            }
-
-                            val targetCanvasWidth = bitmap.width * scale
-                            val targetCanvasHeight = bitmap.height * scale
-                            val imageLeft = margin + ((availableWidth - targetCanvasWidth) / 2f)
-                            canvas.drawBitmap(
-                                bitmap,
-                                null,
-                                RectF(imageLeft, currentY, imageLeft + targetCanvasWidth, currentY + targetCanvasHeight),
-                                Paint().apply {
-                                    isAntiAlias = true
-                                    isFilterBitmap = true
-                                    isDither = true
-                                }
-                            )
-                        } else {
-                            canvas.drawText("[! 이미지 파일을 찾을 수 없습니다 !]", margin, currentY, textPaint)
-                        }
-                    } catch (e: Exception) {
-                        canvas.drawText("[! 이미지 로드 실패: ${e.localizedMessage} !]", margin, currentY, textPaint)
-                    }
-
-                    pdfDocument.finishPage(page)
-                }
-
-                val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                val siteboardDir = File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    "SITEBOARD"
-                )
-                if (!siteboardDir.exists()) {
-                    siteboardDir.mkdirs()
-                }
-
-                val file = File(siteboardDir, "Siteboard_Report_$timeStamp.pdf")
-                pdfDocument.writeTo(FileOutputStream(file))
-                pdfDocument.close()
+                val context = requireContext().applicationContext
+                SiteboardPdfExporter.exportProjectPdf(context, "사진 기록", posts)
+                val siteboardDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SITEBOARD")
 
                 withContext(Dispatchers.Main) {
                     val snackbar = Snackbar.make(requireView(), "PDF 보고서가 저장되었습니다! 📄", Snackbar.LENGTH_LONG)
                     snackbar.setAction("폴더 열기") { openSiteboardFolder(siteboardDir) }
-                    snackbar.setActionTextColor(ContextCompat.getColor(requireContext(), R.color.orange_primary))
+                    snackbar.setActionTextColor(AppAppearance.color(requireContext(), R.color.orange_primary))
                     snackbar.show()
                 }
             } catch (e: Exception) {
@@ -428,6 +372,13 @@ class HomeFragment : Fragment() {
 
     private fun openSubActivity() {
         startActivity(Intent(requireContext(), SubActivity::class.java))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("filter", currentFilter.name)
+        outState.putString("sort", currentSort.name)
+        outState.putBoolean("filters_expanded", isFilterExpanded)
     }
 
     override fun onDestroyView() {

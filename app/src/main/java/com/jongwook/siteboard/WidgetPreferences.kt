@@ -18,6 +18,14 @@ object WidgetPreferences {
             .apply()
     }
 
+    fun renameProject(context: Context, old: String, new: String) {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        prefs.all.filter { it.key.startsWith(KEY_SELECTED_PROJECT_PREFIX) && it.value == old }
+            .keys.forEach { editor.putString(it, new) }
+        editor.apply()
+    }
+
     fun clearSelectedProject(context: Context, appWidgetId: Int) {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit()

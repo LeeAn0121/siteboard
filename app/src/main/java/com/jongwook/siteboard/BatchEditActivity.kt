@@ -22,7 +22,7 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
-class BatchEditActivity : AppCompatActivity() {
+class BatchEditActivity : SiteboardActivity() {
     private lateinit var binding: ActivityBatchEditBinding
     private val db by lazy { AppDatabase.getDatabase(this) }
 
@@ -31,9 +31,7 @@ class BatchEditActivity : AppCompatActivity() {
     private var anchorPosition = 6 // default: bottom-left
     private var bgOpacity = 40     // 0-100
     private var savedLocation: String = ""
-    private var savedDetailLoc: String = ""
-    private var savedMemo: String = ""
-    private var savedExtraFields: String = ""
+    private val fieldEditors = linkedMapOf<String, android.widget.EditText>()
 
     private lateinit var themePreviewViews: List<ImageView>
     private lateinit var anchorViews: List<View>
@@ -58,13 +56,33 @@ class BatchEditActivity : AppCompatActivity() {
             return
         }
 
-        // 이전 화면에서 전달된 정보 채우기
-        binding.etTitle.setText(intent.getStringExtra("edit_title") ?: "")
-        savedLocation = intent.getStringExtra("edit_loc") ?: ""
-        binding.etDesc.setText(intent.getStringExtra("edit_desc") ?: "")
-        savedDetailLoc = intent.getStringExtra("edit_detail_loc") ?: ""
-        savedMemo = intent.getStringExtra("edit_memo") ?: ""
-        savedExtraFields = intent.getStringExtra("edit_extra_fields") ?: ""
+        savedLocation = intent.getStringExtra("edit_loc").orEmpty()
+        val defaults = FieldDefManager.readExtraValues(intent.getStringExtra("edit_extra_fields")) + mapOf(
+            FieldDefManager.ID_TITLE to intent.getStringExtra("edit_title").orEmpty(),
+            FieldDefManager.ID_DESC to intent.getStringExtra("edit_desc").orEmpty(),
+            FieldDefManager.ID_DETAIL_LOC to intent.getStringExtra("edit_detail_loc").orEmpty(),
+            FieldDefManager.ID_MEMO to intent.getStringExtra("edit_memo").orEmpty()
+        )
+        val saved = savedInstanceState?.getBundle("batch_fields")
+        for (field in FieldDefManager.activeFields(this)) {
+            val editor = android.widget.EditText(this).apply {
+                id = View.generateViewId()
+                tag = field.id
+                hint = field.label
+                setSingleLine(field.id != FieldDefManager.ID_DESC && field.id != FieldDefManager.ID_MEMO)
+                setText(saved?.getString(field.id) ?: defaults[field.id].orEmpty())
+            }
+            val label = android.widget.TextView(this).apply {
+                text = field.label + if (FieldDefManager.isRequired(field.id)) " · 필수" else " · 선택"
+                labelFor = editor.id
+            }
+            binding.batchFields.addView(android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                addView(label)
+                addView(editor, android.widget.LinearLayout.LayoutParams(-1, -2))
+            })
+            fieldEditors[field.id] = editor
+        }
 
         binding.tvPhotoCount.text = "${selectedUris.size}장 선택"
 
@@ -80,13 +98,20 @@ class BatchEditActivity : AppCompatActivity() {
         }
 
         binding.btnApplyAll.setOnClickListener {
-            val title = binding.etTitle.text.toString().trim()
+            val title = fieldEditors[FieldDefManager.ID_TITLE]?.text?.toString()?.trim().orEmpty()
             if (title.isEmpty()) {
-                Toast.makeText(this, "현장명을 입력해주세요.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "${FieldDefManager.getLabel(this, FieldDefManager.ID_TITLE)}을 입력해주세요.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             applyToAllPhotos()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle("batch_fields", Bundle().apply {
+            fieldEditors.forEach { (id, editor) -> putString(id, editor.text.toString()) }
+        })
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -178,7 +203,7 @@ class BatchEditActivity : AppCompatActivity() {
             card.strokeWidth = if (i == selectedIndex) strokePx else 0
         }
         labels.forEachIndexed { i, label ->
-            label.setTextColor(if (i == selectedIndex) getColor(R.color.orange_primary) else Color.parseColor("#A0A0A5"))
+            label.setTextColor(if (i == selectedIndex) AppAppearance.attr(this, R.attr.sbAccent) else AppAppearance.attr(this, R.attr.sbMuted))
         }
     }
 
@@ -291,28 +316,13 @@ class BatchEditActivity : AppCompatActivity() {
 
     // ── 배치 처리 ─────────────────────────────────────────────────────────────────
     private fun applyToAllPhotos() {
-        val title = binding.etTitle.text.toString().trim()
-        val desc = binding.etDesc.text.toString().trim()
-        val loc = savedLocation
-
-        // 필드값 맵 구성 (FieldDefManager 순서대로 워터마크에 출력하기 위함)
-        val fieldValues = mutableMapOf(
-            FieldDefManager.ID_TITLE      to title,
-            FieldDefManager.ID_DESC       to desc,
-            FieldDefManager.ID_DETAIL_LOC to savedDetailLoc,
-            FieldDefManager.ID_MEMO       to savedMemo
-        )
-        // 커스텀 필드값 추가
-        if (savedExtraFields.isNotEmpty()) {
-            try {
-                val obj = org.json.JSONObject(savedExtraFields)
-                val keys = obj.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    fieldValues[key] = obj.getString(key)
-                }
-            } catch (_: Exception) { }
-        }
+        val fieldValues = fieldEditors.mapValues { it.value.text.toString().trim() }
+        val title = fieldValues[FieldDefManager.ID_TITLE].orEmpty()
+        val desc = fieldValues[FieldDefManager.ID_DESC].orEmpty()
+        val loc = savedLocation.takeIf { getSharedPreferences("SiteboardPrefs", MODE_PRIVATE).getBoolean("gps_enabled", false) }.orEmpty()
+        val detailLocation = fieldValues[FieldDefManager.ID_DETAIL_LOC]?.takeIf { it.isNotBlank() }
+        val memo = fieldValues[FieldDefManager.ID_MEMO]?.takeIf { it.isNotBlank() }
+        val extra = fieldValues.filter { !FieldDefManager.isBuiltIn(it.key) && it.value.isNotBlank() }
 
         // 앵커 위치와 투명도 저장
         val prefs = getSharedPreferences("WatermarkPrefs", Context.MODE_PRIVATE).edit()
@@ -353,7 +363,9 @@ class BatchEditActivity : AppCompatActivity() {
                     if (!stampedBitmap.isRecycled) stampedBitmap.recycle()
 
                     val currentDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
-                    db.postDao().insert(PostEntity(title = title, description = desc, location = loc, imageUri = savedUri.toString(), date = currentDate))
+                    db.postDao().insert(PostEntity(title = title, description = desc, location = loc,
+                        imageUri = savedUri.toString(), date = currentDate, detailLocation = detailLocation,
+                        memo = memo, extraFields = if (extra.isEmpty()) null else org.json.JSONObject(extra).toString()))
                     successCount++
                 } catch (e: Exception) {
                     e.printStackTrace()

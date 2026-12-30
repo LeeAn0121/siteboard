@@ -11,7 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.jongwook.siteboard.databinding.ActivityNotificationSettingsBinding
 
-class NotificationSettingsActivity : AppCompatActivity() {
+class NotificationSettingsActivity : SiteboardActivity() {
     private lateinit var binding: ActivityNotificationSettingsBinding
 
     private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

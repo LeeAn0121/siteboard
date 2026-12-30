@@ -17,7 +17,7 @@ import com.jongwook.siteboard.databinding.ActivityFieldSettingsBinding
 import com.jongwook.siteboard.databinding.ItemFieldSettingsRowBinding
 import java.util.Collections
 
-class FieldSettingsActivity : AppCompatActivity() {
+class FieldSettingsActivity : SiteboardActivity() {
 
     private lateinit var binding: ActivityFieldSettingsBinding
     private lateinit var adapter: FieldAdapter
@@ -48,6 +48,13 @@ class FieldSettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         adapter.reload()
+    }
+
+    internal fun moveField(view: View, up: Boolean) {
+        val holder = binding.rvFields.findContainingViewHolder(view) ?: return
+        val from = holder.bindingAdapterPosition
+        val to = from + if (up) -1 else 1
+        if (from >= 0 && to in 0 until adapter.itemCount) adapter.onItemMoved(from,to)
     }
 
     private fun setupRecyclerView() {
