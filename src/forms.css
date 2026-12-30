@@ -850,3 +850,29 @@ main[data-screen=TemplateManager] .templateList .templateCard button.mantine-But
 .settingsForm .fieldSettingCard,.settingsForm .templateCard {border:0;box-shadow:var(--shadow);border-radius:18px}
 .settingsForm .pageGuide {background:var(--soft);color:var(--brand)}
 @media(max-width:359px){.writePath li {font-size:.82rem;gap:4px}.writePath span {width:22px;height:22px}.composer .composerPanel {padding-inline:13px}}
+.orderPanel {padding:16px;background:var(--surface);border-radius:20px;margin-bottom:12px}
+.orderPanel .fieldsSummary {padding:0;margin:0 0 10px}
+.orderPanel nav,.templateOrder,.returnFields {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.orderPanel button,.templateOrder button,.returnFields {padding:8px 12px;background:var(--soft);color:var(--brand);font-size:.91rem;font-weight:650;border-radius:12px;min-height:44px;overflow-wrap:anywhere}
+.orderPanel button {text-align:left}
+.fieldSettingCard:focus {outline:2px solid var(--brand);outline-offset:-2px}
+.templateOrder {justify-content:space-between;margin-block:6px}
+.templateOrder button[aria-pressed=true] {background:var(--brand);color:var(--on-brand)}
+.templateOrder svg,.returnFields svg {width:18px;height:18px}
+.composer .composerPanel {scroll-margin-top:78px}
+.composer .composerPanel .composerField {margin-top:10px}
+.composer .composerPanel .composerField .mantine-Input-input {background:var(--control);border-color:transparent}
+.composer .composerPanel .composerField .mantine-Input-input:focus {border-color:var(--brand);background:var(--surface)}
+.composer .composerPanel .composerField .mantine-Input-input[data-error] {border-color:var(--danger)}
+.recordDetail .detailSite {padding-bottom:12px}
+.recordDetail .detailDates {grid-template-columns:1fr;gap:0}
+.recordDetail .detailDates>div {display:flex;justify-content:space-between;flex-wrap:wrap;background:none;border-top:1px solid var(--line);border-radius:0;padding:10px 0}
+.recordDetail .detailDates dt {font-size:.91rem}
+.settingsForm .snapshotActions button {min-height:46px;min-width:46px}
+.settingsForm .snapshot small {overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+.settingsForm .fieldSettingCard .fieldSettingActions button {min-height:44px}
+@media(max-width:480px){
+ .settingsForm .snapshot {grid-template-columns:1fr;gap:6px}
+ .settingsForm .snapshot .snapshotActions {grid-area:3/1;justify-content:flex-end}
+ .settingsForm .snapshotActions button:first-child {flex:1}
+}

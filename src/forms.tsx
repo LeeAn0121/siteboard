@@ -309,7 +309,7 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         const status = row.get("tvFieldStatus")?.text;
         const enabled = row.get("switchEnabled");
         const controls = ["btnRename", "btnDelete"].map(name => row.get(name));
-        return <section className="fieldSettingCard" aria-label={fieldLabel}>
+        return <section className="fieldSettingCard" id={"setting-"+n.key} tabIndex={-1} aria-label={fieldLabel}>
           <div className="fieldSettingHeading">
             {order && <span className="fieldNumber">{order}</span>}
             <div><b>{fieldLabel}</b><small>{[status,enabled && (enabled.value?"표시 중":"숨김")].filter(Boolean).join(" · ")}</small></div>
@@ -573,6 +573,7 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   const step=save?.enabled?2:photo?1:0;
   const preview=useRef<HTMLElement>(null);
   const hasPhoto=!!photo;
+  const fields=useRef<HTMLElement>(null);
   useEffect(()=>{
     if(hasPhoto && preview.current)preview.current.scrollIntoView({block:"nearest"});
   },[hasPhoto]);
@@ -584,9 +585,9 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
             <span>{index<step?<Icon name="check"/>:index+1}</span>{label}
           </li>)}
       </ol>
-      <section className="composerPanel" aria-labelledby="fields-heading">
+      <section ref={fields} tabIndex={-1} className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading">기록 내용</h2>
+          <h2 id="fields-heading">작업 정보</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
@@ -594,7 +595,11 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
         {control("layoutExtraFields")}
       </section>
       {(photo || !defaultPhotoStatus) && <section ref={preview} className="composerPanel photoReview" aria-labelledby="photo-heading">
-        <div className="composerHeading"><h2 id="photo-heading"><Icon name="gallery" />현장 사진</h2></div>
+        <div className="composerHeading"><h2 id="photo-heading"><Icon name="gallery" />현장 사진</h2>
+          <button className="returnFields" onClick={()=>{
+            fields.current?.focus({preventScroll:true});
+            fields.current?.scrollIntoView({block:"start"});
+          }}><Icon name="up"/>정보 수정</button></div>
         {photo ? <figure className="composerPhoto">
           <div className="composerPhotoImage">{photo}</div>
           <figcaption>{nativeWatermarkPreview ? "워터마크 미리보기" : "선택한 사진 · 워터마크는 저장할 때 적용됩니다."}</figcaption>
@@ -679,9 +684,19 @@ function templateCard(node:Node) {
 function TemplateList({node,renderer}:{node:Node;renderer:Renderer}) {
   const [query,setQuery]=useState("");
   const children=node.children??[];
-  const visible=children.filter(row=>!templateCard(row)||matchesRow(row,query));
+  const [sorted,setSorted]=useState(false);
+  const cards=children.filter(templateCard);
+  const title=(node:Node)=>node.children?.find(child=>child.kind==="text")?.text||"";
+  if(sorted)cards.sort((a,b)=>title(a).localeCompare(title(b),"ko",{numeric:true}));
+  let index=0;
+  const visible=children.map(row=>templateCard(row)?cards[index++]:row)
+    .filter(row=>!templateCard(row)||matchesRow(row,query));
   return <div className="group templateList" data-name={node.name}>
     <ListSearch label="템플릿 이름, 내용 검색" query={query} onChange={setQuery} count={visible.filter(templateCard).length}/>
+    {cards.length>1 && <div className="templateOrder">
+      <b>내 템플릿 {visible.filter(templateCard).length}개</b>
+      <button aria-pressed={sorted} onClick={()=>setSorted(!sorted)}>이름순 {sorted && <Icon name="check"/>}</button>
+    </div>}
     {visible.map(child=><Control key={child.key} node={child} renderer={renderer}/>)}
   </div>;
 }
@@ -758,6 +773,12 @@ function FormPage() {
     (model ? [model.root] : []);
   const fieldList = screen==="FieldSettings" ? byName.get("rvFields") : undefined;
   const fieldRows = fieldList?.children?.filter(row=>row.children?.some(child=>child.name==="ivDragHandle")) ?? [];
+  const visibleFields=fieldRows.flatMap(row=>{
+    const fields=new Map<string,Node>();
+    indexNodes(row,fields);
+    const label=fields.get("tvFieldLabel")?.text;
+    return label && fields.get("switchEnabled")?.value ? [{label,key:row.key}] : [];
+  });
   const renderer: Renderer = {
     fieldEdges: fieldList && {
       first:fieldList.prev ? undefined : fieldRows[0],
@@ -794,11 +815,21 @@ function FormPage() {
         if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }}>입력 완료</button>}
       <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
-        {fieldRows.length>0 && <div className="fieldsSummary">
-          <b>{fieldList?.prev || fieldList?.next ? "이 페이지" : "기록에 표시"}</b>
-          <span>{fieldRows.filter(row=>row.children?.some(n=>n.name==="switchEnabled" && n.value)).length} / {fieldRows.length}개</span>
-        </div>}
-        {guides[screen] && <div className="pageGuide"><Icon name={guides[screen][0]}/><p>{guides[screen][1]}</p></div>}
+        {fieldRows.length>0 && <section className="orderPanel">
+          <div className="fieldsSummary">
+            <b>{fieldList?.prev || fieldList?.next ? "이 페이지 표시 순서" : "기록에 표시할 순서"}</b>
+            <span role="status">{visibleFields.length} / {fieldRows.length}개</span>
+          </div>
+          <nav aria-label="표시 항목으로 이동">
+            {visibleFields.map(({key,label},i)=><button key={key} onClick={()=>{
+              const target=document.getElementById("setting-"+key);
+              target?.focus({preventScroll:true});
+              target?.scrollIntoView({block:"center"});
+            }}>{i+1}　{label}</button>)}
+            {!visibleFields.length && <small>표시할 항목을 켜 주세요.</small>}
+          </nav>
+        </section>}
+        {guides[screen] && !fieldRows.length && <div className="pageGuide"><Icon name={guides[screen][0]}/><p>{guides[screen][1]}</p></div>}
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
           : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />
           : screen === "Detail" ? <RecordDetail nodes={nodes} renderer={renderer} />
