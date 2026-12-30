@@ -563,12 +563,6 @@ html {scroll-padding-block:18px 150px}
 .workspaceBar:has(.source) {display:grid;grid-template-columns:auto 1fr auto}
 .workspaceBar .source {justify-self:start}
 .workspaceBar .dataToggle {padding-inline:4px}
-.siteStats {display:flex;gap:10px;justify-content:space-between;margin:14px 0;padding:0 6px}
-.siteStats div {flex:1}
-.siteStats div+div {border-inline-start:1px solid var(--line);padding-left:12px}
-.siteStats div:last-child {flex:none}
-.siteStats dt {color:var(--muted);font-size:.82rem}
-.siteStats dd {font-weight:680;font-size:1rem;margin:2px 0 0;font-variant-numeric:tabular-nums}
 .detailNav,.detailNav>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .detailNav {margin-bottom:16px}
 .detailNav button {width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;color:var(--brand);background:var(--surface)}
@@ -583,7 +577,7 @@ main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-hei
 .siteSummary .siteCover {min-height:clamp(178px,49vw,306px)}
 .siteSummary .coverText {text-shadow:0 1px 5px #0009}
 .siteSummary .siteActions>a {min-height:68px}
-.siteSummary .siteActions,.siteSummary .siteStats+.siteActions {margin-top:10px}
+.siteSummary .siteActions {margin-top:10px}
 .workLogHeading a,.dayActions .link {min-height:44px}
 .galleryDay .dayActions {flex-wrap:wrap}
 @media(max-width:410px) {
@@ -593,14 +587,9 @@ main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-hei
   .dataToggle svg:first-child {display:none}
   .workspaceBar .source {font-size:.75rem;padding:4px 6px}
   .workspaceBar .dataToggle {font-size:.83rem;gap:2px}
-  .siteStats div+div {padding-left:9px}
-  .siteStats dd {font-size:.94rem}
 }
 @media(max-width:355px) {
   .workspaceBar:has(.source) .brandWordmark span {display:none}
-  .siteStats {padding:0;gap:6px}
-  .siteStats div:last-child {flex:1.45}
-  .siteStats dd {font-size:.88rem}
 }
 @media(hover:hover) {
   :is(.workLog .item,.galleryDay .tile,.siteEntry,.siteActions a,.formShortcuts a,.tabs button):hover {background:var(--soft);color:var(--brand)}
@@ -631,7 +620,6 @@ main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-hei
   main .workLog .item {margin-bottom:12px;min-height:94px}
   main .workLogHeading,.siteSummary .siteIntro {min-height:64px;margin:0;padding:0}
   .siteSummary .siteCover {min-height:clamp(270px,26vw,390px)}
-  .siteStats {margin-block:22px}
   .siteSummary .siteActions>a {flex-direction:column;gap:6px}
   .csvToolbar {grid-column:1/-1}
   .recordSearch {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end;gap:18px}
@@ -649,7 +637,6 @@ main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-hei
   .settingsPage .settingsIntro {display:flex;align-items:center;justify-content:space-between;gap:16px}
   .settingsIntro .workspaceSearch {flex:0 1 360px}
 }
-.siteStats div:last-child {flex:1}
 .recordsTitle .csvDownload {margin-left:auto;color:var(--brand);background:transparent;font-size:.9rem;padding-inline:4px;gap:5px}
 .workspaceSearch input::-webkit-search-cancel-button {display:none}
 @media(max-width:355px){
@@ -665,3 +652,60 @@ main[data-web] .selectionDock .createPdf {white-space:normal;height:auto;min-hei
  .pdfDialog .pdfSheet {width:min(100%,36vh);margin:auto}
  .pdfDialog .pdfSheet h3 {font-size:1rem}
 }
+
+.summaryPanel {overflow:hidden;border-radius:22px;background:#142440;color:white;box-shadow:0 6px 18px #0d20431a}
+.siteSummary .summaryPanel .siteCover {border-radius:0;background:linear-gradient(115deg,#284675,#193054);min-height:clamp(168px,46vw,300px);gap:32px}
+.summaryPanel .siteCover::before {background:linear-gradient(180deg,#09163133 0%,#11244318 28%,#142440a6 68%,#142440)}
+.summaryPanel .siteCover>.coverText {gap:3px}
+.summaryPanel .siteCover>.coverText b {font-size:clamp(1.23rem,4vw,1.65rem);line-height:1.35;letter-spacing:-.035em}
+.summaryPanel .siteCover i {background:#ffffff18;border-color:#ffffff52}
+.siteStats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 10px 8px;margin:0}
+.siteStats a {display:grid;gap:3px;text-align:left;color:white;position:relative;padding:9px 12px;min-height:70px;border-radius:12px}
+.siteStats a+a::before {content:"";position:absolute;top:15%;bottom:15%;left:0;width:1px;background:#ffffff2b}
+.siteStats a span {color:#d2def4;font-size:.84rem;display:flex;align-items:center;gap:4px}
+.siteStats a svg {width:14px;height:14px}
+.siteStats a b {font-size:1.36rem;line-height:1.25;font-weight:690;font-variant-numeric:tabular-nums}
+.siteStats a small {display:inline;color:#d2def4;font-size:.85rem;margin-left:4px;font-weight:500}
+.siteStats a:focus-visible,.summaryPanel a:focus-visible {outline:3px solid #8ecbff;outline-offset:-4px}
+.siteSummary .siteActions {margin-top:16px}
+.siteSummary .siteActions>a {min-width:0;text-align:center;font-size:.89rem}
+.workLog .item>svg:first-child {background:var(--soft);color:var(--brand);width:44px;height:44px;padding:10px;border-radius:12px}
+.resultsHeader {flex-wrap:wrap}
+.resultsHeader .layoutToggle {background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink);display:flex;gap:6px;align-items:center;min-height:44px;padding:6px 12px;font-size:.875rem;font-weight:600}
+.layoutToggle svg {color:var(--brand);width:18px;height:18px}
+.compactResults {border-radius:16px;background:var(--surface);overflow:hidden;border:1px solid var(--line)}
+.galleryDay .compactResults .tile {display:flex;flex-direction:row;justify-content:flex-start;text-align:left;align-items:center;border:0;border-radius:0;gap:14px;padding:12px;min-height:82px;width:100%;max-width:none}
+.galleryDay .compactResults .tile+.tile {border-top:1px solid var(--line)}
+.galleryDay .compactResults .tile :is(img,.photoFallback) {flex:0 0 82px;width:82px;height:62px;object-fit:cover;border-radius:10px}
+.galleryDay .compactResults .tile .recordCaption {padding:0;min-width:0;flex:1}
+.compactResults .tile .recordCaption b {white-space:normal;overflow-wrap:anywhere;display:block}
+.compactResults .datePart {font-variant-numeric:tabular-nums}
+@media(max-width:380px) {
+ .siteStats a {padding:8px}
+ .siteStats a span {font-size:.79rem;gap:1px}
+ .siteSummary .siteActions>a {font-size:.81rem}
+ .workspaceBar:has(.source) {height:auto;min-height:62px;grid-template-columns:minmax(0,1fr) auto auto}
+}
+@media(min-width:960px) {
+ .siteSummary .summaryPanel .siteCover {min-height:clamp(232px,21vw,342px);padding:24px}
+ .siteStats {padding:0 12px 14px}
+ .siteStats a {padding:12px 18px}
+ .siteStats a b {font-size:1.65rem}
+ .siteStats a span {font-size:.94rem}
+ #app .workLogHeading {padding-inline:4px}
+ #app .workLog .item {border:1px solid var(--line);padding:14px 16px;min-height:98px}
+ #app .workLog .item img {width:84px;height:65px;border-radius:10px}
+ .compactResults .recordCaption {display:grid;align-items:center;grid-template-columns:1.25fr 1fr auto;gap:14px}
+ .compactResults .recordCaption small {margin:0}
+}
+@media(hover:hover){.siteStats a:hover {background:#ffffff17}}
+main .csvToolbar {padding:18px;border:1px solid var(--line);box-shadow:var(--surface-shadow);grid-row:1}
+@media(min-width:960px){main:has(.csvToolbar) .workLog {grid-row:2}}
+.csvToolbar h2 {font-size:1.1rem;margin:0 0 14px}
+.csvToolbar .csvActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.csvToolbar .csvActions :is(a,.csvFile) {margin:0;display:flex;align-items:center;justify-content:start;gap:12px;text-align:left;padding:14px 18px;color:var(--ink);background:var(--canvas);font-size:1rem;font-weight:650;line-height:1.4;border:1px solid var(--line);border-radius:14px;white-space:normal}
+.csvToolbar .csvActions svg {width:25px;height:25px;color:var(--brand)}
+.csvToolbar .csvActions small {color:var(--muted);font-weight:500;font-size:.84rem;margin-top:3px}
+.csvToolbar [role=alert] {color:var(--danger);margin-bottom:8px}
+.csvToolbar .csvActions :is(a,.csvFile):hover {background:var(--soft)}
+@media(max-width:600px){.csvToolbar .csvActions{grid-template-columns:1fr}main .csvToolbar{padding:14px}}

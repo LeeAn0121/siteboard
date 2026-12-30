@@ -14,7 +14,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-39" />
+        <meta name="siteboard-release" content="web-40" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -45,7 +45,6 @@ async function buildPage(name: Page) {
   });
 
   const components = ["global", "UnstyledButton", "Input", "Button", "Paper", "InlineInput", "Switch"];
-  if (name === "index") components.push("Badge");
   const [appearance, css, fontScript, componentStyles] = await Promise.all([
     readFile("src/appearance.css", "utf8"),
     readFile(`src/${name}.css`, "utf8"),
