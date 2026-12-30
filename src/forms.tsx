@@ -237,6 +237,7 @@ type Renderer = {
   screen: string;
   title: string;
   zoom: (src: string) => void;
+  fieldEdges?: {first?:Node;last?:Node};
   confirmDelete: (node: Node) => void;
 };
 function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
@@ -310,14 +311,15 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
         const controls = ["btnRename", "btnDelete"].map(name => row.get(name));
         return <section className="fieldSettingCard" aria-label={fieldLabel}>
           <div className="fieldSettingHeading">
-            <div><b>{fieldLabel}</b><small>{[order ? `${order}번째` : "", status].filter(Boolean).join(" · ")}</small></div>
+            {order && <span className="fieldNumber">{order}</span>}
+            <div><b>{fieldLabel}</b><small>{[status,enabled && (enabled.value?"표시 중":"숨김")].filter(Boolean).join(" · ")}</small></div>
             {enabled && <Switch size="md" role="switch"
               aria-label={`${fieldLabel} 표시`} checked={Boolean(enabled.value)} disabled={!enabled.enabled}
               onChange={() => send(enabled, "tap")} />}
           </div>
           <div className="fieldSettingActions">
-            <button type="button" aria-label={`${fieldLabel} 위로 이동`} onClick={() => send(drag, "move", "up")}><Icon name="up" /></button>
-            <button type="button" aria-label={`${fieldLabel} 아래로 이동`} onClick={() => send(drag, "move", "down")}><Icon name="down" /></button>
+            <button type="button" disabled={renderer.fieldEdges?.first===n} aria-label={`${fieldLabel} 위로 이동`} onClick={() => send(drag, "move", "up")}><Icon name="up" /></button>
+            <button type="button" disabled={renderer.fieldEdges?.last===n} aria-label={`${fieldLabel} 아래로 이동`} onClick={() => send(drag, "move", "down")}><Icon name="down" /></button>
             {controls.map(child => child && <Control key={child.key} node={child} renderer={renderer} />)}
           </div>
         </section>;
@@ -568,15 +570,16 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
   const photoStatus = nodes.find(node => node.name === "tvPhotoState")?.text;
   const defaultPhotoStatus = !photoStatus || photoStatus === "사진을 찍거나 기기에서 불러오세요";
   const save = nodes.find(node => node.name === "btnSaveKeepPhoto");
+  const step=save?.enabled?2:photo?1:0;
   return (
     <>
       <ol className="progressSteps" aria-label="기록 작성 순서">
         {["기록 정보","사진 선택","저장"].map((text,i)=>
-          <li key={text} aria-current={i===(save?.enabled?2:photo?1:0)?"step":undefined}><span>{i < (save?.enabled?2:photo?1:0) ? <Icon name="check"/> : i+1}</span>{text}</li>)}
+          <li key={text} aria-current={i===step?"step":undefined}><span>{i < step ? <Icon name="check"/> : i+1}</span>{text}</li>)}
       </ol>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading">현장과 작업 정보</h2>
+          <h2 id="fields-heading">작업 정보</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
@@ -746,7 +749,13 @@ function FormPage() {
   const nodes =
     slots[screen]?.flatMap((name) => byName.get(name) ?? []) ??
     (model ? [model.root] : []);
+  const fieldList = screen==="FieldSettings" ? byName.get("rvFields") : undefined;
+  const fieldRows = fieldList?.children?.filter(row=>row.children?.some(child=>child.name==="ivDragHandle")) ?? [];
   const renderer: Renderer = {
+    fieldEdges: fieldList && {
+      first:fieldList.prev ? undefined : fieldRows[0],
+      last:fieldList.next ? undefined : fieldRows[fieldRows.length-1]
+    },
     screen,
     title,
     zoom: (src) => {
@@ -778,6 +787,10 @@ function FormPage() {
         if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }}>입력 완료</button>}
       <main data-screen={screen} aria-busy={!model} className={writing ? "composer" : settingsScreen ? "settingsForm" : undefined}>
+        {fieldRows.length>0 && <div className="fieldsSummary">
+          <b>{fieldList?.prev || fieldList?.next ? "이 페이지" : "기록에 표시"}</b>
+          <span>{fieldRows.filter(row=>row.children?.some(n=>n.name==="switchEnabled" && n.value)).length} / {fieldRows.length}개</span>
+        </div>}
         {guides[screen] && <div className="pageGuide"><Icon name={guides[screen][0]}/><p>{guides[screen][1]}</p></div>}
         {screen === "Sub" ? <Composer nodes={nodes} renderer={renderer} nativeWatermarkPreview={model?.nativeWatermarkPreview} />
           : screen === "BatchEdit" ? <BatchComposer nodes={byName} renderer={renderer} />

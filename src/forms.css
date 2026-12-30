@@ -804,3 +804,42 @@ main[data-screen=Detail] .recordDetail .recordBar button.mantine-Button-root[dat
 .recordDetail .detailDates dd {font-variant-numeric:tabular-nums}
 main[data-screen=TemplateManager] .templateList .templateCard button.mantine-Button-root:not(.danger) {background:var(--soft);color:var(--brand)}
 .settingsForm .listSearch .mantine-Input-section {pointer-events:auto}
+
+.settingsForm .fieldsSummary,.settingsForm .pageGuide {display:flex;align-items:center;gap:12px;border-radius:18px}
+.settingsForm .fieldsSummary {justify-content:space-between;padding:16px 18px;background:var(--surface);color:var(--ink)}
+.fieldsSummary span,.fieldNumber {color:var(--brand);font-weight:750}
+.settingsForm .pageGuide {padding:12px 15px;font-size:.94rem;line-height:1.5}
+.fieldNumber {display:grid;place-items:center;flex:none;min-width:34px;min-height:34px;border-radius:11px;background:var(--soft)}
+.settingsForm .fieldSettingActions button:disabled {opacity:.38;cursor:default}
+.settingsForm .fieldSettingCard {border:1px solid var(--line);padding:14px}
+.settingsForm .fieldSettingCard .fieldSettingHeading {gap:10px}
+.settingsForm .fieldSettingHeading b {font-size:1.03rem}
+.settingsForm .fieldSettingHeading small {font-size:.83rem}
+.settingsForm .fieldSettingCard .fieldSettingActions {margin-top:10px;padding-top:10px}
+.settingsForm .fieldSettingActions button {border-radius:12px}
+.settingsForm .driveAccount {background:var(--soft);border:0;border-radius:20px}
+.settingsForm .snapshot {padding-block:16px}
+.settingsForm .snapshot strong {font-variant-numeric:tabular-nums}
+.settingsForm .templateList .templateCard {border:1px solid var(--line)}
+.settingsForm .templateList .templateCard>p:first-child {display:flex;gap:10px;align-items:center}
+.settingsForm .templateList .templateCard>p:first-child:before {content:"";width:4px;align-self:stretch;border-radius:4px;background:var(--brand)}
+.composer .progressSteps {background:var(--surface);padding:12px;gap:6px;border-radius:18px;margin:6px 0 14px}
+.composer .progressSteps li {justify-content:center;align-items:center;gap:5px;grid-template-columns:auto minmax(0,auto);font-size:.9rem}
+.composer .progressSteps li::after {display:none}
+.composer .progressSteps li span {border-radius:50%;background:var(--control)}
+.composer .composerPanel .composerHeading {padding-bottom:10px;margin-bottom:4px}
+.composer .composerPanel .composerField {margin-top:14px}
+.composer .composerPanel .composerField .mantine-Input-input {background:var(--surface);border:1px solid color-mix(in srgb,var(--muted) 34%,var(--surface));border-radius:13px}
+.composer .composerPanel .composerField .mantine-Input-input:focus {border-color:var(--brand);box-shadow:0 0 0 3px var(--soft)}
+.composer .composerPanel .composerField .mantine-Input-input[data-error] {border-color:var(--danger)}
+.recordDetail .detailMetadata {border-radius:20px}
+.recordDetail .detailSite {display:flex;align-items:center;gap:12px}
+.recordDetail .detailDates {display:grid;grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:8px}
+.recordDetail .detailDates>div {padding:12px;flex-direction:column;background:var(--control);border-radius:13px;border:0}
+.recordDetail .detailDates dd {margin:0}
+@media(max-width:370px){
+ .composer .progressSteps li {font-size:.8rem;gap:4px}
+ .composer .progressSteps li span {width:21px;height:21px}
+ .recordDetail .detailDates {grid-template-columns:1fr}
+ .recordDetail .detailDates>div {flex-direction:row}
+}

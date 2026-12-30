@@ -79,20 +79,8 @@ main[data-screen=preview-record] .readerImage>.hero {border-radius:0}
 .viewerCanvas[data-zoom=false] .hero {object-fit:contain}
 
 .welcome {max-width:790px;margin:auto}
-.startHero {display:grid;grid-template-columns:minmax(0,1fr) 37%;gap:26px 10px;align-items:center;padding:clamp(22px,5vw,48px);border-radius:28px}
 .heroCopy h1 {font-size:clamp(1.55rem,5vw,2.6rem);letter-spacing:-.05em;line-height:1.23;margin:0;font-weight:760}
 .heroCopy p {text-wrap:balance;overflow-wrap:normal;color:var(--muted);margin:14px 0 0;max-width:18em;line-height:1.55;word-break:keep-all}
-.startHero .action.primary {width:100%;max-width:278px;font-size:1.07rem;min-height:56px}
-.folderArt {width:88%;max-width:216px;aspect-ratio:1;position:relative;justify-self:center;grid-area:1/2/3/3;transform:rotate(6deg);container-type:inline-size}
-.folderArt>* {position:absolute}
-.folderBack {inset:26% 5% 5%;border-radius:10% 10% 14% 14%;background:#1864d8;box-shadow:0 14px 22px #1565ee36}
-.folderBack:before {content:"";position:absolute;inset:-11% 55% 65% 0;background:inherit;border-radius:20% 35% 0 0}
-.folderArt img {width:71%;height:68%;object-fit:cover;border:3cqw solid white;box-shadow:0 2px 10px #12233f40;border-radius:9%;left:10%;top:8%;transform:rotate(-19deg)}
-.folderArt img+img {transform:rotate(5deg);left:22%;top:13%}
-.folderFront {inset:42% 0 4%;background:linear-gradient(172deg,#84cdff,#4097ff 47%,#2874f2);border-radius:10cqw;box-shadow:inset 0 2px 3px #ffffff94,inset 0 -2px 3px #005de366;display:grid;place-items:center;transform:perspective(180px) rotateX(-10deg)}
-.folderArt svg {color:white;width:45%;height:45%}
-.folderArt span {display:grid;place-items:center;inset:auto -5% -2% auto;width:31%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#43e4ac,#06ae73);box-shadow:0 4px 10px #003e7333,inset 0 2px 3px #ffffff88}
-.folderArt span svg {width:70%;height:70%;stroke-width:3}
 .startSources {margin-top:16px;padding:22px clamp(18px,4vw,32px) 6px;border-radius:24px;background:var(--surface)}
 .startSources h2 {font-size:1.14rem;margin:0 0 6px}
 .startSources :is(a,.openCsv){display:flex;align-items:center;gap:14px;padding:16px 0;position:relative;cursor:pointer}
@@ -107,11 +95,8 @@ main[data-screen=preview-record] .readerImage>.hero {border-radius:0}
 .deviceEditor footer .action.primary {border-radius:16px;min-height:54px}
 dialog.photoViewer {background:#0c0d10}
 @media(max-width:620px){
- .startHero {padding:24px 20px 20px;gap:20px 6px}
  .heroCopy h1 {font-size:clamp(1.28rem,6vw,2rem)}
  .heroCopy p {font-size:.91rem;margin-top:10px}
- .folderArt {grid-row:1;width:92%}
- .startHero .action.primary {grid-column:1/-1;max-width:none}
  .storagePanel .mantine-Button-root {width:100%}
 }
 .driveNotice {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;border-radius:16px;background:var(--surface);margin-bottom:14px}
@@ -122,10 +107,9 @@ dialog.photoViewer {background:#0c0d10}
  main:has(.driveNotice) .csvToolbar {grid-row:2}
  main:has(.driveNotice):has(.csvToolbar) .workLog {grid-row:3}
 }
-.welcome .startHero {background:linear-gradient(120deg,#102c57,#164787 70%,#155fcc);color:white;overflow:hidden;position:relative;isolation:isolate}
-.startHero:before {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 85% 55%,#55acff80,transparent 50%)}
-.startHero .heroCopy p {color:#deebff}
-.startHero .action.primary {background:white;color:#0c57ba;border:0}
+.welcome .startHero {background:linear-gradient(90deg,#0b1d38f2,#0a1f40c2 50%,#0b1e351f),url(./preview-site.jpg) center 44%/cover,#122748;color:white;overflow:hidden;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:start;gap:26px;padding:clamp(24px,5vw,48px);border-radius:22px}
+.startHero .heroCopy p {color:#fff;line-height:1.55}
+.startHero .action.primary {background:white;color:#0c57ba;border:0;width:100%;max-width:255px}
 .deviceEditor h3 {display:flex;align-items:center;gap:8px;font-size:1.04rem;letter-spacing:-.03em}
 .deviceEditor h3 span {background:var(--soft);color:var(--brand);border-radius:8px;width:26px;height:26px;display:grid;place-items:center}
 .deviceEditor .photoInputs label {min-height:52px}
@@ -142,3 +126,31 @@ dialog.photoViewer {background:#0c0d10}
  .deviceEditor fieldset>:not(:nth-child(4),:nth-child(5)) {grid-column:1/-1}
  .deviceEditor {width:min(700px,94vw)}
 }
+.welcome .startSources {border-radius:22px}
+.startSources .openCsv:focus-within,.photoInputs label:focus-within {outline:3px solid var(--brand);outline-offset:2px}
+.settingsPage .settingsGroup .list.driveSettings {padding:20px}
+.driveSettings>svg {margin-bottom:12px}
+.driveSettings>p {font-size:1.1rem;font-weight:700;overflow-wrap:anywhere}
+.driveSettings .csvActions .action {width:100%;min-height:50px}
+.driveSettings details {border-top:1px solid var(--line);margin-top:14px}
+.driveSettings summary {padding:14px 0;cursor:pointer}
+.driveSettings details button.link {display:flex;width:100%;min-height:48px;white-space:normal}
+.deviceEditor .editorTop h2 {font-size:1.32rem}
+.deviceEditor fieldset .mantine-Input-input {background:var(--surface);border:1px solid color-mix(in srgb,var(--muted) 35%,var(--surface));border-radius:13px}
+.deviceEditor fieldset .mantine-Input-input:focus {border-color:var(--brand)}
+.deviceEditor .photoInputs label {font-weight:680}
+.deviceEditor .photoInputs label+label {background:var(--soft);color:var(--brand)}
+.reader section {box-shadow:var(--shadow)}
+.reader .recordFacts dt {font-size:.91rem;flex:0 0 28%}
+.reader .recordFacts dd {min-width:0;font-weight:570}
+@media(max-width:480px){.welcome .startHero .action.primary {max-width:none}}
+@media(min-width:960px){.welcome {max-width:100%;display:grid;grid-template-columns:1.18fr 1fr;gap:18px}
+.welcome .startSources {margin:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.welcome .tryExample {grid-column:2;margin:0}}
+.detailNav>div {display:flex;align-items:center;gap:6px}
+.detailNav h1 {margin:0 auto 0 0;font-size:1.24rem}
+.detailNav button.link {padding:0}
+.detailNav button {padding:0}
+.detailNav {gap:6px}
+.detailNav small {white-space:nowrap}
+@media(max-width:350px){.detailNav>div {gap:2px}.detailNav h1 {font-size:1.08rem}}

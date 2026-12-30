@@ -13,15 +13,8 @@ export function StartScreen({disabled, onCreate, onExample, onFile}: StartProps)
   return <section className="welcome" aria-labelledby="start-title">
     <Paper className="startHero">
       <div className="heroCopy">
-        <h1 id="start-title">현장 기록을<br/>시작해 보세요</h1>
-        <p>작업 내용을 적고 사진을 여러 장 추가하세요.</p>
-      </div>
-      <div className="folderArt" aria-hidden="true">
-        <div className="folderBack"/>
-        <img src="./preview-2.jpg" alt=""/>
-        <img src="./preview-site.jpg" alt=""/>
-        <div className="folderFront"><Icon name="gallery"/></div>
-        <span><Icon name="check"/></span>
+        <h1 id="start-title">현장 사진을<br/>작업 기록으로</h1>
+        <p>현장과 작업 내용을 입력하고<br/>사진을 한 번에 추가하세요.</p>
       </div>
       <Button className="action primary" leftSection={<Icon name="camera"/>} disabled={disabled} onClick={onCreate}>기록 작성</Button>
     </Paper>
