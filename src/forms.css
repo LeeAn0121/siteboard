@@ -784,6 +784,23 @@ main.settingsForm {padding-top:16px}
 .snapshot .snapshotActions {grid-row:1/3}
 @media(max-width:345px){.snapshot .snapshotActions {grid-area:3/1}}
 .recordDetail .detailBody:empty {display:none}
-.recordDetail .recordBar button[data-name=btnEdit] {background:var(--brand);color:var(--on-brand)}
+main[data-screen=Detail] .recordDetail .recordBar button.mantine-Button-root[data-name=btnEdit] {background:var(--brand);color:var(--on-brand)}
 .settingsForm .templateCard>p:first-child {font-size:1.1rem;font-weight:700}
 .settingsForm .templateCard>p+p {font-size:.9rem;color:var(--muted)}
+
+.settingsForm .listSearch {width:100%;min-width:0;margin:4px 0 10px}
+.settingsForm .listSearch input[type=search] {padding-inline:44px 48px;min-height:50px;background:var(--surface);border:1px solid var(--line);border-radius:15px}
+.listSearch input::-webkit-search-cancel-button {display:none}
+.settingsForm .listSearch button {display:grid;place-items:center;padding:0;min-width:44px;min-height:44px;border:0;background:none;color:var(--muted)}
+.listSearch small {display:block;padding:8px 6px;color:var(--muted)}
+.settingsForm .templateList .templateCard {grid-template-columns:minmax(0,1fr) auto;border-radius:18px;gap:10px}
+.settingsForm .templateList .templateCard .danger {padding-inline:20px}
+.settingsForm .templateList .templateCard>p {margin:0}
+.settingsForm .templateList .templateCard>p+p {padding-bottom:6px}
+.composer .progressSteps li[aria-current] span {background:var(--brand);color:var(--on-brand);border-radius:50%}
+.composer .progressSteps li[aria-current] {font-weight:750;color:var(--brand)}
+.recordDetail .detailSite {padding-bottom:8px}
+.recordDetail .detailDates>div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+.recordDetail .detailDates dd {font-variant-numeric:tabular-nums}
+main[data-screen=TemplateManager] .templateList .templateCard button.mantine-Button-root:not(.danger) {background:var(--soft);color:var(--brand)}
+.settingsForm .listSearch .mantine-Input-section {pointer-events:auto}

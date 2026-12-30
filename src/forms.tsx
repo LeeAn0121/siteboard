@@ -322,8 +322,10 @@ function Control({ node: n, renderer }: { node: Node; renderer: Renderer }) {
           </div>
         </section>;
       }
-      const isTemplateCard = renderer.screen === "TemplateManager" && n.children?.some(child => child.text === "수정")
-        && n.children.some(child => child.text === "삭제");
+      const isTemplateCard = renderer.screen === "TemplateManager" && templateCard(n);
+      if (renderer.screen === "TemplateManager" && n.children?.some(templateCard)) {
+        return <TemplateList node={n} renderer={renderer}/>;
+      }
       if ((renderer.screen === "Sub" || renderer.screen === "BatchEdit") && n.children?.length === 2 && label?.kind === "text" && input?.kind === "input" && label.text) {
         return <ComposerField key={input.key} node={input} label={label.text} />;
       }
@@ -647,6 +649,33 @@ function BatchComposer({ nodes, renderer }: { nodes: Map<string, Node>; renderer
   </>;
 }
 
+function ListSearch({label,query,onChange,count}:{label:string;query:string;onChange:(value:string)=>void;count:number}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return <div className="listSearch">
+    <TextInput type="search" ref={ref} aria-label={label} placeholder={label} value={query} size="md"
+      leftSection={<Icon name="search"/>} rightSectionWidth={48}
+      rightSection={query ? <button type="button" aria-label="검색어 지우기" onClick={()=>{onChange("");ref.current?.focus()}}><Icon name="close"/></button> : null}
+      onChange={event=>onChange(event.currentTarget.value)}/>
+    {query && <small role="status">{count ? "검색 결과 "+count+"건" : "일치하는 항목이 없습니다."}</small>}
+  </div>;
+}
+function matchesRow(row:Node,query:string) {
+  const text=(row.children??[]).filter(n=>n.kind==="text").map(n=>n.text).join(" ").toLocaleLowerCase().normalize();
+  return query.trim().toLocaleLowerCase().normalize().split(/\s+/).every(term=>text.includes(term));
+}
+function templateCard(node:Node) {
+  return node.kind==="group" && node.children?.some(n=>n.text==="수정") && node.children.some(n=>n.text==="삭제");
+}
+function TemplateList({node,renderer}:{node:Node;renderer:Renderer}) {
+  const [query,setQuery]=useState("");
+  const children=node.children??[];
+  const visible=children.filter(row=>!templateCard(row)||matchesRow(row,query));
+  return <div className="group templateList" data-name={node.name}>
+    <ListSearch label="템플릿 이름, 내용 검색" query={query} onChange={setQuery} count={visible.filter(templateCard).length}/>
+    {visible.map(child=><Control key={child.key} node={child} renderer={renderer}/>)}
+  </div>;
+}
+
 // Older Android hosts remove all rows while the Drive request is in flight.
 function DriveList({node,renderer}: {node:Node; renderer:Renderer}) {
   const items = node.children?.find(child => child.name === "containerBackupItems" && child.children?.length);
@@ -658,20 +687,23 @@ function DriveList({node,renderer}: {node:Node; renderer:Renderer}) {
   }, [items,empty]);
   const rows = items ?? (empty ? undefined : previous);
   const pending = !items && !message;
+  const [query,setQuery]=useState("");
+  const results=rows?.children?.filter(row=>matchesRow(row.children?.[0]??row,query))??[];
   return <section data-name="layoutBackupList" className="group" aria-label="Drive 백업 목록">
     {node.children?.filter(child => !["containerBackupItems","tvNoBackups"].includes(child.name))
       .map(child => <Control key={child.key} node={child} renderer={renderer} />)}
     {pending && <div className="driveProgress" role="status">{rows ? "백업 목록 업데이트 중…" : "백업 목록 불러오는 중…"}</div>}
     {message && <p role="status" className="driveMessage">{message}{rows && " 이전 목록을 표시합니다. 다시 새로고침해 주세요."}</p>}
+    {rows && <ListSearch label="백업 날짜, 파일명 검색" query={query} onChange={setQuery} count={results.length}/>}
     {rows && <div inert={!items} className="driveRows" aria-busy={pending}>
-      {rows.children?.map((row, index) => {
+      {results.map(row => {
         const [info,restore,remove] = row.children ?? [];
         const [file,stamp] = info?.children ?? [];
         if (!stamp?.text || restore?.text!=="복원" || remove?.text!=="삭제")
           return <Control key={row.key} node={row} renderer={renderer}/>;
         const title = stamp.text;
         return <div key={row.key} className="snapshot">
-          <div><strong>{title}</strong>{!index && <span>최신</span>}</div>
+          <div><strong>{title}</strong>{row===rows.children?.[0] && <span>최신</span>}</div>
           <small title={file.text}>{file.text}</small>
           <div className="snapshotActions">
             <button type="button" aria-label={title+" 백업 복원"} disabled={!items || !restore.enabled} onClick={()=>send(restore,"tap")}>복원</button>

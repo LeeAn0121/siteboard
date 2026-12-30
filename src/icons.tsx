@@ -10,7 +10,7 @@ import {
 } from "@tabler/icons-react";
 
 const icons = {
-  date: IconCalendarEvent, location: IconMapPin, pdf: IconFileTypePdf, add: IconPlus, open: IconArrowUpRight,
+  date: IconCalendarEvent, calendar: IconCalendarEvent, location: IconMapPin, pdf: IconFileTypePdf, add: IconPlus, open: IconArrowUpRight,
   light: IconSun, device: IconDeviceMobile, search: IconSearch, up: IconChevronUp, down: IconChevronDown, right: IconChevronRight,
   back: IconArrowLeft, home: IconHome, sites: IconBuildingSkyscraper, records: IconClipboardText,
   settings: IconSettings, camera: IconCamera, gallery: IconLibraryPhoto, check: IconCheck,
