@@ -8,11 +8,11 @@ const theme = createTheme({
   headings: { fontFamily: "var(--system-font)" },
   fontFamilyMonospace: "var(--system-font)",
   colors: {
-    pine: ["#ecfaf4","#d2f5e6","#aae9d1","#7ddbb9","#52c9a2","#2cb18a","#108465","#08684f","#07543f","#063e31"],
+    ocean: ["#edf5ff","#dcecff","#b0d4ff","#86bbff","#5ca1ff","#3182f6","#1b70e7","#1264d6","#1256b5","#104591"],
   },
-  primaryColor: "pine",
-  primaryShade: {light:7,dark:3},
-  defaultRadius: "md",
+  primaryColor: "ocean",
+  primaryShade: {light:7,dark:4},
+  defaultRadius: "lg",
   focusRing: "auto",
 });
 

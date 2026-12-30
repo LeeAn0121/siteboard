@@ -1,4 +1,4 @@
-const version="siteboard-721e0202e3738618";const assets=["index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg","preview-2.jpg","preview-3.jpg","preview-4.jpg","preview-5.jpg"];
+const version="siteboard-37b5ab01d015c14d";const assets=["index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg","preview-2.jpg","preview-3.jpg","preview-4.jpg","preview-5.jpg"];
 const base = self.registration.scope;
 const staticUrls = new Set(assets.map(file => new URL(file,base).href));
 self.addEventListener("install",event=>{

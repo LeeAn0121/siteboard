@@ -317,27 +317,27 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
             <Icon name="fields" />현장 관리
           </a>}
         </div>
-        {featured && <div className="summaryPanel">
+        {featured && <Paper className="summaryPanel">
         <nav className="siteStats" aria-label="기간별 현장 기록">
           {[
-            ["오늘 등록", "today", posts.filter(p=>recordDay(p)===today).length],
+            ["오늘", "today", posts.filter(p=>recordDay(p)===today).length],
             ["최근 7일", "week", posts.filter(p=>recordDay(p)>=weekStart && recordDay(p)<=today).length],
-            ["전체", "", posts.length],
+            ["전체 기록", "", posts.length],
           ].map(([title,period,count])=><a key={title} href={recordsHref+(period?"&period="+period:"")}>
-            <span>{title}<Icon name="right" /></span><b>{count}<small>건</small></b>
+            <span>{title}</span><b>{count}<small>건</small></b>
           </a>)}
         </nav>
         <Action action="detail" args={{id:featured.id}} className="siteCover">
           {!data.csvColumns && <Photo post={featured} hero decorative />}
-          <time className="coverDate"><Icon name="date" />최근 등록 · {recordDay(featured)}</time>
+          <time className="coverDate">최근 등록 · {recordDay(featured)}</time>
           <span className="coverText">
             <b>{recordTitle(featured)}</b>
             {featured.location && featured.location !== recordTitle(featured) &&
               <small><Icon name="location" />{featured.location}</small>}
           </span>
-          <i aria-hidden="true"><Icon name="open" /></i>
+          <i aria-hidden="true"><Icon name="right" /></i>
         </Action>
-        </div>}
+        </Paper>}
         {site && <Paper className="siteActions">
           {browserMode
             ? <a href={recordsHref+"&focus=search"}><Icon name="search" />기록 검색</a>
@@ -928,6 +928,7 @@ function Workspace() {
 
   };
   const activeTab = parentTab[route] ?? route;
+  const firstVisit = local && route==="home" && !device?.posts.length;
   const settingsTitle = settingsTitles[route];
   const go = (to: string) => {
     location.hash = to;
@@ -1044,8 +1045,7 @@ function Workspace() {
         };
         const details = post?.csvDetails ?? (post ? [["등록일",post.date],["작업 내용",post.caption],["위치",post.location]] : []);
         content = <>
-          <button className="link" onClick={() => history.state?.fromWorkspace ? history.back() : go("records")}><Icon name="back" /> 돌아가기</button>
-          <div className="row detailNav"><h1>기록 상세</h1>{post && position>=0 && <div>
+          <div className="row detailNav"><button className="link" aria-label="목록으로 돌아가기" onClick={() => history.state?.fromWorkspace ? history.back() : go("records")}><Icon name="back" /></button><h1>기록 상세</h1>{post && position>=0 && <div>
             <button aria-label="이전 기록" disabled={!position} onClick={()=>adjacent(-1)}><Icon name="back"/></button>
             <small role="status">{position+1} / {list.length}</small>
             <button aria-label="다음 기록" disabled={position===list.length-1} onClick={()=>adjacent(1)}><Icon name="right"/></button>
@@ -1121,7 +1121,7 @@ function Workspace() {
       {((!settingsTitle && route === "home") || browserMode) && <header className="workspaceBar">
         <a href="#home" className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</a>
         {browserMode && <span className="source">{driveBackup ? "Drive 백업" : csvRecords ? "CSV 기록" : local ? "내 기기" : "예시 데이터"}</span>}
-        {browserMode ?
+        {firstVisit && !showFiles ? <a className="iconLink" href="#settings" aria-label="설정 열기"><Icon name="settings"/></a> : browserMode ?
           <UnstyledButton className="dataToggle" aria-expanded={showFiles} aria-controls={showFiles ? "importPanel" : undefined} onClick={() => setShowFiles(!showFiles)}>
             <Icon name="csv" />{csvRecords ? "기록 전환" : "내 기록 열기"}<Icon name={showFiles ? "up" : "down"} />
           </UnstyledButton> : <a className="iconLink" href="#records?focus=search" aria-label="기록 검색"><Icon name="search" /></a>}

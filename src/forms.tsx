@@ -557,7 +557,7 @@ function Composer({ nodes, renderer, nativeWatermarkPreview }: { nodes: Node[]; 
       </ol>
       <section className="composerPanel" aria-labelledby="fields-heading">
         <div className="composerHeading">
-          <h2 id="fields-heading"><Icon name="edit" />기록 정보</h2>
+          <h2 id="fields-heading">작업 내용 입력</h2>
           {control("btnApplyTemplate")}
         </div>
         {control("containerFields")}
