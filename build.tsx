@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 import { build, transform } from "esbuild";
 import { copyFile, readFile, writeFile } from "node:fs/promises";
@@ -14,7 +15,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-40" />
+        <meta name="siteboard-release" content="web-41" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -28,7 +29,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
   );
 }
 
-async function buildPage(name: Page) {
+async function compile(name: Page, browser: boolean) {
   const {
     outputFiles: [script],
   } = await build({
@@ -40,10 +41,28 @@ async function buildPage(name: Page) {
     target: "chrome105",
     charset: "utf8",
     legalComments: "inline",
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { __BROWSER__: String(browser), "process.env.NODE_ENV": '"production"' },
     write: false,
   });
 
+  return script.text;
+}
+
+async function buildPage(name: Page) {
+  const native = await compile(name,false);
+  const script = name === "forms" ? native : `
+if (location.hostname === "appassets.androidplatform.net") {
+${native}
+} else {
+  for(const [rel,file] of [["stylesheet","browser.css"],["manifest","manifest.webmanifest"],["icon","icon-512.png"]]){
+    const link=document.createElement("link");
+    link.rel=rel;link.href="./"+file;document.head.append(link);
+  }
+  const script=document.createElement("script");
+  script.src="./browser.js";
+  script.onerror=()=>{document.getElementById("app").textContent="화면을 불러오지 못했습니다. 연결을 확인하고 새로고침해 주세요."};
+  document.body.append(script);
+}`;
   const components = ["global", "UnstyledButton", "Input", "Button", "Paper", "InlineInput", "Switch"];
   const [appearance, css, fontScript, componentStyles] = await Promise.all([
     readFile("src/appearance.css", "utf8"),
@@ -53,7 +72,7 @@ async function buildPage(name: Page) {
   ]);
   const styles = await transform(`${componentStyles.join("\n")}\n${appearance}\n${css}`, { loader: "css", minify: true, target: "chrome105" });
   const markup = renderToStaticMarkup(
-    <Document page={name} styles={styles.code} script={fontScript + script.text.replace(/<\/script/gi, "<\\/script")} />,
+    <Document page={name} styles={styles.code} script={fontScript + script.replace(/<\/script/gi, "<\\/script")} />,
   );
   // The installed Android clients check these exact HTML metadata tags.
   const compatibleMarkup = markup.replace(/<meta (name="(?:siteboard-api|workspace-version|siteboard-page|siteboard-release)" content="[^"]+")\/>/g, "<meta $1>");
@@ -81,10 +100,22 @@ if (window.FontFace) {
 `;
 }
 
+async function buildBrowser() {
+  const script = await compile("index",true);
+  await writeFile("web/browser.js",script);
+}
+async function buildWorker() {
+  const files=["index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg",...([2,3,4,5].map(n=>"preview-"+n+".jpg"))];
+  const hash=createHash("sha256");
+  for(const file of files)hash.update(await readFile("web/"+file));
+  const worker=await readFile("src/service-worker.js","utf8");
+  await writeFile("web/sw.js", `const version="siteboard-${hash.digest("hex").slice(0,16)}";const assets=${JSON.stringify(files)};\n`+worker);
+}
 Promise.all([
   ...pages.map(buildPage),
+  buildBrowser(),
   copyFile("node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2", "web/PretendardVariable.woff2"),
-]).catch((error: unknown) => {
+]).then(buildWorker).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

@@ -43,7 +43,20 @@ val autoVersionName = "$vMajor.$vMinor.$vPatch"
 // ── 버전 관리 끝 ──────────────────────────────────────────────────────
 
 
+val webScreens = tasks.register<Sync>("syncWebScreens") {
+    from(rootProject.file("web")) { include("index.html", "forms.html") }
+    into(layout.buildDirectory.dir("generated/siteboardAssets/web"))
+    doLast {
+        for (page in listOf("index", "forms")) {
+            val html = destinationDir.resolve("$page.html")
+            check(html.length() in 1L..(512L * 1024L)) { "웹 화면 크기 확인 필요: $page" }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(webScreens) }
+
 android {
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/siteboardAssets").get().asFile)
     namespace = "com.jongwook.siteboard"
     compileSdk = 36
 
@@ -89,6 +102,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation("androidx.test:runner:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")

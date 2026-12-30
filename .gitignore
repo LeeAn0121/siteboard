@@ -27,3 +27,4 @@ web/PretendardVariable.woff2
 *.jks
 *.p12
 /client_secret_*.json
+/.kotlin/

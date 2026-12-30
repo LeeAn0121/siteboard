@@ -24,7 +24,7 @@ jobs:
       - run: npm run check
       - run: npm run build
       - name: 안드로이드 내장 화면과 배포본 일치 확인
-        run: git diff --exit-code -- web/index.html web/forms.html
+        run: git diff --exit-code -- web/index.html web/forms.html web/browser.js web/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

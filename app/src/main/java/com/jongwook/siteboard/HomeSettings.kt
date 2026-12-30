@@ -24,7 +24,7 @@ internal data class HomeSettings(
 )
 
 internal object HomeSettingsStore {
-    private const val ENDPOINT = "https://raw.githubusercontent.com/LeeAn0121/siteboard/siteboard-home-config/remote-ui/home-v1.json"
+    private const val ENDPOINT = "https://raw.githubusercontent.com/LeeAn0121/siteboard/master/remote-ui/home-v1.json"
     private const val MAX_BYTES = 8192
     private val colors = mapOf("indigo" to "#343CEB", "forest" to "#245A46", "blue" to "#2463EB")
     private var lastAttempt = -60000L

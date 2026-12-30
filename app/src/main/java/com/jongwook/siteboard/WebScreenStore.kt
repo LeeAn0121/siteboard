@@ -45,7 +45,7 @@ internal class WebScreenStore(context: Context, private val page: String = "inde
         val minimumRelease = releaseOf(current())
         val html = sequenceOf(
             "https://leean0121.github.io/siteboard/$page.html",
-            "https://raw.githubusercontent.com/LeeAn0121/siteboard/refs/heads/siteboard-web-v1/web/$page.html"
+            "https://raw.githubusercontent.com/LeeAn0121/siteboard/refs/heads/master/web/$page.html"
         ).firstNotNullOfOrNull { url ->
             runCatching { download(URL(url)) }.getOrNull()
                 ?.takeIf { isCompatible(it) && releaseOf(it) >= minimumRelease }

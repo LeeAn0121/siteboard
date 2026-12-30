@@ -178,7 +178,7 @@ internal class WebWorkspace(private val host: MainActivity, val view: WebView) {
             trash.put(JSONObject().put("id", post.id).put("site", post.title)
                 .put("caption", RecordActions.caption(post)).put("date", post.date))
         }
-        return JSONObject().put("trash",trash).put("webFeatures",9).put("drafts", JSONArray(context.getSharedPreferences("record_drafts_v1", Context.MODE_PRIVATE).all.keys.toList())).put("privacy",privacy)
+        return JSONObject().put("trash",trash).put("webFeatures",10).put("drafts", JSONArray(context.getSharedPreferences("record_drafts_v1", Context.MODE_PRIVATE).all.keys.toList())).put("privacy",privacy)
             .put("meta",ProjectMetaStore.exportStatusSummary(context)).put("posts",posts).put("schedule",schedule).put("mode",AppAppearance.current(context).key)
             .put("site",site)
             .put("systemDark", context.resources.configuration.isNightModeActiveCompat())
@@ -245,6 +245,24 @@ internal class WebWorkspace(private val host: MainActivity, val view: WebView) {
             "site" -> if (site.isNotBlank()) RecordActions.openSite(host,site)
             "detail" -> uri.getQueryParameter("id")?.toIntOrNull()?.let { id ->
                 host.lifecycleScope.launch { withContext(Dispatchers.IO) { dao.getById(id) }?.let { RecordActions.open(host,it) } }
+            }
+            "trashRecords" -> {
+                val ids = uri.getQueryParameter("ids")?.split(',')?.map {
+                    it.toIntOrNull()?.takeIf { id -> id > 0 } ?: return
+                }?.distinct() ?: return
+                if (ids.size !in 1..200) return
+                AlertDialog.Builder(host)
+                    .setTitle("기록 ${ids.size}건을 휴지통으로 옮길까요?")
+                    .setMessage("기록 탭의 휴지통에서 복구할 수 있습니다.")
+                    .setNegativeButton("취소", null)
+                    .setPositiveButton("휴지통으로 이동") { _, _ ->
+                        host.lifecycleScope.launch {
+                            val moved = withContext(Dispatchers.IO) {
+                                dao.trashRecords(ids, System.currentTimeMillis())
+                            }
+                            afterRecordChange("기록 ${moved}건을 휴지통으로 옮겼습니다.")
+                        }
+                    }.show()
             }
             "manageRecords" -> host.openClassic("records")
             "manageSites" -> host.startActivity(Intent(host,SitesActivity::class.java))
