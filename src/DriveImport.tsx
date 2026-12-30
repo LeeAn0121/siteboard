@@ -1,3 +1,5 @@
+import { Button, Paper } from "@mantine/core";
+import { Icon } from "./icons";
 import { useEffect, useState } from "react";
 import {
   activeDriveAccess, authorizeDrive, forgetDriveAccount, latestDriveBackup,
@@ -49,20 +51,20 @@ export function DriveImport({ onOpen, onForget }: {
 
   return <section className="settingsGroup">
     <h2>계정 연결 상태</h2>
-    <div className="list driveSettings">
+    <Paper className="list driveSettings"><Icon name="cloud"/>
       <p>{account ? `${account} · 기억된 계정` : "사이트보드 앱에서 백업한 Google 계정으로 연결하세요."}</p>
       <div className="csvActions">
-        <button type="button" className="action primary" disabled={loading || (preparing && !activeDriveAccess())} onClick={open}>
+        <Button type="button" className="action primary" disabled={loading || (preparing && !activeDriveAccess())} onClick={open}>
           {loading ? "백업을 불러오는 중…" : account || activeDriveAccess() ? "백업 다시 불러오기" : "Google Drive 연결"}
-        </button>
-        {(account || activeDriveAccess()) && <button type="button" className="action" disabled={loading} onClick={() => {
+        </Button>
+        {(account || activeDriveAccess()) && <Button type="button" className="action" disabled={loading} onClick={() => {
           forgetDriveAccount();
           setAccount("");
           setMessage("");
           onForget();
-        }}>연결 해제</button>}
+        }}>연결 해제</Button>}
       </div>
       {message && <small role="status">{message}</small>}
-    </div>
+    </Paper>
   </section>;
 }

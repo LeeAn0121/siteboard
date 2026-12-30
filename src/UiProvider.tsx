@@ -7,7 +7,11 @@ const theme = createTheme({
   fontFamily: "var(--system-font)",
   headings: { fontFamily: "var(--system-font)" },
   fontFamilyMonospace: "var(--system-font)",
-  primaryColor: "indigo",
+  colors: {
+    pine: ["#ecfaf4","#d2f5e6","#aae9d1","#7ddbb9","#52c9a2","#2cb18a","#108465","#08684f","#07543f","#063e31"],
+  },
+  primaryColor: "pine",
+  primaryShade: {light:7,dark:3},
   defaultRadius: "md",
   focusRing: "auto",
 });

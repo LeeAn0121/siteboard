@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { appearanceOptions, applyAppearance, type AppearanceKey } from "./appearance";
 
+import { PhotoViewer } from "./PhotoViewer";
+import { StartScreen } from "./StartScreen";
 import { useDeviceRecords } from "./browserRecords";
 declare const __BROWSER__: boolean;
 export type Post = {
@@ -316,6 +318,15 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
           </a>}
         </div>
         {featured && <div className="summaryPanel">
+        <nav className="siteStats" aria-label="기간별 현장 기록">
+          {[
+            ["오늘 등록", "today", posts.filter(p=>recordDay(p)===today).length],
+            ["최근 7일", "week", posts.filter(p=>recordDay(p)>=weekStart && recordDay(p)<=today).length],
+            ["전체", "", posts.length],
+          ].map(([title,period,count])=><a key={title} href={recordsHref+(period?"&period="+period:"")}>
+            <span>{title}<Icon name="right" /></span><b>{count}<small>건</small></b>
+          </a>)}
+        </nav>
         <Action action="detail" args={{id:featured.id}} className="siteCover">
           {!data.csvColumns && <Photo post={featured} hero decorative />}
           <time className="coverDate"><Icon name="date" />최근 등록 · {recordDay(featured)}</time>
@@ -326,15 +337,6 @@ function Notebook({ data, imported }: { data: Data; imported?: boolean }) {
           </span>
           <i aria-hidden="true"><Icon name="open" /></i>
         </Action>
-        <nav className="siteStats" aria-label="기간별 현장 기록">
-          {[
-            ["오늘", "today", posts.filter(p=>recordDay(p)===today).length],
-            ["최근 7일", "week", posts.filter(p=>recordDay(p)>=weekStart && recordDay(p)<=today).length],
-            ["전체", "", posts.length],
-          ].map(([title,period,count])=><a key={title} href={recordsHref+(period?"&period="+period:"")}>
-            <span>{title}<Icon name="right" /></span><b>{count}<small>건</small></b>
-          </a>)}
-        </nav>
         </div>}
         {site && <Paper className="siteActions">
           {browserMode
@@ -614,10 +616,12 @@ function Records({
           onChange={value => resetFilter("q",value)}
           fieldRef={fieldRef}
         />
-        <div className="searchFilters" aria-label="검색 조건"><label>검색 범위<select value={scope} onChange={e=>resetFilter("site",e.target.value)}>
+        <div className="searchFilters" aria-label="검색 조건"><label className="siteScope"><Icon name="sites"/><select aria-label="검색할 현장" value={scope} onChange={e=>resetFilter("site",e.target.value)}>
           <option value="">전체 현장</option>{siteNames(data).map(name=><option key={name}>{name}</option>)}</select></label>
-          <label>기간<select value={period} onChange={e=>resetFilter("period",e.target.value)}>
-            <option value="">전체 기간</option><option value="today">오늘</option><option value="week">최근 7일</option><option value="custom">기간 선택</option></select></label>
+          <div className="periodGroup" role="group" aria-label="등록 기간">
+            {[["","전체"],["today","오늘"],["week","최근 7일"],["custom","직접 선택"]].map(([value,label])=>
+              <UnstyledButton key={value} aria-pressed={period===value} onClick={()=>resetFilter("period",value)}>{label}</UnstyledButton>)}
+          </div>
           {period === "custom" && <><label>시작일<input type="date" value={from} max={until} onChange={e=>resetFilter("from",e.target.value)} /></label>
             <label>종료일<input type="date" value={until} min={from} onChange={e=>resetFilter("until",e.target.value)} /></label></>}
         </div>
@@ -631,10 +635,10 @@ function Records({
       </div>}
       <div className="row resultsHeader">
         <small className="count" role="status">{(query.trim() || scope || period) ? "검색 결과" : "전체 기록"} {found.length}건</small>
-        {!csv && !selecting && <button className="layoutToggle" type="button" aria-label={compact?"사진 보기":"목록 보기"} onClick={()=>{
+        {!csv && !selecting && <UnstyledButton className="layoutToggle" type="button" aria-label={compact?"사진 보기":"목록 보기"} onClick={()=>{
           setCompact(!compact);
           try {localStorage.setItem("siteboard.layout",compact?"grid":"list")} catch {}
-        }}><Icon name={compact?"manageRecords":"records"}/>{compact?"사진 보기":"목록 보기"}</button>}
+        }}><Icon name={compact?"manageRecords":"records"}/>{compact?"사진 보기":"목록 보기"}</UnstyledButton>}
         {!selecting && !browserMode && !readOnly && (!exactExport || scope) && activeSite && data.posts.some(post => post.site === activeSite) &&
           <Action action="projectPdf" args={{site:activeSite}} className="link"><Icon name="pdf" />{scope ? "현장 PDF" : activeSite + " PDF"}</Action>}
         {selecting && found.length > 0 && found.length <= 200 &&
@@ -719,9 +723,9 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     </div>
     {!!forms.length && <section className="settingsGroup">
       <h2>기록 양식</h2>
-      <Paper className="formShortcuts" role="group" aria-label="기록 양식">
+      <Paper className="list formLinks" role="group" aria-label="기록 양식">
         {forms.map(([label,action,sub,icon]) =>
-          <a key={action} href={href(action)} title={sub}><Icon name={icon} />{label}</a>)}
+          <Row key={action} action={action} label={label} sub={sub} icon={icon}/>)}
       </Paper>
     </section>}
     {showMode && <section className="settingsGroup">
@@ -928,6 +932,26 @@ function Workspace() {
   const go = (to: string) => {
     location.hash = to;
   };
+  async function openCsv(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setCsvError("");
+    setCsvFile(undefined);
+    try {
+      const parsed = readSiteboardCsv(await file.text());
+      if (!parsed.rows.length) throw Error("파일에 저장된 기록이 없습니다.");
+      const sites = parsed.siteColumns.flatMap((column, index) =>
+        ["현장명", "현장 이름", "공사명"].includes(column) ? [index + 1] : []);
+      if (sites.length === 1) showCsv(parsed, sites[0]);
+      else { setCsvFile(parsed); setShowFiles(true); }
+    } catch (error) {
+      setShowFiles(true);
+      setCsvError(error instanceof Error ? error.message : "CSV 파일을 열 수 없습니다.");
+    } finally {
+      input.value = "";
+    }
+  }
   function showCsv(file: ReturnType<typeof readSiteboardCsv>, siteColumn: number) {
     const {columns, rows, dateColumn} = file;
     const descriptionColumn = columns.indexOf("작업 내용");
@@ -1026,7 +1050,9 @@ function Workspace() {
             <small role="status">{position+1} / {list.length}</small>
             <button aria-label="다음 기록" disabled={position===list.length-1} onClick={()=>adjacent(1)}><Icon name="right"/></button>
           </div>}</div>
-          {post ? <article className="reader">{(!csvRecords || driveBackup) && <Photo post={post} hero />}<section>
+          {post ? <article className="reader">{__BROWSER__ && (!csvRecords || driveBackup) && <PhotoViewer
+            image={<Photo key={post.id} post={post} hero/>} title={recordTitle(post)}
+            position={position} total={list.length} onStep={adjacent}/>}<section>
             <h2>{post.site}</h2><dl className="recordFacts">{details.map(([label,value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
           </article> : <Empty>기록을 찾을 수 없습니다.</Empty>}
         </>;
@@ -1083,17 +1109,12 @@ function Workspace() {
             </div>)}</div></>}</>;
         break;
       default:
-        content = local && device && !device.posts.length ? (device.ready ? <section className="welcome">
-          <div><span><Icon name="sites"/>내 기기</span><h1>첫 현장 기록을 남겨보세요</h1>
-          <p>작업 내용을 입력하고 사진을 찍거나 여러 장을 선택하세요.</p>
-          <button className="action primary" disabled={!!device.error} onClick={()=>device.open("")}><Icon name="add"/>기록 작성</button></div>
-          <h2>기존 기록 불러오기</h2>
-          <div className="startSources">
-            <a href="#drive"><Icon name="cloud"/><b>Google Drive</b><small>앱 백업에서 사진과 기록 보기</small></a>
-            <button onClick={()=>setShowFiles(true)}><Icon name="csv"/><b>CSV 파일</b><small>현장별 기록 조회와 내보내기</small></button>
-          </div>
-          <button className="link" onClick={()=>{setShowFiles(false);setDemo(true)}}>예시 현장 둘러보기 <Icon name="right"/></button>
-        </section> : <p role="status">기록 불러오는 중…</p>) : <Notebook data={displayedData} imported={!!source} />;
+        content = local && device && !device.posts.length ? (device.ready ? <StartScreen
+          disabled={!!device.error}
+          onCreate={()=>device.open("")}
+          onFile={openCsv}
+          onExample={()=>{setShowFiles(false);setDemo(true)}}
+        /> : <p role="status">기록 불러오는 중…</p>) : <Notebook data={displayedData} imported={!!source} />;
     }
   return (
     <UiProvider mode={data?.mode} systemDark={data?.systemDark}>
@@ -1101,9 +1122,9 @@ function Workspace() {
         <a href="#home" className="brandWordmark"><span><Icon name="sites" /></span>사이트보드</a>
         {browserMode && <span className="source">{driveBackup ? "Drive 백업" : csvRecords ? "CSV 기록" : local ? "내 기기" : "예시 데이터"}</span>}
         {browserMode ?
-          <button className="dataToggle" aria-expanded={showFiles} aria-controls={showFiles ? "importPanel" : undefined} onClick={() => setShowFiles(!showFiles)}>
+          <UnstyledButton className="dataToggle" aria-expanded={showFiles} aria-controls={showFiles ? "importPanel" : undefined} onClick={() => setShowFiles(!showFiles)}>
             <Icon name="csv" />{csvRecords ? "기록 전환" : "내 기록 열기"}<Icon name={showFiles ? "up" : "down"} />
-          </button> : <a className="iconLink" href="#records?focus=search" aria-label="기록 검색"><Icon name="search" /></a>}
+          </UnstyledButton> : <a className="iconLink" href="#records?focus=search" aria-label="기록 검색"><Icon name="search" /></a>}
       </header>}
       {(!data || error) && (
         <p id="status" role="status">
@@ -1153,25 +1174,7 @@ function Workspace() {
           <div className="csvActions">
             <a className="link" href="#drive" onClick={()=>setShowFiles(false)}><Icon name="cloud"/><span>Google Drive<small>사진과 기록 불러오기</small></span></a>
             <label className="action csvFile"><Icon name="csv"/><span>CSV 파일<small>기록만 불러오기</small></span>
-              <input type="file" accept=".csv,text/csv" onChange={async event => {
-                const input = event.currentTarget;
-                const file = input.files?.[0];
-                if (!file) return;
-                setCsvError("");
-                setCsvFile(undefined);
-                try {
-                  const parsed = readSiteboardCsv(await file.text());
-                  if (!parsed.rows.length) throw Error("파일에 저장된 기록이 없습니다.");
-                  const sites = parsed.siteColumns.flatMap((column, index) =>
-                    ["현장명", "현장 이름", "공사명"].includes(column) ? [index + 1] : []);
-                  if (sites.length === 1) showCsv(parsed, sites[0]);
-                  else setCsvFile(parsed);
-                } catch (error) {
-                  setCsvError(error instanceof Error ? error.message : "CSV 파일을 열 수 없습니다.");
-                } finally {
-                  input.value = "";
-                }
-              }} />
+              <input type="file" accept=".csv,text/csv" onChange={openCsv} />
             </label>
           </div>
           {csvError && <p role="alert">{csvError}</p>}
@@ -1202,11 +1205,19 @@ function Workspace() {
         )}
         {device?.error && <p role="alert">{device.error}</p>}
         {content}
+        {device && route==="settings" && <Paper className="storagePanel">
+          <Icon name="device"/><div><h2>내 기기 기록 {device.posts.length}건</h2>
+          <p>사진과 기록은 이 브라우저에 저장됩니다. 사이트 데이터를 삭제하면 함께 사라집니다.</p></div>
+          <Button variant="light" onClick={()=>{
+            setCsvRecords(undefined);setDriveBackup(undefined);setCsvColumns(undefined);
+            setCsvFilters(new URLSearchParams());setImportSite("");setDemo(false);go("home");
+          }}>내 기기 열기</Button>
+        </Paper>}
         {device && local && !device.error && displayedData && (route==="records"||route==="home"&&device.posts.length>0) && !searchParams.has("select") &&
-          <div className="dock deviceDock"><button className="action primary" onClick={()=>device.open(site || displayedData.site)}><Icon name="add"/>기록 작성</button></div>}
+          <div className="dock deviceDock"><Button className="action primary" leftSection={<Icon name="add"/>} onClick={()=>device.open(site || displayedData.site)}>기록 작성</Button></div>}
         {device && local && route==="preview-record" && (()=>{
           const post=device.posts.find(p=>p.id===Number(new URLSearchParams(params).get("id")));
-          return post && <div className="dock deviceDock"><button className="action primary" onClick={()=>device.open(post.site,post.id)}><Icon name="edit"/>기록 수정</button></div>
+          return post && <div className="dock deviceDock"><Button className="action primary" leftSection={<Icon name="edit"/>} onClick={()=>device.open(post.site,post.id)}>기록 수정</Button></div>
         })()}
         {device?.render(site=>{
           setImportSite(site);setCsvFilters(new URLSearchParams());setShowFiles(false);go("home");
@@ -1221,14 +1232,14 @@ function Workspace() {
           {Object.entries(routes)
 
             .map(([key, label]) => (
-              <button
+              <UnstyledButton
                 key={key}
                 aria-current={activeTab === key ? "page" : undefined}
                 onClick={() => go(key)}
               >
                 <span className="tabIcon"><Icon name={key as keyof typeof routes} /></span>
                 {label}
-              </button>
+              </UnstyledButton>
             ))}
         </nav>
       )}

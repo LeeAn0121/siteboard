@@ -1,3 +1,4 @@
+import { Button, TextInput, Textarea, UnstyledButton } from "@mantine/core";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Icon} from "./icons";
 import type {Post} from "./index";
@@ -154,13 +155,13 @@ export function useDeviceRecords(){
   function render(onDone:(site:string)=>void){
     return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{e.preventDefault();cancel()}}>
       <form onInput={()=>{dirty.current=true;setConfirm(undefined)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
-        <div className="editorTop"><h2 id="device-title">{old?"기록 수정":"기록 작성"}</h2><button type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></button></div>
+        <div className="editorTop"><h2 id="device-title">{old?"기록 수정":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
         <fieldset disabled={busy}>
-          <label>현장명<input name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites"/></label>
+          <TextInput label="현장명" name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
           <datalist id="known-sites">{[...new Set(entries.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
-          <label>작업 내용<input name="description" defaultValue={old?.description} placeholder="예: 외벽 마감 확인"/></label>
-          <label>상세 위치<input name="location" defaultValue={old?.location} placeholder="예: 101동 3층"/></label>
-          <label>메모<textarea name="memo" rows={2} defaultValue={old?.memo}/></label>
+          <TextInput label="작업 내용" name="description" defaultValue={old?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
+          <TextInput label="상세 위치" name="location" defaultValue={old?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
+          <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={old?.memo}/>
           <h3>{old?"사진 교체":"현장 사진"} {files.length>0&&files.length+"장"}</h3>
           <div className="photoInputs">{[true,false].map(camera=><label key={String(camera)}>
             <Icon name={camera?"camera":"gallery"}/>{camera?"사진 촬영":old?"사진 선택":"여러 장 선택"}
@@ -172,15 +173,15 @@ export function useDeviceRecords(){
           </label>)}</div>
           {!!files.length&&<div className="photoQueue">{files.map((file,i)=><button key={i} type="button" aria-label={file.name+" 선택 취소"} onClick={()=>setFiles(prev=>prev.filter((_,n)=>n!==i))}><Thumbnail file={file}/><Icon name="close"/></button>)}</div>}
           {old&&!files.length&&<small>기존 사진 유지 · {old.filename}</small>}
-          <small>이 브라우저에만 저장됩니다. 사이트 데이터를 지우면 기록과 사진도 삭제됩니다.</small>
-          {old&&<button className="deleteEntry" type="button" onClick={()=>setConfirm("delete")}>기록 삭제</button>}
+          <small className="storageHint"><Icon name="device"/>이 브라우저에만 저장됩니다. 사이트 데이터 삭제 시 기록도 사라집니다.</small>
+          {old&&<Button className="deleteEntry" variant="subtle" leftSection={<Icon name="delete"/>} type="button" onClick={()=>setConfirm("delete")}>기록 삭제</Button>}
         </fieldset>
         <footer>
           {warning&&<p role="alert">{warning}</p>}
           {confirm ? <><p role="alert">{confirm==="delete"?"이 기록과 저장된 사진을 영구 삭제할까요?":"작성 중인 내용을 버릴까요?"}</p>
             <div className="row"><button type="button" disabled={busy} onClick={()=>setConfirm(undefined)}>취소</button>
               <button className="deleteEntry" type="button" disabled={busy} onClick={()=>confirm==="delete"&&old?void remove(old.id,()=>onDone("")):close()}>{confirm==="delete"?"영구 삭제":"버리기"}</button></div></> :
-            <button className="action primary" disabled={busy} type="submit">{busy?"저장 중…":old?"수정 완료":files.length>1?files.length+"건 저장":"기록 저장"}</button>}
+            <Button className="action primary" leftSection={<Icon name="check"/>} disabled={busy} type="submit">{busy?"저장 중…":old?"수정 완료":files.length>1?files.length+"건 저장":"기록 저장"}</Button>}
         </footer>
       </form>
     </dialog>

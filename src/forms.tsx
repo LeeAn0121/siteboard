@@ -208,6 +208,7 @@ function ComposerField({ node, label }: { node: Node; label: string }) {
       if(next) next.focus(); else event.currentTarget.blur();
     },
     error: node.error || undefined, size: "md", variant: "filled",
+    leftSection: node.lines ? undefined : <Icon name={label.includes("위치") ? "location" : label.includes("현장") ? "sites" : "edit"}/>,
     placeholder: label.includes("위치") ? "예: 101동 3층 동측" : node.hint === fieldName ? "" : node.hint,
     onInput: (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       send(node, "input", event.currentTarget.value),

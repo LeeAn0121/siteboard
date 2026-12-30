@@ -326,14 +326,14 @@ header {background:var(--surface);border-bottom:0}
 button:has(>svg) {display:inline-flex;align-items:center;justify-content:center;gap:6px}
 
 .composerHeader,.composer {
-  --compose-primary:#414cad;
+  --compose-primary:#08684f;
   --compose-on-primary:#fff;
   --compose-input:#e1e4f0;
   --compose-surface:#f5f6fc;
   font-family:var(--system-font);
 }
 html[data-appearance="dark"] :is(.composerHeader,.composer) {
-  --compose-primary:#aeb8ff;
+  --compose-primary:#7fe5bf;
   --compose-on-primary:#171e52;
   --compose-input:#657098;
   --compose-surface:#1b2030;
@@ -684,3 +684,17 @@ html {scroll-padding-block:84px 148px}
   .recordDetail>[data-name=ivDetailImage] {grid-row:1/4}
   .recordDetail:has(>[data-name=ivDetailImage]) :is(.detailBody,.recordTools) {grid-column:2}
 }
+.composer .composerField .mantine-Input-wrapper:has(.mantine-Input-section) input {padding-inline-start:42px}
+.composerField .mantine-Input-section {color:var(--muted)}
+.composer .progressSteps {padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);background:var(--surface);border-radius:15px}
+.composer .progressSteps li[aria-current] {font-weight:700}
+.composer .progressSteps li:not(:last-child)::after {height:2px}
+.composer .composerPanel {border-radius:20px;border:1px solid var(--line)}
+.composer .composerHeading {border-bottom:1px solid var(--line);padding-bottom:12px}
+.composer .composerFooter .mantine-Button-root {min-height:54px}
+.composer .composerField .mantine-Input-input {background:var(--canvas)}
+.recordDetail .detailSite {font-size:1.18rem;font-weight:700}
+.recordDetail .detailDates>div {padding:12px 14px;border-radius:13px}
+.recordDetail .detailDates dd {font-size:.95rem}
+.settingsForm .fieldSettingCard,.settingsForm .templateCard {border:1px solid var(--line);box-shadow:none}
+@media(max-width:355px){.composer .progressSteps {padding-inline:7px}}
