@@ -58,6 +58,53 @@ function Thumbnail({file}:{file:File}) {
   },[file]);
   return <img src={src} alt={file.name} />;
 }
+function PhotoQueue({files,remove}:{files:File[];remove:(index:number)=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [selected,select]=useState<number>();
+  const [zoom,setZoom]=useState(false);
+  const focus=useRef<HTMLDivElement>(null);
+  const gesture=useRef<{x:number;y:number}|null>(null);
+  function move(index:number){
+    if(!files[index])return;
+    select(index);
+    setZoom(false);
+    focus.current?.scrollTo(0,0);
+  }
+  return <>
+    <div className="photoQueue" role="group" aria-label="선택한 사진">
+      {files.map((file,i)=><div key={i}>
+        <button type="button" aria-label={i+1+"번째 사진 확인"} onClick={()=>{move(i);dialog.current?.showModal()}}>
+          <Thumbnail file={file}/><span>{i+1}</span>
+        </button>
+        <button className="removePhoto" type="button" aria-label={file.name+" 선택 취소"} onClick={()=>remove(i)}>선택 해제</button>
+      </div>)}
+    </div>
+    <dialog className="queuePreview" ref={dialog} aria-label="저장 전 사진 확인" onClose={()=>select(undefined)}
+      onKeyDown={e=>{
+        if(selected===undefined || zoom)return;
+        if(e.key==="ArrowLeft")move(selected-1);
+        if(e.key==="ArrowRight")move(selected+1);
+      }}>
+      {selected!==undefined && files[selected] && <>
+        <div className="row"><b role="status">{selected+1} / {files.length}</b>
+          <button type="button" onClick={()=>dialog.current?.close()}>닫기</button></div>
+        <div ref={focus} className="previewCanvas" data-zoom={zoom}
+          onTouchStart={e=>{const p=e.touches[0];gesture.current=e.touches.length===1?{x:p.clientX,y:p.clientY}:null}}
+          onTouchEnd={e=>{
+            const start=gesture.current;gesture.current=null;
+            if(zoom || !start || e.touches.length)return;
+            const end=e.changedTouches[0],dx=end.clientX-start.x;
+            if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(end.clientY-start.y)*1.5)move(selected+(dx>0?-1:1));
+          }}><Thumbnail file={files[selected]}/></div>
+        <div className="row">
+          <button type="button" disabled={!selected} aria-label="이전 사진" onClick={()=>move(selected-1)}><Icon name="back"/></button>
+          <button type="button" onClick={()=>setZoom(!zoom)}>{zoom?"원래 크기":"확대"}</button>
+          <button type="button" disabled={selected===files.length-1} aria-label="다음 사진" onClick={()=>move(selected+1)}><Icon name="right"/></button>
+        </div>
+      </>}
+    </dialog>
+  </>;
+}
 export function useDeviceRecords(){
   const [entries,setEntries]=useState<Entry[]>([]);
   const [error,setError]=useState("");
@@ -253,7 +300,7 @@ export function useDeviceRecords(){
           <button className="action primary" type="submit" disabled={busy}>이름 변경</button></div>
       </form>
     </dialog>
-    return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{e.preventDefault();cancel()}}>
+    return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();cancel()}}}>
       <form onInput={()=>{dirty.current=true;setConfirm(undefined)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
         <div className="editorTop"><h2 id="device-title">{old?"기록 수정":editor.copy?"같은 내용으로 새 기록":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
         {editor.copy&&<p className="copyHint">작업 내용과 위치, 메모를 가져왔습니다. 새 사진을 선택해 저장하세요.</p>}
@@ -269,11 +316,14 @@ export function useDeviceRecords(){
             <Icon name={camera?"camera":"gallery"}/>{camera?"사진 촬영":old?"사진 선택":"여러 장 선택"}
             <input type="file" accept="image/*" capture={camera?"environment":undefined} multiple={!camera&&!old} onChange={e=>{
               const selected=Array.from(e.target.files||[]);
-              if(selected.length){setFiles(prev=>old?selected.slice(0,1):[...prev,...selected]);setWarning("")}
+              if(selected.length){dirty.current=true;setConfirm(undefined);setFiles(prev=>old?selected.slice(0,1):[...prev,...selected]);setWarning("")}
               e.target.value="";
             }}/>
           </label>)}</div>
-          {!!files.length&&<div className="photoQueue">{files.map((file,i)=><button key={i} type="button" aria-label={file.name+" 선택 취소"} onClick={()=>setFiles(prev=>prev.filter((_,n)=>n!==i))}><Thumbnail file={file}/><Icon name="close"/></button>)}</div>}
+          {!!files.length&&<PhotoQueue files={files} remove={i=>{
+            dirty.current=true;setConfirm(undefined);setWarning("");
+            setFiles(prev=>prev.filter((_,n)=>n!==i));
+          }}/>}
           {old&&!files.length&&<small>기존 사진 유지 · {old.filename}</small>}
           <small className="storageHint"><Icon name="device"/>이 브라우저에만 저장됩니다. 사이트 데이터 삭제 시 기록도 사라집니다.</small>
           {old&&<Button className="deleteEntry" variant="subtle" leftSection={<Icon name="delete"/>} type="button" onClick={()=>setConfirm("delete")}>기록 삭제</Button>}

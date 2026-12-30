@@ -1,3 +1,4 @@
+import { preference, setPreference, applyTextSize } from "./viewPreferences";
 import { Button, Paper, Switch, UnstyledButton } from "@mantine/core";
 import { UiProvider } from "./UiProvider";
 import { activeDriveAccess, cacheDriveList, cachedDriveList, latestDriveBackup, resumeDriveView, saveDrivePosition, setDriveView } from "./siteboardDrive";
@@ -5,7 +6,7 @@ import { DriveImport, type DriveImportResult } from "./DriveImport";
 import { readSiteboardCsv, downloadSiteboardCsv } from "./siteboardCsv";
 import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
-import { Fragment, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { Fragment, useMemo, useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { appearanceOptions, applyAppearance, type AppearanceKey } from "./appearance";
@@ -258,7 +259,7 @@ function Finder({data,value,setValue}:{data:Data;value:string;setValue:(s:string
   const commands=[
     ["현장 관리", "#sites","현장 등록 수정"],
     ["설정","#settings","환경 설정"],
-    ["화면 모드",browserMode?"#settings":"#settings?panel=display","테마 다크 라이트 시스템 자동"],
+    ["화면 모드",browserMode?"#settings":"#settings?panel=display","테마 다크 라이트 시스템 자동 글자 크기"],
     ["휴지통","#trash","삭제 사진 복구"],
     ["Google Drive",browserMode?"#drive":href("cloud"),"구글 드라이브 백업 복원"],
     ...(!browserMode && version>=2 ? [
@@ -289,7 +290,7 @@ function Finder({data,value,setValue}:{data:Data;value:string;setValue:(s:string
 }
 
 type Shortcut={id:string;label:string;url:string;icon:React.ComponentProps<typeof Icon>["name"]};
-const shortcutKey="siteboard.shortcuts.v1";
+
 function Shortcuts({data,site,recordsHref,hasPosts}:{data:Data;site:string;recordsHref:string;hasPosts:boolean}){
   const version=data.webFeatures??0;
   const menu:Shortcut[]=[];
@@ -309,7 +310,7 @@ function Shortcuts({data,site,recordsHref,hasPosts}:{data:Data;site:string;recor
   if(version>=2)add("mode","화면 모드",browserMode?"#settings":"#settings?panel=display","appearance");
   const [saved,setSaved]=useState<string[]>(()=>{
     try{
-      const ids:unknown=JSON.parse(localStorage.getItem(shortcutKey)||"null");
+      const ids:unknown=JSON.parse(preference("shortcuts.v1")||"null");
       return Array.isArray(ids)?Array.from(new Set(ids.filter(id=>typeof id==="string"))).slice(0,3):[];
     }catch{return []}
   });
@@ -334,11 +335,12 @@ function Shortcuts({data,site,recordsHref,hasPosts}:{data:Data;site:string;recor
           <Icon name={icon}/>{label}{index>=0 && <b>{index+1}</b>}
         </button>
       })}</div>
-      {failed && <p role="alert">저장 공간을 사용할 수 없습니다.</p>}
+      {failed && <p role="alert">저장 공간이 차단되어 이번 실행에만 적용됩니다.</p>}
       <footer><button onClick={()=>setDraft(menu.slice(0,3).map(item=>item.id))}>기본값</button>
         <button className="action primary" disabled={draft.length!==3} onClick={()=>{
-          try{localStorage.setItem(shortcutKey,JSON.stringify(draft));setSaved(draft);dialog.current?.close()}
-          catch{setFailed(true)}
+          const stored=setPreference("shortcuts.v1",JSON.stringify(draft));
+          setSaved(draft);setFailed(!stored);
+          if(stored)dialog.current?.close();
         }}>3개 저장</button></footer>
     </dialog>
   </>;
@@ -352,7 +354,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
   const recordsHref = imported ? "#records?scope=current" : "#records?site=" + encodeURIComponent(site);
   const [featured,...recent] = posts;
   const [compact,setCompact]=useState(()=>{
-    try{return localStorage.getItem("siteboard.recent")==="list"}catch{return false}
+    try{return preference("recent")==="list"}catch{return false}
   });
   const weekStart = localDay(-6), today = localDay(0);
   const version = data.webFeatures ?? 0;
@@ -362,7 +364,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
     <section className="siteSummary" aria-label="현재 현장">
       <div className="siteOverview">
         <div className="row siteIntro">
-        {featured && !featured.csvRow && <div className="siteThumbnail" aria-hidden="true"><Photo post={featured} hero decorative/></div>}
+
         <div className="siteLabel">
           <small><Icon name="sites"/> {meta?.favorite ? "즐겨찾는 현장" : "현재 현장"}{meta?.status && " · "+meta.status}</small>
           {site ? <a className="siteButton" href="#sites" aria-label={site+" 현장 전환"}><b>{site}</b><Icon name="down"/></a> : <h1>현장을 등록하세요</h1>}
@@ -390,7 +392,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
       <div className="row workLogHeading">
         <h2 id="work-log-heading">최근 작업</h2>
         <button className="link" onClick={()=>{
-          try{localStorage.setItem("siteboard.recent",compact?"photos":"list")}catch{}
+          try{setPreference("recent",compact?"photos":"list")}catch{}
           setCompact(!compact)
         }}>{compact?"사진 보기":"목록 보기"}</button>
       </div>
@@ -408,7 +410,7 @@ function Sites({ data, openSite,editSite,compose }: { data: Data; compose?:(site
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("");
   const [sort,setSort]=useState(()=>{
-    try{return localStorage.getItem("siteboard.siteOrder")||"recent"}catch{return "recent"}
+    try{return preference("siteOrder")||"recent"}catch{return "recent"}
   });
   const records = new Map(groupBy(data.posts, p=>p.site));
   const meta = new Map(data.meta?.map(item=>[item.title,item]));
@@ -431,7 +433,7 @@ function Sites({ data, openSite,editSite,compose }: { data: Data; compose?:(site
       </select>}
       <select aria-label="현장 정렬" value={sort} onChange={e=>{
         setSort(e.target.value);
-        try{localStorage.setItem("siteboard.siteOrder",e.target.value)}catch{}
+        try{setPreference("siteOrder",e.target.value)}catch{}
       }}>
         <option value="recent">{browserMode?"최근 기록순":"즐겨찾기·최신순"}</option>
         <option value="name">이름순</option><option value="count">기록 많은 순</option>
@@ -619,7 +621,9 @@ function filterPosts(posts:Post[], params:URLSearchParams) {
   return params.get("order")==="asc" ? matches.reverse() : matches;
 }
 
+type SheetDraft={ids:number[];perPage:number;filters?:string;manual?:boolean};
 function Records({
+  draft,
   params,
   update,
   data,
@@ -633,9 +637,10 @@ function Records({
   params: URLSearchParams;
   update: (key: string, value: string) => void;
   fieldRef: React.Ref<HTMLInputElement>;
+  draft:SheetDraft;
 }) {
   const [compact,setCompact] = useState(()=>{
-    try { return localStorage.getItem("siteboard.layout")==="list" } catch { return false }
+    try { return preference("layout")==="list" } catch { return false }
   });
   const scope = params.get("site") || "";
   const period = params.get("period") || "";
@@ -643,10 +648,22 @@ function Records({
   const until = params.get("until") || "";
   const query = params.get("q") || "";
   const exactExport = (!readOnly || (browserMode && !csv)) && (data.webFeatures ?? 0) >= 6;
-  const [selecting, setSelecting] = useState(() => params.get("select") === "pdf" && exactExport);
+  const [selecting, setSelecting] = useState(() => (params.get("select") === "pdf" || draft.ids.length>0) && exactExport);
   const [managing,setManaging] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [perPage, setPerPage] = useState(2);
+  const [selectedIds, setSelectedIds] = useState<number[]>(()=>draft.ids);
+  const [perPage, setPerPage] = useState(draft.perPage);
+  const [manual,setManual]=useState(!!draft.manual);
+  const [moved,announce]=useState("");
+  const compare=useRef<HTMLDialogElement>(null);
+  const [comparing,setComparing]=useState(false);
+  const [overlay,setOverlay]=useState(false);
+  const [divider,setDivider]=useState(50);
+  useLayoutEffect(()=>{
+    draft.ids=managing?[]:selectedIds;
+    draft.perPage=perPage;
+    draft.filters=params.toString();
+    draft.manual=manual && !!draft.ids.length;
+  },[draft,managing,selectedIds,perPage,params,manual]);
   const [sheet, setSheet] = useState(0);
   const review = useRef<HTMLDialogElement>(null);
   const tools = useRef<HTMLDialogElement>(null);
@@ -657,8 +674,21 @@ function Records({
   const ascending=params.get("order")==="asc";
   const invalidRange=period==="custom" && from && until && from>until;
   const selected = (managing ? found : data.posts).filter(post => selectedSet.has(post.id));
-  if (ascending && !managing) selected.reverse();
+  if (manual && !managing) {
+    const order=new Map(selectedIds.map((id,i)=>[id,i]));
+    selected.sort((a,b)=>order.get(a.id)!-order.get(b.id)!);
+  } else if (ascending && !managing) selected.reverse();
+  useEffect(()=>{if(!selectedIds.length)setManual(false)},[selectedIds]);
+  function movePhoto(i:number,offset:number){
+    const ids=selected.map(post=>post.id);
+    const to=i+offset;
+    if(to<0 || to>=ids.length)return;
+    [ids[i],ids[to]]=[ids[to],ids[i]];
+    setSelectedIds(ids);setManual(true);setSheet(0);
+    announce((i+1)+"번째 사진을 "+(to+1)+"번째로 옮겼습니다.");
+  }
   const sheets = Math.ceil(selected.length / perPage);
+  useEffect(()=>{if(selected.length!==2)compare.current?.close()},[selected.length]);
   useEffect(()=>{
     if (selectedIds.length && selected.length < selectedIds.length) {
       setSelectedIds(selected.map(post=>post.id));
@@ -748,9 +778,13 @@ function Records({
           {period === "today" ? "오늘" : period === "week" ? "최근 7일" : [from, until].filter(Boolean).join(" ~ ") || "기간 선택"} <Icon name="close" />
         </button>}
       </div>}
-      {selecting && !managing && selected.length>0 && <button type="button" className="selectionReview" aria-haspopup="dialog" onClick={()=>review.current?.showModal()}>
-        <Icon name="gallery"/><span>선택 사진 확인 · {selected.length}장{hidden.length>0 && <small>현재 검색 결과 밖의 사진 {hidden.length}장 포함</small>}</span><Icon name="right"/>
+      {selecting && !selected.length && <p className="selectionHint">{managing?"휴지통으로 옮길 기록을 선택하세요.":"사진을 골라 대지를 만들거나 두 장을 선택해 비교하세요."}</p>}
+      {selecting && !managing && selected.length>0 && <button type="button" className="selectionReview" aria-haspopup="dialog" onClick={()=>{announce("");review.current?.showModal();review.current?.scrollTo(0,0)}}>
+        <Icon name="gallery"/><span>선택 사진 확인 및 순서 · {selected.length}장{hidden.length>0 && <small>현재 검색 결과 밖의 사진 {hidden.length}장 포함</small>}</span><Icon name="right"/>
       </button>}
+      {selecting && !managing && selected.length===2 && <button className="pairAction" aria-haspopup="dialog" onClick={()=>{
+        setComparing(true);setOverlay(false);setDivider(50);compare.current?.showModal();
+      }}><Icon name="gallery"/>두 사진 비교하기<Icon name="right"/></button>}
       {days.length>1 && <div className="dateOrder" role="group" aria-label="등록일 정렬">
         {[["","최신순"],["asc","오래된순"]].map(([order,label])=><button key={label} aria-pressed={ascending===!!order}
           onClick={()=>update("order",order)}>{label}</button>)}
@@ -768,7 +802,7 @@ function Records({
         </select>}
         {!csv && !selecting && <UnstyledButton className="layoutToggle" type="button" aria-label={compact?"사진 보기":"목록 보기"} onClick={()=>{
           setCompact(!compact);
-          try {localStorage.setItem("siteboard.layout",compact?"grid":"list")} catch {}
+          try {setPreference("layout",compact?"grid":"list")} catch {}
         }}><Icon name={compact?"manageRecords":"records"}/>{compact?"사진 보기":"목록 보기"}</UnstyledButton>}
         {!selecting && !browserMode && !readOnly && (!exactExport || scope) && activeSite && data.posts.some(post => post.site === activeSite) &&
           <Action action="projectPdf" args={{site:activeSite}} className="link"><Icon name="pdf" />{scope ? "현장 PDF" : activeSite + " PDF"}</Action>}
@@ -821,13 +855,41 @@ function Records({
           : <small>이동할 기록을 선택하세요</small> : <><button type="button" aria-haspopup="dialog" className="previewPdf" disabled={!selected.length} onClick={() => {setSheet(0);pdfDialog.current?.showModal()}}>미리보기</button>
         {createPdf}</>}
       </div>}
+      <dialog ref={compare} onClose={()=>setComparing(false)} className="siteDialog compare" aria-label="두 사진 비교">
+        <div className="row"><h2>사진 비교</h2><button className="link" aria-label="비교 닫기" onClick={()=>compare.current?.close()}><Icon name="close"/></button></div>
+        {comparing && selected.length===2 && <><button className="compareMode" aria-pressed={overlay} onClick={()=>setOverlay(!overlay)}>{overlay?"나란히 보기":"겹쳐 보기"}</button>
+        <div className={overlay?"pictures overlay":"pictures"}>
+          {selected.map((post,i)=><figure key={post.id} style={overlay && i?{clipPath:"inset(0 0 0 "+divider+"%)"}:undefined}>
+            <Photo post={post} hero/>
+            {!overlay && <figcaption>{recordDay(post)} · {recordTitle(post)}</figcaption>}
+          </figure>)}
+          {overlay && <i style={{left:divider+"%"}}/>}
+        </div>
+        {overlay && <><input type="range" min={0} max={100} value={divider} aria-label="비교 경계 위치" onChange={e=>setDivider(+e.currentTarget.value)}/>
+          {selected.map((post,i)=><p key={post.id}>{i?"오른쪽":"왼쪽"} · {recordDay(post)} · {recordTitle(post)}</p>)}</>}
+        </>}
+      </dialog>
       <dialog ref={review} className="siteDialog reviewDialog" aria-labelledby="review-title">
         <div className="row"><h2 id="review-title">선택 사진 {selected.length}장</h2><button className="link" onClick={()=>review.current?.close()}>닫기</button></div>
-        <button className="clearPhotos" onClick={()=>{setSelectedIds([]);review.current?.close()}}>선택 모두 해제</button>
-        {selected.map(post=><button key={post.id} className="item" aria-label={post.site+" "+recordTitle(post)+" "+recordDay(post)+" 선택 해제"} onClick={()=>{
-          toggle(post.id);
-          if (selected.length===1) review.current?.close();
-        }}><Photo post={post} decorative/><RecordCaption post={post} detail={post.site+" · "+recordDay(post)}/><Icon name="close"/></button>)}
+        <div className="reviewSort">
+          <button aria-pressed={!manual} onClick={()=>{setManual(false);announce("목록 순서로 정렬했습니다.")}}>목록 순서</button>
+          <button className="clearPhotos" onClick={()=>{setSelectedIds([]);review.current?.close()}}>선택 모두 해제</button>
+        </div>
+        <small role="status">{moved||"화살표로 사진대지에 넣을 순서를 바꾸세요."}</small>
+        {selected.map((post,i)=><div className="reviewPhoto" key={post.id}>
+          <Photo post={post} decorative/>
+          <RecordCaption post={post} detail={post.site+" · "+recordDay(post)}/>
+          <div className="movePhoto">
+            <b>{i+1}</b>
+            {[-1,1].map(offset=><button key={offset} disabled={!selected[i+offset]}
+              aria-label={(i+1)+"번째 사진 "+(offset<0?"앞으로":"뒤로")} onClick={()=>movePhoto(i,offset)}>
+              <Icon name={offset<0?"up":"down"}/></button>)}
+            <button className="item" aria-label={(i+1)+"번째 사진 선택 해제"} onClick={()=>{
+              toggle(post.id);announce("사진 선택을 해제했습니다.");
+              if (selected.length===1) review.current?.close();
+            }}><Icon name="close"/></button>
+          </div>
+        </div>)}
       </dialog>
       <dialog ref={pdfDialog} className="siteDialog pdfDialog" aria-labelledby="pdf-preview-title">
         <div className="row"><h2 id="pdf-preview-title">사진대지</h2><button className="link" onClick={() => pdfDialog.current?.close()}>닫기</button></div>
@@ -871,7 +933,7 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     ["백업","백업과 복원","Drive · 설정 복원","backup"],
     ["촬영","촬영과 개인정보",data.privacy?.gps_enabled?"위치 기록 켜짐":"위치 기록 꺼짐","camera"],
     ["점검","점검과 알림","점검 일정 · 달력 · 알림","calendar"],
-    ["화면","화면 모드",appearanceOptions[data.mode]?.label,"appearance"],
+    ["화면","화면과 글자",appearanceOptions[data.mode]?.label+" · "+(preference("size")||"100")+"%","appearance"],
     ["앱 정보","앱과 권한","버전 · 접근 권한","info"]
   ] as const;
   const category=browserMode?"":panel==="camera"?"촬영":panel==="display"?"화면":
@@ -886,7 +948,9 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
   const matches = (terms: string) => (category+" "+query).trim().split(/\s+/).every(word=>contains(terms,word));
   const forms = browserMode ? [] : formOptions.filter(([label, action, sub]) =>
     (action !== "templates" || web) && matches(`기록 양식 ${label} ${sub}`));
-  const showMode = web && matches("화면 모드 테마 라이트 다크 시스템 자동");
+  const showMode = web && matches("화면 모드 테마 라이트 다크 시스템 자동 글자 글씨 크기 확대");
+  const [size,resize]=useState(()=>preference("size")||"100");
+  const [temporary,notifyTemporary]=useState(false);
   const showPrivacy = !browserMode && matches("촬영 및 개인정보 GPS 위치 흐림 얼굴 보호 카메라");
   const showAlerts = !browserMode && web && matches("알림 설정 기록 점검");
   const showDrive = matches("백업 복원 Google Drive 구글 드라이브 계정 로그인 연결");
@@ -903,7 +967,7 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
     </div>
     {hub ? <nav className="settingsHub" aria-label="설정 분류">
       {categories.map(([key,title,description,icon])=><button key={key} onClick={()=>key==="앱 정보"?location.assign(href("info")):enter(key)}>
-        <Icon name={icon}/><b>{title}</b><small>{description}</small>
+        <Icon name={icon}/><span><b>{title}</b><small>{description}</small></span><Icon name="right"/>
       </button>)}
       <button className="seeAll" onClick={()=>enter("all")}>전체 설정 보기<Icon name="right"/></button>
     </nav> : <>
@@ -939,6 +1003,13 @@ function Settings({ data, onPrivacy }: { data: Data; onPrivacy: (field: string, 
           </a>)}
       </Paper>
       {category && <p role="status">{appearanceOptions[data.mode]?.description}</p>}
+      <h2 className="sizeTitle">글자 크기</h2>
+      <div className="sizePicker" role="group" aria-label="글자 크기">
+        {["100","115","130"].map((n,i)=><button key={n} aria-pressed={size===n} onClick={()=>{
+          notifyTemporary(!setPreference("size",n));resize(n);applyTextSize();
+        }}>{["기본","크게","더 크게"][i]}</button>)}
+      </div>
+      {temporary && <small role="status">이번 실행에만 적용됩니다.</small>}
     </section>}
     {showSchedules && <section className="settingsGroup"><h2>점검 관리</h2>
       <div className="list"><Row action="schedule" label="점검 일정" icon="date"/><Row action="calendar" label="점검 달력" icon="calendar"/></div>
@@ -1120,6 +1191,8 @@ function Workspace() {
   const local = !!device && !demo && !csvRecords && !awaitingDrive;
   const searchParams = (csvRecords || local) ? csvFilters : new URLSearchParams(params);
   const source = local ? device?.posts : csvRecords;
+  const draftSource=local?"device":csvRecords??(demo?"demo":"app");
+  const sheetDraft=useMemo<SheetDraft>(()=>({ids:[],perPage:2}),[draftSource]);
   const preferredSite=local?deviceSite:importSite;
   const displayedData = data && source ? {...data, posts:source, meta:[], site:source.some(p=>p.site===preferredSite)?preferredSite:source[0]?.site||"",csvColumns:local?undefined:csvColumns} : data;
   const site = searchParams.get("site") ?? "";
@@ -1180,6 +1253,7 @@ function Workspace() {
       setImportSite(posts[0]?.site || "");
       setCsvFilters(new URLSearchParams());
     }
+    setImportVersion(n=>n+1);
     setCsvRecords(posts);
     setDriveBackup(backup.createdTime ? new Date(backup.createdTime).toLocaleString("ko-KR") : backup.name);
   }
@@ -1365,7 +1439,7 @@ function Workspace() {
         break;
       case "records":
         content = (
-          <Records key={local?"device":csvRecords ? driveBackup ? "drive-"+driveBackup : "csv-"+importVersion : "workspace"} params={searchParams} update={updateFilters} data={displayedData} readOnly={!!csvRecords} csv={!!csvRecords && !driveBackup}
+          <Records draft={sheetDraft} key={local?"device":csvRecords ? driveBackup ? "drive-"+driveBackup+importVersion : "csv-"+importVersion : "workspace"} params={searchParams} update={updateFilters} data={displayedData} readOnly={!!csvRecords} csv={!!csvRecords && !driveBackup}
             fieldRef={searchRef}
           />
         );
@@ -1507,6 +1581,7 @@ function Workspace() {
           </button>
         )}
         {device?.error && <p role="alert">{device.error}</p>}
+        {route!=="records" && !!sheetDraft.ids.length && <button className="resumeSheet" onClick={()=>go(source?"records":"records?"+(sheetDraft.filters||""))}><Icon name="pdf"/>사진대지 이어서 만들기 · {sheetDraft.ids.length}장<Icon name="right"/></button>}
         {content}
         {device && route==="settings" && <Paper className="storagePanel">
           <Icon name="device"/><div><h2>내 기기 기록 {device.posts.length}건</h2>

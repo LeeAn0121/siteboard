@@ -2,7 +2,7 @@ import { useKeyboardVisibility } from "./keyboard";
 import { Icon } from "./icons";
 import { Button, TextInput, Textarea, Paper, Switch } from "@mantine/core";
 import { UiProvider } from "./UiProvider";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, type AppearanceKey } from "./appearance";
 
@@ -739,7 +739,7 @@ function DriveList({node,renderer}: {node:Node; renderer:Renderer}) {
         const title = stamp.text;
         return <div key={row.key} className="snapshot">
           <div><strong>{title}</strong>{row===rows.children?.[0] && <span>최신</span>}</div>
-          <small title={file.text}>{file.text}</small>
+          <small title={file.text}>{file.text?.split(/(?<=_)/).map((part,i)=><Fragment key={i}>{part}<wbr/></Fragment>)}</small>
           <div className="snapshotActions">
             <button type="button" aria-label={title+" 백업 복원"} disabled={!items || !restore.enabled} onClick={()=>send(restore,"tap")}>복원</button>
             <button type="button" aria-label={title+" 백업 삭제"} disabled={!items || !remove.enabled} onClick={()=>send(remove,"tap")}><Icon name="delete"/></button>
@@ -769,9 +769,10 @@ function FormPage() {
   useEffect(() => {
     if (model) applyAppearance(model.theme, model.systemDark);
   }, [model?.theme, model?.systemDark]);
+  const screen = model?.screen ?? "";
+  useLayoutEffect(()=>{window.scrollTo(0,0)},[screen]);
   if (!bridge) return <main><h1>사이트보드</h1><p>이 화면은 사이트보드 Android 앱에서 열 수 있습니다.</p><a href="./">웹 화면 미리보기</a></main>;
 
-  const screen = model?.screen ?? "";
   const settingsScreen = settingsScreens.has(screen);
   const writing = screen === "Sub" || screen === "BatchEdit";
   const byName = new Map<string, Node>();

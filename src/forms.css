@@ -894,3 +894,17 @@ main[data-screen=TemplateManager] .templateList .templateCard button.mantine-But
 .composer .composerPanel .composerField .mantine-Input-input[data-error] {border-color:var(--danger)}
 .settingsForm .fieldSettingCard,.settingsForm .templateCard,.recordDetail .detailMetadata {border:1px solid var(--line);border-radius:20px}
 .recordDetail .detailMetadata .detailSite {color:var(--brand)}
+.settingsForm .listSearch,.settingsForm input,.composerField :is(input,textarea) {scroll-margin-block:84px 120px}
+@media(max-width:380px) {
+ .settingsForm .fieldSettingCard .fieldSettingActions {display:grid;grid-template-columns:44px 44px 1fr 1fr;gap:4px}
+ .settingsForm .fieldSettingActions button {padding-inline:2px;font-size:.85rem}
+ .settingsForm .fieldSettingActions [data-name="btnRename"] {margin:0}
+ .settingsForm .fieldSettingActions button[data-name] svg {display:none}
+ .settingsForm .driveAccount {display:grid;grid-template-columns:1fr;padding:14px;gap:10px}
+ .settingsForm .driveAccount>svg {display:none}
+ .settingsForm .driveAccount b {font-size:.88rem}
+ .recordDetail .detailDates>div {display:grid;justify-content:start}
+ .settingsForm .snapshot small {font-size:.76rem}
+ .batchBoard .batchAnchors button {padding-inline:1px}
+}
+.settingsForm .snapshot small {text-wrap:balance;word-break:normal}

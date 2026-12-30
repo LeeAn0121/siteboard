@@ -1,14 +1,16 @@
+import { applyTextSize } from "./viewPreferences";
 import { createTheme, MantineProvider } from "@mantine/core";
 import { useColorScheme } from "@mantine/hooks";
 import type { ReactNode } from "react";
 import type { AppearanceKey } from "./appearance";
 
+applyTextSize();
 const theme = createTheme({
   fontFamily: "var(--system-font)",
   headings: { fontFamily: "var(--system-font)" },
   fontFamilyMonospace: "var(--system-font)",
   colors: {
-    ocean: ["#effbf6","#dcf4eb","#bcebd9","#8ee4c8","#73dfbf","#32b493","#14836d","#006959","#005044","#00382f"],
+    ocean: ["#eff4ff","#e6eeff","#d3e1ff","#b3ceff","#a1bfff","#6a91ec","#426cd4","#2349ad","#163e99","#142f69"],
   },
   primaryColor: "ocean",
   primaryShade: {light:7,dark:4},
