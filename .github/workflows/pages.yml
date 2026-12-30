@@ -2,7 +2,7 @@ name: Deploy Siteboard web
 
 on:
   push:
-    branches: [siteboard-web-v1]
+    branches: [master]
 
 permissions:
   contents: read
@@ -13,8 +13,6 @@ concurrency:
 
 jobs:
   build:
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -25,12 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
-      - name: Publish files for installed Android apps
-        run: |
-          git add web/index.html web/forms.html
-          if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Build Android web screens"
-          git push origin HEAD:siteboard-web-v1
+      - name: 안드로이드 내장 화면과 배포본 일치 확인
+        run: git diff --exit-code -- web/index.html web/forms.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
