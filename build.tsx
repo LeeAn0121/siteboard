@@ -15,7 +15,7 @@ function Document({ page, styles, script }: { page: Page; styles: string; script
         {page === "index"
           ? <meta name="workspace-version" content="2" />
           : <meta name="siteboard-page" content="forms" />}
-        <meta name="siteboard-release" content="web-55" />
+        <meta name="siteboard-release" content="web-56" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>사이트보드</title>
@@ -101,6 +101,9 @@ if (window.FontFace) {
 }
 
 async function buildBrowser() {
+  for(const name of ["Studio","office"]){
+    await build({entryPoints:["src/studio/"+name+(name==="Studio"?".tsx":".ts")],outfile:"web/"+name.toLowerCase()+".js",platform:"browser",format:"iife",charset:"utf8",minify:true,bundle:true,target:"chrome105",jsx:"automatic",legalComments:"inline",define:{"process.env.NODE_ENV":'"production"'}})
+  }
   const script = await compile("index",true);
   // Only the browser editor and forms page render Mantine text inputs.
   const input=await readFile("node_modules/@mantine/core/styles/Input.css","utf8");
@@ -108,7 +111,7 @@ async function buildBrowser() {
   await writeFile("web/browser.js",`document.head.prepend(Object.assign(document.createElement("style"),{textContent:${JSON.stringify(css.code)}}));\n`+script);
 }
 async function buildWorker() {
-  const files=["index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg",...([2,3,4,5].map(n=>"preview-"+n+".jpg"))];
+  const files=["studio.js","office.js","studio.css","index.html","browser.js","browser.css","manifest.webmanifest","icon-512.png","icon-192.png","PretendardVariable.woff2","preview-site.jpg",...([2,3,4,5].map(n=>"preview-"+n+".jpg"))];
   const hash=createHash("sha256");
   for(const file of files)hash.update(await readFile("web/"+file));
   const worker=await readFile("src/service-worker.js","utf8");

@@ -627,3 +627,7 @@ main .recordSearch .workspaceSearch input {background:var(--control);border:0}
  .movePhoto {gap:2px}
  .sizePicker button {font-size:.82rem}
 }
+.studioEntry {grid-column:1/-1;margin-bottom:12px}
+.studioEntry :is(a,button) {width:100%;border:0;background:var(--surface);border-radius:15px;display:flex;align-items:center;gap:9px;text-align:left;padding:12px;font-weight:700;min-height:52px}
+.studioEntry svg {color:var(--brand)}
+.studioEntry small {font-size:.8rem;font-weight:520;margin-left:auto}

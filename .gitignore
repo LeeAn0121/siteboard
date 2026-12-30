@@ -28,3 +28,6 @@ web/PretendardVariable.woff2
 *.p12
 /client_secret_*.json
 /.kotlin/
+
+/web/studio.js
+/web/office.js

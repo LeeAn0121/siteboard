@@ -49,7 +49,7 @@ class DriveBackupWorker(ctx: Context, parameters: WorkerParameters) : CoroutineW
     companion object {
         private const val PERIODIC = "drive.periodic"
         private const val CHANGES = "drive.changes"
-        private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        private fun network(ctx: Context) = Constraints.Builder().setRequiredNetworkType(if (prefs(ctx).getBoolean("unmetered", false)) NetworkType.UNMETERED else NetworkType.CONNECTED).build()
         fun prefs(ctx: Context) = ctx.getSharedPreferences("DriveSchedule", Context.MODE_PRIVATE)
         fun enabled(ctx: Context) = prefs(ctx).getBoolean("enabled", true) && DriveConnection.account(ctx) != null
         fun schedule(ctx: Context) {
@@ -59,15 +59,15 @@ class DriveBackupWorker(ctx: Context, parameters: WorkerParameters) : CoroutineW
                 work.cancelUniqueWork(CHANGES)
                 return
             }
-            work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
+            work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<DriveBackupWorker>(6, TimeUnit.HOURS)
-                    .setConstraints(network).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES).build())
+                    .setConstraints(network(ctx)).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES).build())
         }
         fun changed(ctx: Context) {
             if (!enabled(ctx)) return
             WorkManager.getInstance(ctx).enqueueUniqueWork(CHANGES, ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<DriveBackupWorker>().setInitialDelay(1, TimeUnit.MINUTES)
-                    .setConstraints(network).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES).build())
+                    .setConstraints(network(ctx)).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES).build())
         }
     }
 }

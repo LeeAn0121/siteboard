@@ -236,3 +236,5 @@ dialog.photoViewer {background:#0c0d10}
 .queuePreview button:disabled {opacity:.42}
 .deviceEditor {scroll-padding-block:74px 94px}
 .deviceEditor .photoQueue {scroll-margin-bottom:10px}
+.quickFields {display:flex;gap:8px;flex-wrap:wrap}
+.quickFields button {flex:auto;font-size:.88rem;padding:6px;color:var(--brand)}

@@ -1,9 +1,10 @@
+import type {Patch} from "./studio/media";
 import { Button, TextInput, Textarea, UnstyledButton } from "@mantine/core";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Icon} from "./icons";
 import type {Post} from "./index";
 
-type Entry = {id:number; trashed?:string; revision?:number; site:string; description:string; location:string; memo:string; date:string; updated:string; filename:string};
+type Entry = {group?:string;phase?:string;id:number; trashed?:string; revision?:number; site:string; description:string; location:string; memo:string; date:string; updated:string; filename:string};
 const database = () => new Promise<IDBDatabase>((resolve,reject)=>{
   const request=indexedDB.open("siteboard.records",1);
   request.onupgradeneeded=()=>{
@@ -26,10 +27,10 @@ async function transaction<T>(mode:IDBTransactionMode,run:(entries:IDBObjectStor
     });
   } finally { db.close() }
 }
-function asPost(row:Entry):Post {
+function asPost(row:Entry):Post & Patch {
   const {id,site,location,date,description,memo,filename,updated}=row;
-  return {id,site,location,date,description,memo,caption:description||location||site,
-    csvDetails:([["등록일",date],["마지막 수정일",updated],["작업 내용",description],["상세 위치",location],["메모",memo],["원본파일명",filename]] as [string,string][]).filter(([,value])=>value),
+  return {id,site,location,date,description,memo,group:row.group,phase:row.phase,fields:[row.group||"",row.phase||""],caption:description||location||site,
+    csvDetails:([["등록일",date],["마지막 수정일",updated],["작업 내용",description],["상세 위치",location],["메모",memo],["작업 그룹",row.group||""],["작업 단계",row.phase||""],["원본파일명",filename]] as [string,string][]).filter(([,value])=>value),
     loadPhoto:async signal=>{
       signal.throwIfAborted();
       const blob=await transaction<Blob>("readonly",(_,photos)=>photos.get(id));
@@ -124,6 +125,20 @@ export function useDeviceRecords(){
   const [confirm,setConfirm]=useState<"delete"|"discard">();
   const dialog=useRef<HTMLDialogElement>(null);
   const dirty=useRef(false);
+  const [draft,setDraft]=useState<Record<string,string>>()
+  const [hint,setHint]=useState("")
+  const draftId=(site:string)=>"siteboard.draft."+site
+  function remember(form:HTMLFormElement){
+    if(!editor||editor.entry||editor.copy)return
+    const values=new FormData(form)
+    try{
+      sessionStorage.setItem(draftId(editor.site),JSON.stringify(Object.fromEntries(["site","description","location","memo"].map(k=>[k,values.get(k)]))))
+      setHint("이 탭에 입력 내용을 임시 저장했습니다. 사진은 다시 선택하세요.")
+    }catch{setHint("임시저장을 사용할 수 없습니다.")}
+  }
+  function forget(){
+    if(editor&&!editor.entry&&!editor.copy)try{sessionStorage.removeItem(draftId(editor.site))}catch{}
+  }
   const sequence=useRef(0);
   async function refresh(){
     const token=++sequence.current;
@@ -185,6 +200,12 @@ export function useDeviceRecords(){
     setWarning("");setConfirm(undefined);setFiles([]);dirty.current=false;
     const row=entries.find(item=>!item.trashed && item.id===id);
     if(id!==undefined && !row)return;
+    setDraft(undefined);setHint("")
+    if(!row)try{
+      const saved=JSON.parse(sessionStorage.getItem(draftId(site))||"null")
+      const template=JSON.parse(localStorage.getItem("siteboard.template."+site)||"null")
+      if(saved||template){setDraft(saved||template);setHint(saved?"임시저장한 내용을 복원했습니다.":"현장 기본 양식을 적용했습니다.")}
+    }catch{}
     setEditor({site,entry:copy?undefined:row,copy:copy?row:undefined});
   }
   function close(){
@@ -197,7 +218,7 @@ export function useDeviceRecords(){
     else close();
   }
   const old=editor?.entry;
-  const initial=old??editor?.copy;
+  const initial=old??editor?.copy??draft;
   async function save(form:HTMLFormElement,onDone:(site:string)=>void){
     const values=new FormData(form);
     const field=(name:string)=>String(values.get(name)||"").trim();
@@ -226,7 +247,7 @@ export function useDeviceRecords(){
           id.onsuccess=()=>photos.add(file,id.result);
         }
       });
-      await refresh();close();onDone(site);
+      await refresh();forget();close();onDone(site);
     }catch{setWarning("저장하지 못했습니다. 남은 용량과 다른 탭에서 변경한 기록을 확인하세요.")}
     finally{setBusy(false)}
   }
@@ -301,16 +322,34 @@ export function useDeviceRecords(){
       </form>
     </dialog>
     return editor && <dialog className="deviceEditor" ref={dialog} aria-labelledby="device-title" onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();cancel()}}}>
-      <form onInput={()=>{dirty.current=true;setConfirm(undefined)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
+      <form onInput={e=>{dirty.current=true;setConfirm(undefined);remember(e.currentTarget)}} onSubmit={e=>{e.preventDefault();if(!busy&&!confirm)void save(e.currentTarget,onDone)}}>
         <div className="editorTop"><h2 id="device-title">{old?"기록 수정":editor.copy?"같은 내용으로 새 기록":"기록 작성"}</h2><UnstyledButton type="button" aria-label="닫기" onClick={cancel}><Icon name="close"/></UnstyledButton></div>
         {editor.copy&&<p className="copyHint">작업 내용과 위치, 메모를 가져왔습니다. 새 사진을 선택해 저장하세요.</p>}
         <fieldset disabled={busy}>
           <h3><span>1</span> 현장과 작업 정보</h3>
-          <TextInput label="현장명" name="site" required maxLength={200} defaultValue={editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
+          <TextInput label="현장명" name="site" required maxLength={200} defaultValue={draft?.site??editor.site} placeholder="현장명 입력" list="known-sites" leftSection={<Icon name="sites"/>}/>
           <datalist id="known-sites">{[...new Set(posts.map(e=>e.site))].map(name=><option key={name} value={name}/>)}</datalist>
-          <TextInput label="작업 내용" name="description" defaultValue={initial?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
+          <TextInput label="작업 내용" name="description" list="frequent" defaultValue={initial?.description} placeholder="예: 외벽 마감 확인" leftSection={<Icon name="records"/>}/>
+          <datalist id="frequent">{[...new Set(posts.filter(p=>!editor.site||p.site===editor.site).map(p=>p.description).filter(Boolean))].slice(0,20).map(v=><option key={v} value={v}/>)}</datalist>
           <TextInput label="상세 위치" name="location" defaultValue={initial?.location} placeholder="예: 101동 3층" leftSection={<Icon name="location"/>}/>
           <Textarea label="메모" name="memo" placeholder="특이사항을 적어주세요" autosize minRows={2} maxRows={6} defaultValue={initial?.memo}/>
+          <div className="quickFields">
+          <button type="button" onClick={e=>{
+            const form=e.currentTarget.form!,site=String(new FormData(form).get("site")||"").trim()
+            const row=posts.find(p=>p.site===site)
+            if(!row){setHint("이 현장에 이전 기록이 없습니다.");return}
+            for(const key of ["description","location","memo"] as const){
+              const field=form.elements.namedItem(key) as HTMLInputElement
+              if(!field.value)field.value=row[key]||""
+            }
+            dirty.current=true;remember(form)
+          }}>빈칸에 이전 작업 적용</button>
+          <button type="button" onClick={e=>{
+            const f=new FormData(e.currentTarget.form!),site=String(f.get("site")||"").trim()
+            if(!site){setHint("현장명을 먼저 입력하세요.");return}
+            try{localStorage.setItem("siteboard.template."+site,JSON.stringify({site,description:f.get("description"),location:f.get("location"),memo:f.get("memo")}));setHint("현장 기본 양식을 저장했습니다.")}catch{setHint("저장 공간을 확인하세요.")}
+          }}>기본 양식 저장</button></div>
+          {hint&&<small role="status">{hint}</small>}
           <h3><span>2</span> {old?"사진 교체":"현장 사진"} {files.length>0&&files.length+"장"}</h3>
           <div className="photoInputs">{[true,false].map(camera=><label key={String(camera)}>
             <Icon name={camera?"camera":"gallery"}/>{camera?"사진 촬영":old?"사진 선택":"여러 장 선택"}
@@ -332,12 +371,44 @@ export function useDeviceRecords(){
           {warning&&<p role="alert">{warning}</p>}
           {confirm ? <><p role="alert">{confirm==="delete"?"사진과 기록을 휴지통으로 옮길까요? 설정에서 복구할 수 있습니다.":"작성 중인 내용을 버릴까요?"}</p>
             <div className="row"><button type="button" disabled={busy} onClick={()=>setConfirm(undefined)}>취소</button>
-              <button className="deleteEntry" type="button" disabled={busy} onClick={()=>confirm==="delete"&&old?void remove(old.id,()=>onDone("")):close()}>{confirm==="delete"?"휴지통으로 이동":"버리기"}</button></div></> :
+              <button className="deleteEntry" type="button" disabled={busy} onClick={()=>confirm==="delete"&&old?void remove(old.id,()=>onDone("")):(forget(),close())}>{confirm==="delete"?"휴지통으로 이동":"버리기"}</button></div></> :
             <Button className="action primary" leftSection={<Icon name="check"/>} disabled={busy} type="submit">{busy?"저장 중…":old?"수정 완료":files.length>1?files.length+"건 저장":"기록 저장"}</Button>}
         </footer>
       </form>
     </dialog>
   }
   const posts=useMemo(()=>entries.filter(row=>!row.trashed).map(asPost),[entries]);
-  return {posts,error,ready,open,editSite,render,trashPage,trashCount:trash.length,resetTrash:()=>{setTrashQuery("");setNotice("");setPurge(undefined)}};
+  function session(){
+    const expected=new Map(entries.map(row=>[row.id,row.revision??0]));
+    return {
+      async patch(ids:number[],data:Patch){
+        const updated=stamp()
+        try{
+          await transaction("readwrite",store=>{
+            for(const id of ids){
+              const request=store.get(id)
+              request.onsuccess=()=>{
+                const record:Entry=request.result
+                if(!record||record.trashed||expected.get(id)!==(record.revision??0)){store.transaction.abort();return}
+                store.put({...record,...data,updated,revision:(record.revision??0)+1})
+              }
+            }
+          })
+        }catch{throw Error("다른 창에서 바뀐 기록이나 저장 공간을 확인하고 작업실을 다시 여세요.")}
+        ids.forEach(id=>expected.set(id,expected.get(id)!+1))
+        await refresh()
+      },
+      async importFiles(files:File[],info:Patch&{site:string}){
+        for(const file of files)await verifyPhoto(file)
+        await transaction("readwrite",(store,photos)=>{
+          for(const file of files){
+            const row=store.add({...info,date:stamp(),updated:"",filename:file.name})
+            row.onsuccess=()=>photos.add(file,row.result)
+          }
+        })
+        await refresh()
+      }
+    }
+  }
+  return {posts,error,ready,open,editSite,render,session,trashPage,trashCount:trash.length,resetTrash:()=>{setTrashQuery("");setNotice("");setPurge(undefined)}};
 }

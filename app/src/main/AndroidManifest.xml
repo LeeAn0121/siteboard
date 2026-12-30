@@ -38,6 +38,7 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".StudioActivity" android:exported="false" />
         <activity android:name=".AppearanceSettingsActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity android:name=".SitesActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity

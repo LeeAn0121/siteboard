@@ -327,7 +327,7 @@ object CloudBackupManager {
     }
 
     // ── 이미지 업로드 (postId → driveFileId 맵 반환) ─────────────────────────
-    data class BackupImages(val posts: List<PostEntity>, val driveIds: Map<Int, String>, val missing: Int)
+    data class BackupImages(val posts: List<PostEntity>, val driveIds: Map<Int, String>, val missing: Int, val hashes: Map<Int, String> = emptyMap())
 
     private fun readBackupPhoto(context: Context, uri: String): ByteArray? {
         return try {
@@ -350,6 +350,7 @@ object CloudBackupManager {
         onProgress: ((current: Int, total: Int) -> Unit)? = null
     ): BackupImages {
         val result = mutableMapOf<Int, String>()
+        val hashes = mutableMapOf<Int, String>()
         val total = posts.count { it.imageUri.isNotEmpty() }
         val known = if (total > 0) imageIndex(token, parentFolderId) else mutableMapOf()
         var current = 0
@@ -358,7 +359,8 @@ object CloudBackupManager {
             onProgress?.invoke(current, total)
             val bytes = readBackupPhoto(context, post.imageUri)
             if (bytes != null) {
-                val key = "sb_photo_${digest(bytes)}.jpg"
+                hashes[post.id] = digest(bytes)
+                val key = "sb_photo_${hashes[post.id]}.jpg"
                 result[post.id] = known.getOrPut(key) {
                     uploadBinaryFile(token, key, "image/jpeg", bytes, parentFolderId)
                 }
@@ -366,7 +368,7 @@ object CloudBackupManager {
             current++
             onProgress?.invoke(current, total)
         }
-        return BackupImages(posts, result, total - result.size)
+        return BackupImages(posts, result, total - result.size, hashes)
     }
 
     // ── 바이너리 파일 Drive 업로드 (이미지용) ────────────────────────────────
@@ -416,6 +418,7 @@ object CloudBackupManager {
         token: String? = null
     ): Int {
         val arr = JSONArray(json)
+        require(arr.length() > 0) { "빈 백업입니다. 현재 기록을 유지합니다." }
         val db = AppDatabase.getDatabase(context)
         val restored = mutableListOf<PostEntity>()
         var count = 0
@@ -423,19 +426,14 @@ object CloudBackupManager {
             val obj = arr.getJSONObject(i)
             var imageUri = obj.optString("imageUri", "")
 
-            // 로컬 URI가 유효하지 않고 Drive 이미지 ID가 있으면 다운로드
-            if (token != null && obj.optString("driveImageFileId").isNotBlank()) {
-                val canRead = imageUri.isNotEmpty() && try {
-                    context.contentResolver
-                        .openInputStream(android.net.Uri.parse(imageUri))?.use { true } ?: false
-                } catch (_: Exception) { false }
-
-                if (!canRead) {
-                    val driveId = obj.optString("driveImageFileId", "")
-                    if (driveId.isNotEmpty()) {
-                        imageUri = restoreImageFromDrive(context, token, driveId, "restore_${count}.jpg")
-                            ?: throw java.io.IOException("백업 사진을 복원할 수 없습니다.")
-                    }
+            if (token != null && (imageUri.isNotBlank() || obj.optString("driveImageFileId").isNotBlank())) {
+                val expected = obj.optString("driveImageSha256")
+                val local = if (imageUri.startsWith("content://")) runCatching { readBackupPhoto(context, imageUri) }.getOrNull() else null
+                if (local == null || (expected.isNotBlank() && digest(local) != expected)) {
+                    val driveId = obj.optString("driveImageFileId")
+                    require(driveId.isNotBlank()) { "사진이 누락돼 복원을 중단했습니다. 현재 기록을 유지합니다." }
+                    imageUri = restoreImageFromDrive(context, token, driveId, "restore_${count}.jpg", expected)
+                        ?: throw java.io.IOException("백업 사진을 확인할 수 없습니다. 현재 기록을 유지합니다.")
                 }
             }
 
@@ -469,10 +467,12 @@ object CloudBackupManager {
         context: Context,
         token: String,
         driveFileId: String,
-        fileName: String
+        fileName: String,
+        expected: String
     ): String? {
         return try {
             val bytes = downloadFileBytes(token, driveFileId)
+            if (bytes.isEmpty() || (expected.isNotBlank() && digest(bytes) != expected)) return null
             saveImageToMediaStore(context, fileName, bytes)
         } catch (e: Exception) {
             Log.e("CloudBackup", "Image restore failed: ${e.message}")
@@ -573,6 +573,7 @@ object CloudBackupManager {
                 put("originalUri", post.originalUri ?: "")
                 put("originalFileName", post.originalFileName ?: "")
                 put("extraFields", post.extraFields ?: "")
+                put("driveImageSha256", images.hashes[post.id] ?: "")
                 put("driveImageFileId", images.driveIds[post.id] ?: "")
             })
         }

@@ -407,7 +407,7 @@ function Notebook({ data, imported, finder }: { data: Data; imported?: boolean; 
 }
 
 function Sites({ data, openSite,editSite,compose }: { data: Data; compose?:(site:string)=>void; editSite?:(site:string)=>void; openSite?: (site: string, records?: boolean) => void }) {
-  const [query,setQuery] = useState("");
+  const [query,setQuery] = useState(()=>new URLSearchParams(location.hash.split("?")[1]).get("find")||"");
   const [filter,setFilter] = useState("");
   const [sort,setSort]=useState(()=>{
     try{return preference("siteOrder")||"recent"}catch{return "recent"}
@@ -659,7 +659,7 @@ function Records({
   const [overlay,setOverlay]=useState(false);
   const [divider,setDivider]=useState(50);
   useLayoutEffect(()=>{
-    draft.ids=managing?[]:selectedIds;
+    draft.ids=managing?[]:(manual?selectedIds:selected.map(p=>p.id));
     draft.perPage=perPage;
     draft.filters=params.toString();
     draft.manual=manual && !!draft.ids.length;
@@ -778,6 +778,8 @@ function Records({
           {period === "today" ? "오늘" : period === "week" ? "최근 7일" : [from, until].filter(Boolean).join(" ~ ") || "기간 선택"} <Icon name="close" />
         </button>}
       </div>}
+      {selecting && !managing && selected.length>0 && (data.webFeatures??0)>=11 && !browserMode &&
+        <Action action="studio" className="link" args={{ids:selected.map(p=>p.id).join(",")}}>선택 사진 편집 및 문서 출력</Action>}
       {selecting && !selected.length && <p className="selectionHint">{managing?"휴지통으로 옮길 기록을 선택하세요.":"사진을 골라 대지를 만들거나 두 장을 선택해 비교하세요."}</p>}
       {selecting && !managing && selected.length>0 && <button type="button" className="selectionReview" aria-haspopup="dialog" onClick={()=>{announce("");review.current?.showModal();review.current?.scrollTo(0,0)}}>
         <Icon name="gallery"/><span>선택 사진 확인 및 순서 · {selected.length}장{hidden.length>0 && <small>현재 검색 결과 밖의 사진 {hidden.length}장 포함</small>}</span><Icon name="right"/>
@@ -1482,6 +1484,20 @@ function Workspace() {
   const draft=displayedData?.drafts?.includes(targetSite);
   const canWrite=displayedData && ["home","records","sites","settings"].includes(route) &&
     (device ? local && device.ready && !device.error && !firstVisit : (displayedData.webFeatures??0)>=4 && !!targetSite);
+  const [studioState,showStudioState]=useState("");
+  const studio=async()=>{
+    if(!displayedData||studioState==="작업실 준비 중…")return;
+    try {
+      showStudioState("작업실 준비 중…");
+      if(!window.launchStudio)await new Promise<void>((resolve,reject)=>{
+        const css=document.createElement("link");css.rel="stylesheet";css.href="./studio.css";document.head.append(css);
+        const script=document.createElement("script");script.src="./studio.js";script.onload=()=>resolve();script.onerror=reject;document.head.append(script);
+      });
+      showStudioState("");
+      window.launchStudio!({posts:displayedData.posts,ids:sheetDraft.ids,site:targetSite,
+        ...(local&&device?device.session():{}),close:()=>{}});
+    }catch{showStudioState("작업실을 열지 못했습니다. 연결을 확인하고 다시 시도하세요.")}
+  };
   const writeLabel=draft?"이어쓰기":"기록 작성";
   return (
     <UiProvider mode={data?.mode} systemDark={data?.systemDark}>
@@ -1582,6 +1598,12 @@ function Workspace() {
         )}
         {device?.error && <p role="alert">{device.error}</p>}
         {route!=="records" && !!sheetDraft.ids.length && <button className="resumeSheet" onClick={()=>go(source?"records":"records?"+(sheetDraft.filters||""))}><Icon name="pdf"/>사진대지 이어서 만들기 · {sheetDraft.ids.length}장<Icon name="right"/></button>}
+        {["home","settings","records"].includes(route)&&!displayedData?.csvColumns && (browserMode||((data?.webFeatures??0)>=11))&&
+          <div className="studioEntry">
+            {browserMode?<button onClick={studio}><Icon name="manageRecords"/>현장 작업실 <small>사진 편집 · 보고서 · 공유</small><Icon name="right"/></button>:
+              <a className="action" href={href("studio",{site:targetSite})} onClick={e=>{e.currentTarget.href=href("studio",{site:targetSite,ids:sheetDraft.ids.join(",")})}}><Icon name="manageRecords"/>현장 작업실 <small>사진 편집 · 보고서</small><Icon name="right"/></a>}
+            {studioState&&<small role="status">{studioState}</small>}
+          </div>}
         {content}
         {device && route==="settings" && <Paper className="storagePanel">
           <Icon name="device"/><div><h2>내 기기 기록 {device.posts.length}건</h2>

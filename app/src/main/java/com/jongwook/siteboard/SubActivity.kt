@@ -1,5 +1,6 @@
 package com.jongwook.siteboard
 
+import androidx.core.widget.doAfterTextChanged
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -91,6 +92,8 @@ class SubActivity : SiteboardActivity() {
     private val draftPrefs by lazy { getSharedPreferences("record_drafts_v1", MODE_PRIVATE) }
     private var draftKey = ""
     private var draftClosed = false
+    private val defaults by lazy { getSharedPreferences("site_templates", MODE_PRIVATE) }
+    private val saveDraftTask = Runnable { persistDraft() }
 
     private fun persistDraft() {
         if (isEditMode || draftClosed || !::etTitle.isInitialized) return
@@ -265,6 +268,10 @@ class SubActivity : SiteboardActivity() {
         draftKey = intent.getStringExtra(EXTRA_PREFILL_TITLE) ?: etTitle.text.toString()
         if (!isEditMode && savedInstanceState == null) {
             val draft = draftPrefs.getString(draftKey, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            if (draft == null && draftKey.isNotBlank()) {
+                RecordTemplateStore.getAll(this).firstOrNull { it.id.toString() == defaults.getString("site:$draftKey", null) }
+                    ?.let { restoreFieldValues(JSONObject(it.values()).put(FieldDefManager.ID_TITLE, draftKey)) }
+            }
             draft?.optJSONObject("fields")?.let(::restoreFieldValues)
             draft?.optString("photo")?.takeIf { it.isNotBlank() }?.let { selectPhoto(Uri.parse(it), draft.optBoolean("camera")) }
         }
@@ -277,6 +284,12 @@ class SubActivity : SiteboardActivity() {
             if (selected != null) selectPhoto(Uri.parse(selected), state.getBoolean("selected_camera"))
         }
         binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        if (!isEditMode) (listOf(etTitle,etDesc,etMemo,etDetailLocation) + customFieldEdits.values).forEach {
+            it.doAfterTextChanged {
+                etTitle.removeCallbacks(saveDraftTask)
+                etTitle.postDelayed(saveDraftTask, 450)
+            }
+        }
         binding.btnApplyTemplate.setOnClickListener { showTemplatePicker() }
         binding.btnMore.setOnClickListener { showRecordTools() }
         binding.btnCamera.setOnClickListener { if (validateInputs()) { persistDraft(); requestCamera() } }
@@ -401,7 +414,7 @@ class SubActivity : SiteboardActivity() {
     }
 
     private fun showRecordTools() {
-        val actions = arrayOf("템플릿 적용", "입력 내용을 템플릿으로 저장", "템플릿 관리", "워터마크 설정", "여러 사진 한 번에 추가")
+        val actions = arrayOf("템플릿 적용", "입력 내용을 템플릿으로 저장", "템플릿 관리", "워터마크 설정", "여러 사진 한 번에 추가", "이전 작업으로 빈칸 채우기", "현장 기본 템플릿", "사진 저장 화질")
         AlertDialog.Builder(this).setTitle("기록 도구").setItems(actions) { _, which ->
             when (which) {
                 0 -> showTemplatePicker()
@@ -409,6 +422,35 @@ class SubActivity : SiteboardActivity() {
                 2 -> startActivity(android.content.Intent(this, TemplateManagerActivity::class.java))
                 3 -> startActivity(android.content.Intent(this, WatermarkSettingsActivity::class.java))
                 4 -> if (validateInputs()) pickMultipleImagesLauncher.launch(arrayOf("image/*"))
+                5 -> lifecycleScope.launch {
+                    val site = etTitle.text.toString().trim()
+                    val previous = withContext(Dispatchers.IO) {
+                        AppDatabase.getDatabase(applicationContext).postDao().getAllPostsOnce().firstOrNull { it.title == site }
+                    }
+                    if (previous == null) Toast.makeText(this@SubActivity, "이 현장의 이전 기록이 없습니다.", Toast.LENGTH_SHORT).show()
+                    else if (site == etTitle.text.toString().trim()) {
+                        if (etDesc.text.isBlank()) etDesc.setText(previous.description)
+                        if (etDetailLocation.text.isBlank()) etDetailLocation.setText(previous.detailLocation)
+                        if (etMemo.text.isBlank()) etMemo.setText(previous.memo)
+                    }
+                }
+                6 -> {
+                    val site = etTitle.text.toString().trim()
+                    val templates = RecordTemplateStore.getAll(this)
+                    if (site.isBlank()) Toast.makeText(this, "현장명을 입력하세요.", Toast.LENGTH_SHORT).show()
+                    else AlertDialog.Builder(this).setTitle("$site · 다음 기록부터 적용")
+                        .setItems((listOf("기본값 해제") + templates.map { it.name }).toTypedArray()) { _, index ->
+                            defaults.edit().putString("site:$site", templates.getOrNull(index - 1)?.id?.toString()).apply()
+                        }.show()
+                }
+                7 -> {
+                    val levels = listOf(80, 90, 95)
+                    AlertDialog.Builder(this).setTitle("사진 저장 화질")
+                        .setSingleChoiceItems(arrayOf("용량 절약", "표준", "고화질"), levels.indexOf(defaults.getInt("jpegQuality", 95))) { dialog, index ->
+                            defaults.edit().putInt("jpegQuality",levels[index]).apply()
+                            dialog.dismiss()
+                        }.show()
+                }
             }
         }.setNegativeButton("닫기", null).show()
     }
@@ -702,6 +744,22 @@ class SubActivity : SiteboardActivity() {
                     setResult(RESULT_OK)
                     AlertDialog.Builder(this@SubActivity).setTitle("기기에 저장했습니다")
                         .setMessage("$title · ${RecordActions.caption(savedPost)}")
+                        .apply {
+                            if (!isEditMode) setNeutralButton("이어서 촬영") { _, _ ->
+                                draftClosed = false
+                                isSaving = false
+                                selectedPhotoUri = null
+                                currentPhotoUri = null
+                                composerSource = null
+                                lastWatermarkPreview = null
+                                photoReady = false
+                                watermarkTime = System.currentTimeMillis()
+                                binding.tvPhotoState.text = "같은 정보로 이어서 촬영합니다"
+                                renderPhotoState()
+                                persistDraft()
+                                requestCamera()
+                            }
+                        }
                         .setPositiveButton("저장한 기록 보기") { _, _ -> RecordActions.open(this@SubActivity, savedPost); finish() }
                         .setNegativeButton("완료") { _, _ -> finish() }.setOnCancelListener { finish() }.show()
                 }
@@ -1094,7 +1152,7 @@ class SubActivity : SiteboardActivity() {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/SITEBOARD")
         }
         val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-        uri?.let { contentResolver.openOutputStream(it)?.use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out) } }
+        uri?.let { contentResolver.openOutputStream(it)?.use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, defaults.getInt("jpegQuality", 95), out) } }
         return uri
     }
 

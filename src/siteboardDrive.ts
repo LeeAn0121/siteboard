@@ -228,10 +228,11 @@ export function readDriveRecords(value: unknown, token?: string) {
     const details: [string, string][] = [
       ["등록일",row.date],["마지막 수정일",text("updatedAt")],["작업 내용",description],
       ["위치",location],["메모",text("memo")],["원본파일명",text("originalFileName")], ...custom.map(([label,val]): [string,string] =>
-        [label.startsWith("custom_") ? "추가 입력" : label,val]),
+        [label==="sb_group"?"작업 그룹":label==="sb_phase"?"작업 단계":label.startsWith("custom_") ? "추가 입력" : label,val]),
     ];
     return {
       id:index + 1, site, caption:description || site, description, location, date:row.date, memo:text("memo"),
+      group:custom.find(([key])=>key==="sb_group")?.[1],phase:custom.find(([key])=>key==="sb_phase")?.[1],
       exportFields:Object.fromEntries(custom),
       fields:custom.map(([, val]) => val),
       csvDetails:details.filter(([, val]) => val.trim()),

@@ -178,7 +178,7 @@ internal class WebWorkspace(private val host: MainActivity, val view: WebView) {
             trash.put(JSONObject().put("id", post.id).put("site", post.title)
                 .put("caption", RecordActions.caption(post)).put("date", post.date))
         }
-        return JSONObject().put("trash",trash).put("webFeatures",10).put("drafts", JSONArray(context.getSharedPreferences("record_drafts_v1", Context.MODE_PRIVATE).all.keys.toList())).put("privacy",privacy)
+        return JSONObject().put("trash",trash).put("webFeatures",11).put("drafts", JSONArray(context.getSharedPreferences("record_drafts_v1", Context.MODE_PRIVATE).all.keys.toList())).put("privacy",privacy)
             .put("meta",ProjectMetaStore.exportStatusSummary(context)).put("posts",posts).put("schedule",schedule).put("mode",AppAppearance.current(context).key)
             .put("site",site)
             .put("systemDark", context.resources.configuration.isNightModeActiveCompat())
@@ -189,6 +189,7 @@ internal class WebWorkspace(private val host: MainActivity, val view: WebView) {
         val action = uri.getQueryParameter("do") ?: return
         tools[action]?.let { host.startActivity(Intent(host,it)); return }
         when (action) {
+            "studio" -> host.startActivity(Intent(host,StudioActivity::class.java).putExtra("site",site).putExtra("ids",uri.getQueryParameter("ids")))
             "saveTheme" -> AppearanceMode.values().find { it.key == uri.getQueryParameter("mode") }?.let {
                 AppAppearance.select(context,it); refresh()
             }

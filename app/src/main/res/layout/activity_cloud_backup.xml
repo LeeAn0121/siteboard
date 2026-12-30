@@ -225,6 +225,12 @@
                     android:minHeight="52dp"
                     android:text="자동 백업 · 변경 후 및 6시간마다"
                     android:textColor="?attr/sbText" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchWifiOnly"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="자동 백업은 비종량제 연결에서만 (Wi-Fi 등)" />
                 <TextView
                     android:id="@+id/autoStatus"
                     android:layout_width="match_parent"

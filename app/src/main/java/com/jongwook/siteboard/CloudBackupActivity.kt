@@ -1,5 +1,6 @@
 package com.jongwook.siteboard
 
+import kotlin.coroutines.resume
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -40,8 +41,18 @@ class CloudBackupActivity : SiteboardActivity() {
     }
 
     private fun renderStatus() {
+        val prefs = DriveBackupWorker.prefs(this)
+        binding.switchWifiOnly.apply {
+            setOnCheckedChangeListener(null)
+            isChecked = prefs.getBoolean("unmetered", false)
+            setOnCheckedChangeListener { _, value ->
+                prefs.edit().putBoolean("unmetered", value).apply()
+                DriveBackupWorker.schedule(this@CloudBackupActivity)
+                DriveBackupWorker.changed(this@CloudBackupActivity)
+            }
+        }
         binding.autoStatus.text = if (!DriveBackupWorker.enabled(this)) "수동 백업만 사용 중" else
-            DriveBackupWorker.prefs(this).getString("status", "인터넷 연결 시 자동 백업 · 모바일 데이터 사용 가능")
+            DriveBackupWorker.prefs(this).getString("status", "변경 후 및 6시간 주기로 자동 백업")
     }
 
     private val drive = DriveConnection(this) { action, token ->
@@ -294,12 +305,7 @@ class CloudBackupActivity : SiteboardActivity() {
     }
 
     private fun confirmRestore(file: CloudBackupManager.DriveFile) {
-        AlertDialog.Builder(this)
-            .setTitle("백업 복원")
-            .setMessage("'${file.name}'\n\n이 백업으로 복원하면 현재 데이터가 모두 덮어씌워집니다.\n계속하시겠습니까?")
-            .setPositiveButton("복원") { _, _ -> drive.start("restore:${file.id}:${file.name}") }
-            .setNegativeButton("취소", null)
-            .show()
+        drive.start("restore:${file.id}:${file.name}")
     }
 
     private fun performRestore(file: CloudBackupManager.DriveFile, token: String) {
@@ -325,6 +331,31 @@ class CloudBackupActivity : SiteboardActivity() {
                     }
                 }
 
+                val records = org.json.JSONArray(json)
+                require(records.length() > 0) { "빈 백업입니다. 현재 기록을 유지합니다." }
+                val current = AppDatabase.getDatabase(applicationContext).postDao().getAllPostsOnce().size
+                val items = (0 until records.length()).map { records.getJSONObject(it) }
+                val sites = items.map { it.optString("title") }.distinct().size
+                val photos = items.count { it.optString("driveImageFileId").isNotBlank() }
+                val approved = withContext(Dispatchers.Main) {
+                    kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
+                        fun done(value: Boolean) { if (continuation.isActive) continuation.resume(value) }
+                        val dialog = AlertDialog.Builder(this@CloudBackupActivity)
+                            .setTitle("백업 복원 전 확인")
+                            .setMessage("${file.name}\n현장 ${sites}곳 · 사진 ${photos}장 · 설정 ${if (settingsJson == null) "없음" else "포함"}\n현재 기록 ${current}건을 백업 기록 ${records.length()}건으로 교체합니다.")
+                            .setPositiveButton("교체 및 복원") { _, _ -> done(true) }
+                            .setNegativeButton("취소") { _, _ -> done(false) }
+                            .setOnCancelListener { done(false) }.show()
+                        continuation.invokeOnCancellation { runOnUiThread { dialog.dismiss() } }
+                    }
+                }
+                if (!approved) {
+                    withContext(Dispatchers.Main) {
+                        binding.layoutProgress.visibility = View.GONE
+                        binding.btnUpload.isEnabled = true
+                    }
+                    return@launch
+                }
                 val count = CloudBackupManager.restoreFromJson(applicationContext, json, token)
                 settingsJson?.let { SettingsBackupManager.applySettingsBackupJson(applicationContext, it) }
                 val summary = if (settingsJson == null) "기록 ${count}건 복원 · 연결된 설정 파일 없음" else "기록 ${count}건과 설정 복원 완료"

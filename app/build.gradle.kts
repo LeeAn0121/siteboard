@@ -43,8 +43,16 @@ val autoVersionName = "$vMajor.$vMinor.$vPatch"
 // ── 버전 관리 끝 ──────────────────────────────────────────────────────
 
 
+val buildStudio = tasks.register<Exec>("buildStudio") {
+    workingDir(rootProject.projectDir)
+    commandLine("npm", "run", "build")
+    inputs.files(rootProject.fileTree("src"), rootProject.file("build.tsx"), rootProject.file("package-lock.json"))
+    outputs.files(rootProject.file("web/studio.js"), rootProject.file("web/office.js"))
+}
+
 val webScreens = tasks.register<Sync>("syncWebScreens") {
-    from(rootProject.file("web")) { include("index.html", "forms.html") }
+    dependsOn(buildStudio)
+    from(rootProject.file("web")) { include("index.html", "forms.html", "studio.css", "studio.js", "office.js") }
     into(layout.buildDirectory.dir("generated/siteboardAssets/web"))
     doLast {
         for (page in listOf("index", "forms")) {

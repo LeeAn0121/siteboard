@@ -91,7 +91,7 @@ open class SiteboardActivity : AppCompatActivity() {
     private var formPage: WebFormPage? = null
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
-        if (this is SplashActivity || (this is MainActivity && !intent.getBooleanExtra("classic_workspace", false))) return
+        if (this is StudioActivity || this is SplashActivity || (this is MainActivity && !intent.getBooleanExtra("classic_workspace", false))) return
         val content = findViewById<android.widget.FrameLayout>(android.R.id.content)
         val controls = content.getChildAt(0) ?: return
         formPage = WebFormPage(this, controls, content)
